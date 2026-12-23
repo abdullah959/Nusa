@@ -97,7 +97,8 @@ class SettingsSearchIndexTest {
         assertEquals("voice_tts", SettingsSearch.search(items, "朗读").first().item.entry.id)
         assertEquals("lock_screen_credential", SettingsSearch.search(items, "锁屏").first().item.entry.id)
         assertTrue(SettingsSearch.search(items, "锁屏").any { it.item.entry.id == "lock_screen_tasks" })
-        assertTrue(SettingsSearch.search(items, "Scheduled").isEmpty())
+        // Kept Notification strings are English-only (translatable=false), so they stay findable by their English title.
+        assertEquals("scheduled_quiet", SettingsSearch.search(items, "Scheduled").first().item.entry.id)
         // 子页带着它在哪:沙盒在「高级 › 运行环境」下面
         val sandbox = items.single { it.entry.id == "sandbox" }
         assertTrue(sandbox.path.startsWith(ResFileTexts.chinese.strings.getValue("settings_advanced")))

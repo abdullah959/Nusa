@@ -1597,7 +1597,8 @@ class DeskChatOpsTest {
             runCurrent()
             assertTrue(h.vm.send("first", ok))
             runCurrent()
-            assertEquals("partial", h.vm.ui.value.exchanges.last().deskReply)
+            // Nusa holds desk text until the follow-through verdict, so the streamed partial is not shown yet.
+            assertEquals("", h.vm.ui.value.exchanges.last().deskReply)
             assertTrue(h.vm.send("queued", ok))
             assertEquals(listOf("first"), requests)
 

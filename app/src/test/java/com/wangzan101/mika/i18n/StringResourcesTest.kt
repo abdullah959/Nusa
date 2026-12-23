@@ -37,16 +37,18 @@ class StringResourcesTest {
     private val zh = ResFileTexts.chinese
     private val hant = ResFileTexts.traditional
 
-    /** 标了 translatable="false" 的条目只在默认文件里。 */
-    private val fixed: Set<String> = ResFileTexts.resFiles("values").flatMap { f ->
-        val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(f).getElementsByTagName("string")
+    /** 标了 translatable="false" 的条目只在默认文件里(string 和 plurals 都算)。 */
+    private fun fixedNames(tag: String): Set<String> = ResFileTexts.resFiles("values").flatMap { f ->
+        val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(f).getElementsByTagName(tag)
         (0 until nodes.length).map { nodes.item(it) as Element }.filter { it.getAttribute("translatable") == "false" }.map { it.getAttribute("name") }
     }.toSet()
+    private val fixed: Set<String> = fixedNames("string")
+    private val fixedPlurals: Set<String> = fixedNames("plurals")
 
     @Test
     fun everyStringHasBothLanguages() {
         assertEquals(en.strings.keys - fixed, zh.strings.keys)
-        assertEquals(en.plurals.keys, zh.plurals.keys)
+        assertEquals(en.plurals.keys - fixedPlurals, zh.plurals.keys)
         assertTrue(en.strings.size > 300)
     }
 
@@ -76,7 +78,7 @@ class StringResourcesTest {
         for (o in others) {
             val t = o.texts
             assertEquals(o.folder, en.strings.keys - fixed, t.strings.keys)
-            assertEquals(o.folder, en.plurals.keys, t.plurals.keys)
+            assertEquals(o.folder, en.plurals.keys - fixedPlurals, t.plurals.keys)
             for (name in t.strings.keys - setOf("date_month_day", "date_year_month_day")) {
                 assertEquals("${o.folder}/$name", args(en.strings.getValue(name)), args(t.strings.getValue(name)))
             }
