@@ -8,12 +8,12 @@ cd "$(dirname "$0")/.."
 PY="${PYTHON:-python3}"
 
 core() {
-  ./gradlew :core:test --stacktrace
+  sh ./gradlew :core:test --stacktrace
 }
 
 cli() {
   # cliTest 先跑 cliContractTest（经真实子进程调 Python CLI），再跑 companions/mika/tests 下的 unittest。
-  ./gradlew :core:cliTest -PmikaPython="$PY" --stacktrace
+  sh ./gradlew :core:cliTest -PmikaPython="$PY" --stacktrace
   "$PY" -m unittest discover -s tools/i18n -v
   "$PY" tools/i18n/translations.py check
   "$PY" -m unittest discover -s tools -p 'test_pull_logs.py' -v
@@ -28,15 +28,15 @@ cli() {
 app() {
   (cd companions/tailscale && go vet ./... && go test ./...)
   # assembleDebug 验证单测碰不到的打包路径；设备测试只编译、不运行。
-  ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:compileDebugAndroidTestKotlin --stacktrace
+  sh ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:compileDebugAndroidTestKotlin --stacktrace
   # 存量问题冻结在 app/lint-baseline.xml，只拦新增的错误级问题。
-  ./gradlew :app:lintDebug --stacktrace
+  sh ./gradlew :app:lintDebug --stacktrace
 }
 
 relay() {
   (cd companions/relay && go test ./...)
   # relayTest 先 go build 出真实网关，再在回环上跑 Kotlin→网关→隧道全链路。
-  ./gradlew :core:relayTest --stacktrace
+  sh ./gradlew :core:relayTest --stacktrace
 }
 
 steps=("$@")
