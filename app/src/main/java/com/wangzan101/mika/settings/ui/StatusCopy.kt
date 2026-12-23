@@ -14,6 +14,7 @@ import com.wangzan101.mika.settings.Problem
 import com.wangzan101.mika.core.device.shell.BuiltinShellFailure
 import com.wangzan101.mika.core.device.shell.BuiltinShellFix
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
+import com.wangzan101.mika.ui.components.ValueTone
 
 /** 设置页能直接做的修复动作。 */
 enum class Fix {
