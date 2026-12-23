@@ -16,9 +16,9 @@ interface ChannelRuntime {
     val titleRes: Int
     /** 保活长连接的前台服务;导入备份后关闭 Mika 时按它停掉。 */
     val service: Class<out Service>
-    /** 这个渠道是否支持远程任务自动亮屏解锁(还要再按 [canUnlock] 核对当前授权)。 */
+    /** 这个渠道的任务能否自动亮屏解锁(还要「手机操作 › 亮屏和解锁」开着,并按 [canUnlock] 认人)。 */
     val remoteUnlock: Boolean get() = false
-    /** 实际解锁时每次复核:当前绑定、开关、主人与线程都对得上才行。 */
+    /** 实际解锁时每次复核:当前绑定、主人与私聊线程都对得上才行。 */
     fun canUnlock(peer: ChannelPeer): Boolean = false
     /**
      * 这一方能不能让 Mika 用手机和主人的资料(记忆、资料卡、技能……)办事。私聊的主人一律能;
@@ -54,9 +54,6 @@ class RemoteChannels(val all: List<RemoteChannel>) {
     fun channelFor(id: String): Channel? = find(id)?.runtime?.channel
 
     fun runtimeFor(id: String): ChannelRuntime? = find(id)?.runtime
-
-    /** 渠道名的字符串资源;不认识的渠道返回 null。 */
-    fun titleRes(id: String): Int? = find(id)?.runtime?.titleRes
 
     /**
      * 这个渠道能远程解锁时,返回按它复核某个 peer 授权的判定;不支持解锁或不认识的渠道返回 null,

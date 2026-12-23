@@ -182,8 +182,8 @@ fun ModelGroupEditorScreen(
         raceReadOnly = existing?.raceReadOnly ?: false,
         limits = existing?.limits ?: GroupLimits(),
     )
-    val validMain = group.usableFor(ModelRole.Main) { id -> ui.configOf(id)?.capabilities }
-    val validVision = group.usableFor(ModelRole.Vision) { id -> ui.configOf(id)?.capabilities }
+    val validMain = ui.usable(group, ModelRole.Main)
+    val validVision = ui.usable(group, ModelRole.Vision)
     // 已经用做主模型的组不能失去工具支持;看图/轻量组不受这条限制
     val usedForMain = existing != null && ui.roles.resolveGroup(ModelRole.Main) == existing.id
     val canSave = name.isNotBlank() && members.isNotEmpty() && !saving && (!usedForMain || validMain)

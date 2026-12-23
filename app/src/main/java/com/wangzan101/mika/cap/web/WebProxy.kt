@@ -1,9 +1,9 @@
 package com.wangzan101.mika.cap.web
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.WebViewFeature
@@ -62,7 +62,7 @@ object WebProxy {
         val address = NetProxy.shared.current()
         if (address == null && !overridden) return
         Handler(Looper.getMainLooper()).post {
-            runCatching { applyNow(address) }.onFailure { Log.w(TAG, "proxy override failed: ${it.javaClass.simpleName}") }
+            runCatching { applyNow(address) }.onFailure { MikaLog.w(TAG, "proxy override failed: ${it.javaClass.simpleName}") }
         }
     }
 

@@ -37,12 +37,15 @@ fun ModelSetupViewModel.openForm() = _state.update { it.copy(formOpen = true) }
 
 fun ModelSetupViewModel.closeForm() {
     testJob?.cancel()
-    _state.update { it.copy(formOpen = false, form = AddForm.of(ProviderPresets.all.first())) }
+    _state.update { it.copy(formOpen = false, saved = null, form = AddForm.of(ProviderPresets.all.first())) }
 }
+
+/** 「自定义地址」:还是这家,地址从当前的改起(中转、代理)。 */
+fun ModelSetupViewModel.useCustomUrl() = edit { it.copy(customUrl = true, noList = false) }
 
 fun ModelSetupViewModel.selectPreset(label: String) {
     val p = AddForm.presetFor(label)
-    if (p.label == _state.value.form.preset) return
+    if (p.label == _state.value.form.preset && !_state.value.form.customUrl) return
     val form = _state.value.form
     edit { AddForm.of(p).copy(apiKey = form.apiKey, keyNotice = form.keyNotice) }
 }
@@ -105,17 +108,19 @@ internal fun ModelSetupViewModel.edit(change: (AddForm) -> AddForm) {
  * 否则按 [ModelOptions.defaultMain],再不行用第一个对话模型(标为 TTS 的不算);让它调用一次工具(见 [verifyMain]),
  * 通了当主模型;没通过服务商照样存下、不定主模型,说明原因并给「选主模型」的入口([ModelSetupUi.pickToProbe])。
  */
-fun ModelSetupViewModel.testAndSave() {
+fun ModelSetupViewModel.testAndSave(stay: Boolean = false) {
     val f = _state.value.form
     if (!f.canTest) return
     val key = headerKey(f.apiKey) ?: return rejectKey()
     testJob?.cancel()
-    _state.update { it.copy(form = it.form.copy(test = ListState.Running), probeNote = null, pickToProbe = null) }
+    _state.update { it.copy(form = it.form.copy(test = ListState.Running, progress = null), probeNote = null, pickToProbe = null) }
     testJob = scope.launch {
         val baseUrl = Provider.cleanBaseUrl(f.baseUrl) ?: f.baseUrl.trim()
         val typed = f.typedModel
         val listed = listSafely { store.listModels(f.kind, baseUrl, key.ifEmpty { null }, f.sessionHeader) }
         val models = (listed as? ModelListResult.Ok)?.models.orEmpty()
+        val fromCatalog = (listed as? ModelListResult.Ok)?.fromCatalog == true
+        if (models.isNotEmpty()) progress { TestProgress(listed = models.size, fromCatalog = fromCatalog) }
         // 列不出模型:不提供列表、列表接口报错、列出来是空的,一视同仁。手填了模型名的不卡在列表上,
         // 直接试调用填的这一个,通了照样存下(任何服务商列模型失败都能手动加);没填的停在这里请用户手填
         var typedProbe: ProbeOutcome? = null
@@ -166,6 +171,7 @@ fun ModelSetupViewModel.testAndSave() {
             val candidate = typed.takeIf { t -> t.isNotBlank() && (models.none { it.id == t } || options.any { it.id == t }) }
                 ?: ModelOptions.defaultMain(options, f.familyTokens) ?: options.firstOrNull()?.id
             if (candidate != null) {
+                progress { it?.copy(trying = candidate) ?: TestProgress(trying = candidate) }
                 val problem = verifyMain(saved, candidate)
                 if (problem == null) {
                     withContext(io) { store.provider(saved.id)?.let { use(ModelRole.Main, it, candidate, options) } }
@@ -176,12 +182,17 @@ fun ModelSetupViewModel.testAndSave() {
         }
         _state.update {
             snapshot(it.copy(
-                form = AddForm.of(ProviderPresets.all.first()), formOpen = false,
+                // 填 Key 页留着,给看存下了哪些模型;别处照旧收起表单
+                form = if (stay) it.form.copy(test = ListState.Idle, progress = null) else AddForm.of(ProviderPresets.all.first()),
+                formOpen = stay, saved = if (stay) SavedProvider(saved.id, fromCatalog) else null,
                 probeNote = note, pickToProbe = saved.id.takeIf { note != null },
             ))
         }
     }
 }
+
+private fun ModelSetupViewModel.progress(change: (TestProgress?) -> TestProgress) =
+    _state.update { it.copy(form = it.form.copy(progress = change(it.form.progress))) }
 
 /**
  * 不测试,直接保存:只按填的接口类型、地址和 Key 存下这家服务商,不列模型、不试调用(见 [AddForm.canSaveUntested])。
@@ -197,7 +208,7 @@ fun ModelSetupViewModel.saveWithoutTest() {
     if (!f.canSaveUntested) return
     val key = headerKey(f.apiKey) ?: return rejectKey()
     testJob?.cancel()
-    _state.update { it.copy(form = it.form.copy(test = ListState.Running), probeNote = null, pickToProbe = null) }
+    _state.update { it.copy(form = it.form.copy(test = ListState.Running, progress = null), probeNote = null, pickToProbe = null) }
     testJob = scope.launch {
         val baseUrl = Provider.cleanBaseUrl(f.baseUrl) ?: f.baseUrl.trim()
         val typed = f.typedModel

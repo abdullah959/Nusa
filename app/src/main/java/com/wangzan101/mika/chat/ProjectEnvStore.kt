@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import java.nio.file.Files
 
 /**
  * 项目级环境变量:项目里每个对话、它派出的任务和子任务在沙箱里跑的命令(一次性命令、后台命令、MCP 进程、终端)都带上。
@@ -41,7 +42,7 @@ class ProjectEnvStore(private val dir: File, private val cipher: KeyCipher) {
         }
         val f = file(projectId)
         if (vars.isEmpty()) {
-            f.delete()
+            Files.deleteIfExists(f.toPath())
         } else {
             dir.mkdirs()
             val plain = JsonObject(vars.mapValues { JsonPrimitive(it.value) }).toString().toByteArray(Charsets.UTF_8)

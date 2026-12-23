@@ -54,13 +54,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 电脑连接页中的主屏准备设置;[localTasks] 为 true 时变体为「任务运行」页的本机任务开关:
- * 组名/开关行/脚注换本机任务文案,绑定的是独立的 localEnabled 开关;凭据编辑区两个变体整段共用。
+ * 手机操作页「熄屏和锁屏时」一组最上面的「亮屏和解锁」:一个开关管所有来源的任务(组和脚注由 ScreenOffGroup 给)。
+ * 开着时凭据状态写在这一行下面,点这一行存或换凭据(关着时点了是打开)。
  * 新凭据不进可恢复状态,不显示旧凭据;编辑时禁止截屏。
- * [embedded] 为 true 时只画行,放进调用方的卡片里(连接电脑页的「允许电脑」):开关行用短说明,锁屏凭据开了才出现,脚注交给调用方。
  */
 @Composable
-fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = false, embedded: Boolean = false) {
+fun DeviceAccessSection(settings: DeviceAccessSettings) {
     val config by settings.config.collectAsState()
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf(false) }
@@ -83,60 +82,53 @@ fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = fa
     }
     fun closeEditor() { value = ""; repeat = ""; editing = false }
 
-    val unlockEnabled = if (localTasks) config.localEnabled else config.enabled
-    val localCredentialShown = unlockEnabled
-    val rows: @Composable () -> Unit = {
-        ListRow(
-            if (localTasks) MikaIcons.Phone else if (embedded) MikaIcons.Lock else MikaIcons.Desktop,
-            stringResource(if (localTasks) R.string.device_local_title else if (embedded) R.string.device_access_group else R.string.device_access_title),
-            subtitle = if (embedded) stringResource(R.string.device_access_short_sub)
-                else if (localTasks) stringResource(R.string.device_local_sub) else null,
-            note = if (embedded || localTasks) null else stringResource(R.string.device_access_sub),
-            first = !embedded,
-            onClick = if (embedded) ({ if (!busy) change({ settings.setEnabled(!config.enabled) }) }) else null,
-            modifier = Modifier.focusHighlightTarget(if (localTasks) SettingsFocusKey.LOCK_SCREEN_TASKS else SettingsFocusKey.REMOTE_DEVICE_ACCESS)
-                // 凭据藏着时,从搜索找「锁屏凭据」落到开关这一行
-                .then(if (localTasks && !localCredentialShown) Modifier.focusHighlightTarget(SettingsFocusKey.LOCK_SCREEN_CREDENTIAL) else Modifier),
-        ) {
-            MikaSwitch(if (localTasks) config.localEnabled else config.enabled,
-                { on -> change({ if (localTasks) settings.setLocalEnabled(on) else settings.setEnabled(on) }) },
-                Modifier.testTag(if (localTasks) "device-access-local-enabled" else "device-access-enabled"), enabled = !busy)
-        }
-        // 放进别的卡片或在「任务运行」页时,凭据跟着开关出现:开关关着用不上
-        if (!(embedded || localTasks) || unlockEnabled) {
-        // 滑动解锁或没有锁屏的手机不用凭据也能解;只有设了安全锁屏(PIN、密码、图案)时才提醒。读不到按设了算。
-        val deviceSecure = runCatching { context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure }.getOrNull() ?: true
-        // 安卓 13 以下设了锁屏密码:锁屏时输不了凭据,如实说明,不让存用不上的凭据(已存的仍可清除)
-        val unsupported = deviceSecure && !CredentialUnlock.supported()
-        // 两个占位各记各的:这里显示的是本组开关自己的占位。远程占位挡不着本机任务,本机占位也不挡远程
-        val blocked = if (localTasks) config.localBlocked else config.blocked
-        val missingRequiredCredential = unlockEnabled && deviceSecure && config.kind == null && !blocked && !unsupported
-        val subtitle = when {
-            unsupported -> R.string.device_access_unlock_unsupported
-            blocked -> R.string.device_access_blocked
-            config.kind == CredentialKind.Pin -> R.string.device_access_pin_saved
-            config.kind == CredentialKind.Password -> R.string.device_access_password_saved
-            missingRequiredCredential -> R.string.device_access_credential_required
-            else -> R.string.device_access_no_credential
-        }
-        ListRow(
-            MikaIcons.Key, stringResource(R.string.device_access_credential), stringResource(subtitle),
-            tone = when {
-                blocked && !unsupported -> TileTone.Bad
-                missingRequiredCredential || unsupported -> TileTone.Warn
-                else -> TileTone.Neutral
-            },
-            onClick = if (unsupported) null else ({ if (!busy) { kind = config.kind ?: CredentialKind.Pin; editing = true } }),
-            modifier = if (localTasks) Modifier.focusHighlightTarget(SettingsFocusKey.LOCK_SCREEN_CREDENTIAL) else Modifier,
-        )
-        if (config.kind != null) RowActions {
-            MikaButton(stringResource(R.string.device_access_clear), { change({ settings.clearCredential() }) }, kind = ButtonKind.Tonal, size = ButtonSize.Small, enabled = !busy)
-        }
-        }
+    val on = config.enabled
+    // 滑动解锁或没有锁屏的手机不用凭据也能解;只有设了安全锁屏(PIN、密码、图案)时才提醒。读不到按设了算。
+    val deviceSecure = runCatching { context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure }.getOrNull() ?: true
+    // 安卓 13 以下设了锁屏密码:锁屏时输不了凭据,如实说明,不让存用不上的凭据(已存的仍可清除)
+    val unsupported = deviceSecure && !CredentialUnlock.supported()
+    // 任一占位落下都说「已暂停」:重新保存凭据两个一起解除
+    val blocked = config.localBlocked || config.blocked
+    val missingRequiredCredential = on && deviceSecure && config.kind == null && !blocked && !unsupported
+    fun openEditor() { if (!busy) { kind = config.kind ?: CredentialKind.Pin; editing = true } }
+    // 开着时凭据状态就写在开关这一行下面,不另起一行;没要处理的写平常的说明
+    val sub = when {
+        !on -> null
+        unsupported -> R.string.device_access_unlock_unsupported
+        blocked -> R.string.device_access_blocked
+        config.kind == CredentialKind.Pin -> R.string.device_access_pin_saved
+        config.kind == CredentialKind.Password -> R.string.device_access_password_saved
+        missingRequiredCredential -> R.string.device_local_credential_missing
+        else -> null
     }
-    if (embedded) rows() else {
-        GroupLabel(stringResource(if (localTasks) R.string.device_local_group else R.string.device_access_group))
-        GroupCard(note = if (localTasks) null else stringResource(R.string.device_access_foot)) { rows() }
+    ListRow(
+        MikaIcons.Lock, stringResource(R.string.device_local_title),
+        subtitle = stringResource(sub ?: R.string.device_local_sub),
+        first = true,
+        tone = when {
+            sub == null -> TileTone.Neutral
+            blocked && !unsupported -> TileTone.Bad
+            missingRequiredCredential || unsupported -> TileTone.Warn
+            else -> TileTone.Neutral
+        },
+        onClick = if (on) { if (unsupported) null else ({ openEditor() }) } else ({ if (!busy) change({ settings.setEnabled(true) }) }),
+        modifier = Modifier.focusHighlightTarget(SettingsFocusKey.LOCK_SCREEN_TASKS)
+            // 从搜索找「锁屏凭据」也落到这一行
+            .focusHighlightTarget(SettingsFocusKey.LOCK_SCREEN_CREDENTIAL),
+    ) {
+        MikaSwitch(on, { v -> change({ settings.setEnabled(v) }) }, Modifier.testTag("device-access-enabled"), enabled = !busy)
+    }
+    ListRow(
+        MikaIcons.Screens, stringResource(R.string.device_virtual_display_title),
+        subtitle = stringResource(R.string.device_virtual_display_sub),
+        tone = TileTone.Neutral,
+        modifier = Modifier.testTag("device-virtual-display-locked"),
+    ) {
+        MikaSwitch(config.virtualDisplayWhileLocked, { v -> change({ settings.setVirtualDisplayWhileLocked(v) }) },
+            Modifier.testTag("device-access-virtual-display-enabled"), enabled = !busy)
+    }
+    if (on && config.kind != null) RowActions {
+        MikaButton(stringResource(R.string.device_access_clear), { change({ settings.clearCredential() }) }, kind = ButtonKind.Tonal, size = ButtonSize.Small, enabled = !busy)
     }
     if (failed && !editing) FooterNote(stringResource(R.string.device_access_save_failed))
     if (editing) {

@@ -106,7 +106,7 @@ internal fun CapsuleController.CapsuleOverlay() {
                 Modifier.size(CapsuleController.BALL_DP.dp),
                 contentAlignment = if (dock.side == DockSide.Right) Alignment.CenterStart else Alignment.CenterEnd,
             ) {
-                CapsuleEdgeContent(dock.side, alpha) {
+                CapsuleEdgeContent(dock.side, alpha, running = CapsuleEdge.showsRunningGlow(v.kind, v.needCount)) {
                     wake()
                     place()
                 }

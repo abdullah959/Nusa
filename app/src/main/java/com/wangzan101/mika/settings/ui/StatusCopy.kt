@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings.ui
 
+import com.wangzan101.mika.cap.phone.setup.PhoneSetupCopy
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.i18n.trPlural
@@ -13,7 +14,6 @@ import com.wangzan101.mika.settings.Problem
 import com.wangzan101.mika.core.device.shell.BuiltinShellFailure
 import com.wangzan101.mika.core.device.shell.BuiltinShellFix
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
-import com.wangzan101.mika.ui.components.ValueTone
 
 /** 设置页能直接做的修复动作。 */
 enum class Fix {
@@ -74,12 +74,6 @@ object StatusCopy {
     /** 任务开工时仍连不上无障碍:已启用和未启用是两种处理,不能都说成没开。 */
     fun accessibilityUnavailable(enabled: Boolean): String =
         tr(if (enabled) R.string.task_a11y_not_running else R.string.task_no_a11y)
-
-    fun accessibilityValue(s: AccessibilityState): Pair<String, ValueTone> = when (s) {
-        AccessibilityState.On -> tr(R.string.state_on) to ValueTone.Ok
-        AccessibilityState.Off -> tr(R.string.state_off) to ValueTone.Bad
-        AccessibilityState.EnabledNotRunning -> tr(R.string.state_not_running) to ValueTone.Bad
-    }
 
     /** 不用说明、点了直接修的问题。 */
     fun directFix(p: Problem): Fix? = when (p) {

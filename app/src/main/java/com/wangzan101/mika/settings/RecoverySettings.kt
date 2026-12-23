@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.wangzan101.mika.core.device.shell.A11yLoss
 import com.wangzan101.mika.core.device.shell.A11yLossRecord
+import com.wangzan101.mika.core.device.shell.AccessibilityRepair
 import com.wangzan101.mika.core.device.shell.RecoveryCapability
 import com.wangzan101.mika.core.device.shell.RecoveryConsent
 import com.wangzan101.mika.core.device.shell.RecoveryConsentStore
@@ -34,6 +35,13 @@ class RecoverySettings(private val prefs: SharedPreferences) : RecoveryConsentSt
     var accessibilitySeen: Boolean
         get() = prefs.getBoolean(A11Y_SEEN, false)
         set(v) { if (v != accessibilitySeen) prefs.edit().putBoolean(A11Y_SEEN, v).apply() }
+
+    /** 用户在系统设置里亲手关掉了 Mika 的无障碍服务:不再替他写回,直到他自己再打开(见 [AccessibilityRepair])。 */
+    val accessibilityUserOff = object : AccessibilityRepair.UserOffStore {
+        override var value: Boolean
+            get() = prefs.getBoolean(A11Y_USER_OFF, false)
+            set(v) { if (v != value) prefs.edit().putBoolean(A11Y_USER_OFF, v).apply() }
+    }
 
     fun recordA11yLoss(record: A11yLossRecord) {
         prefs.edit().putString(A11Y_LOSS, record.loss.name).putLong(A11Y_LOSS_AT, record.atMs).apply()
@@ -85,6 +93,7 @@ class RecoverySettings(private val prefs: SharedPreferences) : RecoveryConsentSt
         private const val DECLINED = "_declined"
         private const val LAST_RESTORE = "last_restore"
         private const val A11Y_SEEN = "a11y_seen"
+        private const val A11Y_USER_OFF = "a11y_user_off"
         private const val A11Y_LOSS = "a11y_loss"
         private const val A11Y_LOSS_AT = "a11y_loss_at"
 

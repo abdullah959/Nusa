@@ -1,6 +1,7 @@
 package com.wangzan101.mika.chat
 
 import com.wangzan101.mika.core.agent.AttachmentLines
+import com.wangzan101.mika.core.agent.DeskTurn
 import com.wangzan101.mika.core.agent.QuoteMessage
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.agent.AttachedPage
@@ -136,8 +137,9 @@ class ConversationSearch(
         t.interruptedReplies.forEachIndexed { index, reply ->
             put(reply, ChatTarget.Reply(turnIndex, index, interrupted = true))
         }
-        put(t.outcome, ChatTarget.Status(turnIndex))
-        put(t.note, ChatTarget.Status(turnIndex))
+        val status = ChatTarget.Status(turnIndex, t.runId.takeIf { t.status == DeskTurn.REPORT_STATUS })
+        put(t.outcome, status)
+        put(t.note, status)
     }.distinctBy { it.text }
 
     /**

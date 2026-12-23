@@ -3,6 +3,7 @@ package com.wangzan101.mika.capsule
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
+import com.wangzan101.mika.cap.phone.shell.ScreenOffFocusActivity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,11 +20,13 @@ class AppForeground : Application.ActivityLifecycleCallbacks {
     val visible: StateFlow<Boolean> = _visible.asStateFlow()
 
     override fun onActivityStarted(activity: Activity) {
+        if (activity is ScreenOffFocusActivity) return
         if (recreating > 0) recreating-- else started++
         _visible.value = started > 0
     }
 
     override fun onActivityStopped(activity: Activity) {
+        if (activity is ScreenOffFocusActivity) return
         if (activity.isChangingConfigurations) recreating++ else started = (started - 1).coerceAtLeast(0)
         _visible.value = started > 0
     }

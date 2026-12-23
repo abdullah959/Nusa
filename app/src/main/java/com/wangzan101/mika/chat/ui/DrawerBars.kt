@@ -230,20 +230,22 @@ internal fun NavEntry(
     }
 }
 
-/** 有新版时在设置左边:侧栏里唯一一块实心黑,写「更新」两个字;点开是新版说明和下载/安装,装上新版前一直在。 */
+/** 有新版时在侧栏顶部的「新对话」左边:和设置/新对话同款的玻璃胶囊,写「更新」两个字;点开是新版说明和下载/安装,装上新版前一直在。 */
 @Composable
-internal fun UpdateButton(onClick: () -> Unit) {
+internal fun UpdateButton(haze: HazeState, onClick: () -> Unit) {
     val c = MikaTheme.colors
+    val label = stringResource(R.string.drawer_update)
+    val source = remember { MutableInteractionSource() }
     Row(
-        Modifier.height(36.dp).clip(CircleShape).background(c.ink)
-            .clickable(role = Role.Button, onClick = onClick)
+        Modifier.height(36.dp).glass(haze, CircleShape, source)
+            .clickable(source, indication = null, role = Role.Button, onClickLabel = label, onClick = onClick)
             .padding(start = 11.dp, end = 14.dp)
             .testTag("drawer-update"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(MikaIcons.Up, null, Modifier.size(16.dp), tint = c.surface)
-        Text(stringResource(R.string.drawer_update), style = MikaType.Body.copy(fontWeight = FontWeight.Medium), color = c.surface, maxLines = 1)
+        Icon(MikaIcons.Up, label, Modifier.size(16.dp), tint = c.ink)
+        Text(stringResource(R.string.drawer_update), style = MikaType.Body.copy(fontWeight = FontWeight.Medium), color = c.ink, maxLines = 1)
     }
 }
 
@@ -269,6 +271,22 @@ internal fun SettingsButton(haze: HazeState, dot: Boolean, onClick: () -> Unit) 
                     .background(c.bad, CircleShape).testTag("drawer-settings-dot"),
             )
         }
+    }
+}
+
+/** 顶部右边的新对话:和对话页顶栏的新对话在同一高度,和底部设置同材质。 */
+@Composable
+internal fun NewChatButton(haze: HazeState, onClick: () -> Unit) {
+    val c = MikaTheme.colors
+    val label = stringResource(R.string.chat_new)
+    val source = remember { MutableInteractionSource() }
+    Box(
+        Modifier.size(DrawerBottomHeight).glass(haze, CircleShape, source)
+            .clickable(source, indication = null, role = Role.Button, onClickLabel = label, onClick = onClick)
+            .testTag("drawer-new"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(MikaIcons.New, label, Modifier.size(20.dp), tint = c.ink)
     }
 }
 

@@ -24,7 +24,6 @@ import com.wangzan101.mika.settings.markTyped
 import com.wangzan101.mika.settings.markVerified
 import com.wangzan101.mika.settings.moveFallback
 import com.wangzan101.mika.settings.saveGroup
-import com.wangzan101.mika.settings.setDailyTokenBudget
 import com.wangzan101.mika.settings.setFallback
 import com.wangzan101.mika.settings.setModelContext
 import com.wangzan101.mika.settings.setModelServiceTier
@@ -57,12 +56,6 @@ fun ModelSetupViewModel.setReasoningEffort(role: ModelRole, effort: String?) {
 
 fun ModelSetupViewModel.setModelContext(configId: String, settings: ModelContextSettings): Boolean {
     val saved = store.setModelContext(configId, settings)
-    sync()
-    return saved
-}
-
-fun ModelSetupViewModel.setDailyTokenBudget(providerId: String, limit: Long?): Boolean {
-    val saved = store.setDailyTokenBudget(providerId, limit)
     sync()
     return saved
 }

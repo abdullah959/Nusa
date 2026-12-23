@@ -7,7 +7,6 @@ import com.wangzan101.mika.core.model.ImageCapabilities
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.util.UUID
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -26,25 +25,41 @@ enum class ImageProtocol(val wire: String) {
     OpenAiImages("openai-images"),
 
     /** Gemini 图像模型：generateContent + responseModalities。 */
-    GeminiImage("gemini-image");
+    GeminiImage("gemini-image"),
+
+    /** 各家自己写法的出图接口,见 [com.wangzan101.mika.core.model.ImageDialect]。 */
+    DashScope("dashscope-image"),
+    Seedream("ark-seedream"),
+    Zhipu("zhipu-images"),
+    SiliconFlow("siliconflow-images"),
+    MiniMax("minimax-image"),
+    Xai("xai-images");
+
+    /** 不是 OpenAI / Gemini 的那几种,由 [com.wangzan101.mika.core.model.VendorImageModel] 发。 */
+    val dialect: com.wangzan101.mika.core.model.ImageDialect?
+        get() = when (this) {
+            OpenAiImages, GeminiImage -> null
+            DashScope -> com.wangzan101.mika.core.model.ImageDialect.DashScope
+            Seedream -> com.wangzan101.mika.core.model.ImageDialect.Seedream
+            Zhipu -> com.wangzan101.mika.core.model.ImageDialect.Zhipu
+            SiliconFlow -> com.wangzan101.mika.core.model.ImageDialect.SiliconFlow
+            MiniMax -> com.wangzan101.mika.core.model.ImageDialect.MiniMax
+            Xai -> com.wangzan101.mika.core.model.ImageDialect.Xai
+        }
 
     companion object {
         fun of(wire: String?): ImageProtocol? = entries.firstOrNull { it.wire == wire }
     }
 }
 
-/** 用户为图片生成选的服务和模型。[providerId] 是已添加的服务商 id，或用户在图片页自己添加的 [ImageService.id]。 */
+/** 用户为图片生成选的服务和模型。[providerId] 是已添加的服务商 id，或以前在图片页自己添加的 [ImageService.id]。 */
 data class ImageChoice(val providerId: String, val model: String, val protocol: ImageProtocol)
 
 /**
- * 只为图片添加的服务：只做生图的服务、中转站。不进对话服务商列表，Key 加密后单独存。
- * id 以 [ImageService.ID_PREFIX] 开头，和服务商 id 分得开。
+ * 以前只为图片添加的服务：只做生图的服务、中转站。不进对话服务商列表，Key 加密后单独存。
+ * 现在不再新加，老数据照样读、能删；id 以 `image-service-` 开头，和服务商 id 分得开。
  */
-data class ImageService(val id: String, val name: String, val baseUrl: String, val protocol: ImageProtocol) {
-    companion object {
-        const val ID_PREFIX = "image-service-"
-    }
-}
+data class ImageService(val id: String, val name: String, val baseUrl: String, val protocol: ImageProtocol)
 
 /**
  * 图片相关的设置，存在 [FeatureFlags] 那份设置里，一个键、一段 JSON；读不出来一律当默认值。
@@ -72,14 +87,6 @@ class ImageModelSettings(private val prefs: SharedPreferences, private val ciphe
 
     fun service(id: String): ImageService? = _state.value.services.firstOrNull { it.id == id }
 
-    /** 新加一个图片服务并选中它；[model] 沿用页面上已经填的模型名。 */
-    fun addService(name: String, baseUrl: String, key: String?, protocol: ImageProtocol, model: String): ImageService {
-        val service = ImageService(ImageService.ID_PREFIX + UUID.randomUUID(), name, baseUrl, protocol)
-        keys.set(service.id, key)
-        update { copy(services = services + service, choice = ImageChoice(service.id, model, protocol)) }
-        return service
-    }
-
     fun removeService(id: String) {
         keys.set(id, null)
         update { copy(services = services.filterNot { it.id == id }, choice = choice?.takeIf { it.providerId != id }) }
@@ -90,12 +97,13 @@ class ImageModelSettings(private val prefs: SharedPreferences, private val ciphe
     /** 这次选的服务/模型能做什么：按接口给，改图一直提供。 */
     fun capabilities(): ImageCapabilities? {
         val choice = _state.value.choice ?: return null
+        choice.protocol.dialect?.let { return it.capabilities(choice.model) }
         return when (choice.protocol) {
             ImageProtocol.OpenAiImages -> ImageCapabilities(
                 supportsEdit = true, maxReferences = 4, maxCount = 4,
                 aspects = setOf(ImageAspect.Square, ImageAspect.Portrait, ImageAspect.Landscape),
             )
-            ImageProtocol.GeminiImage -> ImageCapabilities(
+            else -> ImageCapabilities(
                 supportsEdit = true, maxReferences = 4, maxCount = 4,
                 aspects = ImageAspect.entries.toSet(),
             )
@@ -150,7 +158,8 @@ class ImageModelSettings(private val prefs: SharedPreferences, private val ciphe
 
     companion object {
         private const val KEY = "image_settings"
-        private const val KEYS_KEY = "image_service_keys"
+        /** 「服务 id → Key 密文」的 JSON，备份按 [com.wangzan101.mika.backup.BackupPrefs] 的登记逐项解密、重加密。 */
+        internal const val KEYS_KEY = "image_service_keys"
 
         fun get(context: Context) = ImageModelSettings(
             context.applicationContext.getSharedPreferences(FeatureFlags.PREFS, Context.MODE_PRIVATE),

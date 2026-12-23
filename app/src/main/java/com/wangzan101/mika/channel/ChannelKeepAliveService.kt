@@ -1,11 +1,11 @@
 package com.wangzan101.mika.channel
 
+import com.wangzan101.mika.diag.MikaLog
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
-import android.util.Log
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.enterForeground
@@ -38,7 +38,7 @@ abstract class ChannelKeepAliveService : Service() {
         if (intent?.action == turnOffAction) runtime.setEnabled(false)
         val foreground = enterForeground(
             notificationId,
-            onFailure = { Log.w(TAG, "$channelId service could not enter the foreground", it) },
+            onFailure = { MikaLog.w(TAG, "$channelId service could not enter the foreground", it) },
         ) { notification() }
         if (!foreground || !runtime.sync()) {
             runtime.stop()

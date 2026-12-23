@@ -68,6 +68,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** 没有安全锁的设备即使显示了滑动锁屏,isDeviceLocked 也一直为 false。 */
+internal fun screenOffReady(screenOn: Boolean, secure: Boolean, deviceLocked: Boolean): Boolean =
+    !screenOn && (!secure || deviceLocked)
+
 /**
  * 兼容性自检的安卓实现。手机这几项走任务用的同一套:进程里共用的那条助手连接([PhoneServices.sharedShell])、
  * [AgentDisplay] 建屏、[AndroidScreen] 打开页面、读屏、点按、打字、滚动、返回;网页走内置浏览器的 [WebScreen];
@@ -105,8 +109,9 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         val st = status()
         val devPageMissing = DeveloperSettings.developerOptionsPageMissing(app.packageManager)
         val wirelessMissing = DeveloperSettings.wirelessDebuggingMissing(app.contentResolver)
+        val d = com.wangzan101.mika.device.DeviceProfiles.identity
         DeviceFacts(
-            Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT, Build.SUPPORTED_ABIS.toList(),
+            d.manufacturer, d.model, d.androidRelease, d.sdk, d.abis,
             mem.totalMem, m.widthPixels, m.heightPixels,
             wirelessDebugging = !wirelessMissing,
             appVersion = BuildConfig.VERSION_NAME, appBuild = BuildConfig.GIT_HASH,
@@ -134,7 +139,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
     // ---------- 熄屏自检(手动诊断) ----------
 
     /**
-     * 手动诊断:主屏熄屏且锁定之后,任务用的那一套(内置助手、虚拟屏、打开系统设置、读树、截图、点按)还能不能工作。
+     * 手动诊断:主屏熄屏(设了安全锁时还要锁定)之后,任务用的那一套(内置助手、虚拟屏、打开系统设置、读树、截图、点按)还能不能工作。
      * 用真机端口,但持的是 PARTIAL 唤醒锁:不点亮主屏、不走任务解锁。监视挂上之后,主屏亮起、用户回到手机、
      * 或有任务开跑,这次自检就作废,如实报「被打断」。每段结果经 [report] 交给界面。
      */
@@ -143,25 +148,26 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         val power = app.getSystemService(PowerManager::class.java)
         val keyguard = app.getSystemService(KeyguardManager::class.java)
         val mainScreen = MainScreen(app)
-        fun screenOff() = !mainScreen.on
-        fun lockedAndOff() = screenOff() && keyguard.isDeviceLocked
+        val secure = keyguard.isDeviceSecure
+        fun readyForCheck() = screenOffReady(mainScreen.on, secure, keyguard.isDeviceLocked)
         val armed = AtomicBoolean()
         val invalidated = AtomicBoolean()
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                if (armed.get()) invalidated.set(true)
+                // 新建虚拟屏也会发全局 SCREEN_ON。按主屏的实际状态判断,用户已返回则始终中断。
+                if (armed.get() && (intent.action == Intent.ACTION_USER_PRESENT || !readyForCheck())) invalidated.set(true)
             }
         }
         val listener = object : DisplayManager.DisplayListener {
             override fun onDisplayAdded(displayId: Int) = Unit
             override fun onDisplayRemoved(displayId: Int) = Unit
             override fun onDisplayChanged(displayId: Int) {
-                if (displayId == Display.DEFAULT_DISPLAY && armed.get() && !lockedAndOff()) invalidated.set(true)
+                if (displayId == Display.DEFAULT_DISPLAY && armed.get() && !readyForCheck()) invalidated.set(true)
             }
         }
         val lock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Nusa:ScreenOffSelfCheck")
-        fun valid() = !invalidated.get() && !taskBusy() && lockedAndOff()
-        val waitStage = R.string.selfcheck_screen_off_lock
+        fun valid() = !invalidated.get() && !taskBusy() && readyForCheck()
+        val waitStage = if (secure) R.string.selfcheck_screen_off_lock else R.string.selfcheck_screen_off_no_lock
         val finalStage = R.string.selfcheck_screen_off_start
         var stage = waitStage
         var registeredReceiver = false
@@ -181,9 +187,9 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
             displays.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
             registeredListener = true
             lock.acquire(SCREEN_OFF_WAKE_LOCK_MS)
-            // 等用户按电源键熄屏并锁定;期间有任务开跑就不开始
+            // 等用户按电源键熄屏,设了安全锁还要等锁定;期间有任务开跑就不开始
             val ready = withTimeoutOrNull(SCREEN_OFF_READY_MS) {
-                while (!lockedAndOff() && !taskBusy()) delay(POLL_MS)
+                while (!readyForCheck() && !taskBusy()) delay(POLL_MS)
                 !taskBusy()
             }
             if (ready != true) {
@@ -310,10 +316,14 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         return step(R.string.selfcheck_check_actions) {
             val window = selfCheckWindowContent(s.snapshot(), pkg)
                 ?: return@step CheckOutcome.fail("Settings window is no longer readable", Advice.ReadFailed)
+            // vivo 设置把点击交给与搜索框同名的外层容器。
+            val searchLabel = window.elements.firstOrNull {
+                it.editable && !it.secret && it.resourceId == VIVO_SEARCH_EDIT && it.name.isNotBlank()
+            }?.name
             val search = window.elements.firstOrNull { element ->
                 element.clickable && !element.editable && !element.secret &&
                     (element.resourceId?.substringAfterLast('/') in SETTINGS_SEARCH_IDS ||
-                        element.name in SETTINGS_SEARCH_LABELS)
+                        element.name in SETTINGS_SEARCH_LABELS || element.name == searchLabel)
             } ?: return@step CheckOutcome.partial("Settings search button not identified", Advice.ActionFailed)
             verifyLock()
             if (s.tapRef(search.ref, window.snapshotId) !is ActionResult.Ok) {
@@ -324,9 +334,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
                 val target = topPackage(sh, d.displayId)
                 target != null && systemPackage(target) &&
                     selfCheckWindowContent(s.peek(), target)?.elements.orEmpty().any { element ->
-                        element.editable && !element.secret &&
-                            (element.searchField || element.focused) &&
-                            window.elements.none { old -> old.editable && old.resourceId == element.resourceId && old.name == element.name }
+                        settingsSearchActivated(window.elements, element)
                     }
             }
             if (changed) CheckOutcome.pass("Tapping Settings search opened a search field")
@@ -851,7 +859,7 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         const val SETTINGS_ON_MAIN = "Settings opened on the main screen"
         /** 认系统设置的搜索入口:按资源 id 的末段,或按入口名字(中英文)。 */
         val SETTINGS_SEARCH_IDS = setOf("search", "search_icon", "search_action_bar_title", "search_button")
-        val SETTINGS_SEARCH_LABELS = setOf("Search", "Search settings", "搜索", "搜索设置", "搜尋", "搜尋設定")
+        val SETTINGS_SEARCH_LABELS = setOf("Search", "Search settings", "Search Settings", "搜索", "搜索设置", "搜尋", "搜尋設定")
         /** 熄屏自检:唤醒锁上限(不点亮主屏)、等熄屏锁定的超时、各阶段的总预算。 */
         const val SCREEN_OFF_WAKE_LOCK_MS = 90_000L
         const val SCREEN_OFF_READY_MS = 45_000L
@@ -912,6 +920,16 @@ internal fun readSelfCheckWindow(
         else -> topTaskPackage != packageName
     }
     return SelfCheckWindowRead(content, missing, wrongApp)
+}
+
+private const val VIVO_SEARCH_EDIT = "vigour_search_edit"
+
+/** 有的设置首页已含搜索框。点按后要看到新框,或原有搜索框确实获得了焦点。 */
+internal fun settingsSearchActivated(before: List<UiElement>, field: UiElement): Boolean {
+    if (!field.editable || field.secret || !(field.searchField || field.focused)) return false
+    val previous = before.filter { it.editable && it.resourceId == field.resourceId && it.name == field.name }
+    return previous.isEmpty() || (field.focused && field.resourceId == VIVO_SEARCH_EDIT &&
+        previous.none { it.focused || it.secret })
 }
 
 /** 原始快照的编号不变,只把元素和窗口树收窄到指定 App 的应用窗口。 */

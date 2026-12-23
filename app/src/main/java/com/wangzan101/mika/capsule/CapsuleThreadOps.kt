@@ -102,7 +102,7 @@ internal fun CapsuleController.loadPast(id: String) {
 
 /** 那次运行操作过的 App 和网站;记录已清掉或读不了时为空(当作纯聊天)。在后台线程调。 */
 internal fun CapsuleController.placesIn(runId: String): List<String> = runCatching {
-    CapsuleThreads.places(runStore.events(runId).filterIsInstance<RunEvent.Activity>()) { ConfirmationNotifier.appLabel(context, it) }
+    CapsuleThreads.places(runRecords.events(runId).filterIsInstance<RunEvent.Activity>()) { ConfirmationNotifier.appLabel(context, it) }
 }.getOrDefault(emptyList())
 
 /** 滚到了顶:往前多排 [CapsuleThreads.PAGE] 轮(先读出它们操作过的 App)。 */

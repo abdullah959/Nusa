@@ -105,7 +105,6 @@ internal object RegionCopy {
     val undo: String get() = tr(R.string.region_capture_undo)
     val text: String get() = tr(R.string.region_capture_text)
     val textHint: String get() = tr(R.string.region_capture_text_hint)
-    val textPlace: String get() = tr(R.string.region_capture_text_place)
     val frozen: String get() = tr(R.string.region_capture_frozen)
 }
 

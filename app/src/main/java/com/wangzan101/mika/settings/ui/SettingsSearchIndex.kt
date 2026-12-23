@@ -13,6 +13,7 @@ import com.wangzan101.mika.settings.ui.SettingsDestination.Page
  */
 internal object SettingsSearchIndex {
     private val MODEL = R.string.settings_model
+    private val PERMISSIONS = R.string.settings_permissions
     private val ADVANCED = R.string.settings_advanced
     /** 侧栏功能列表里的功能不在设置里,搜索照样能找到,位置写「侧栏」。 */
     private val SIDEBAR = R.string.settings_path_sidebar
@@ -39,13 +40,12 @@ internal object SettingsSearchIndex {
         modelRoute("voice_stt", SettingsModelRoute.Speech, R.string.voice_hub_stt, listOf(MODEL, R.string.voice_hub_group)),
         modelRoute("voice_tts", SettingsModelRoute.Voice, R.string.voice_hub_tts, listOf(MODEL, R.string.voice_hub_group)),
         modelRoute("call_mode", SettingsModelRoute.CallMode, R.string.voice_hub_call_mode, listOf(MODEL, R.string.voice_hub_group)),
-        modelRoute("voice_services", SettingsModelRoute.VoiceServices, R.string.voice_hub_services, listOf(MODEL, R.string.voice_hub_group)),
+        modelRoute("voice_services", SettingsModelRoute.VoiceServices, R.string.voice_hub_services, listOf(MODEL, R.string.models_providers)),
         modelRoute("image_model", SettingsModelRoute.Image, R.string.role_image),
         modelRoute("video_model", SettingsModelRoute.Video, R.string.role_video),
         SettingsSearchEntry("web_search", Page(SettingsPage.WebSearch), R.string.web_search_title, listOf(MODEL)),
 
         SettingsSearchEntry("phone_ops", Page(SettingsPage.PhoneOps), R.string.settings_phone_ops, emptyList()),
-        pageItem(SettingsPage.PhoneOps, SettingsFocusKey.ACCESSIBILITY, R.string.settings_a11y, listOf(R.string.settings_phone_ops)),
         SettingsSearchEntry(
             "helper", Page(SettingsPage.PhoneOps, SettingsFocusKey.WIRELESS), R.string.phone_connection, listOf(R.string.settings_phone_ops),
             SettingsRequirement.Recovery,
@@ -53,7 +53,17 @@ internal object SettingsSearchIndex {
         ),
         pageItem(SettingsPage.PhoneOps, SettingsFocusKey.SHIZUKU, R.string.phone_shizuku_group, listOf(R.string.settings_phone_ops, R.string.phone_connection), SettingsRequirement.Recovery),
         pageItem(SettingsPage.PhoneOps, SettingsFocusKey.SPLASH_SKIP, R.string.settings_splash_skip, listOf(R.string.settings_phone_ops)),
-        SettingsSearchEntry("device_directories", Page(SettingsPage.DeviceDirectories), R.string.device_dirs_entry, listOf(R.string.settings_phone_ops)),
+        pageItem(SettingsPage.PhoneOps, SettingsFocusKey.LOCK_SCREEN_TASKS, R.string.device_local_title, listOf(R.string.settings_phone_ops, R.string.plans_screen_off_title)),
+        pageItem(SettingsPage.PhoneOps, SettingsFocusKey.LOCK_SCREEN_CREDENTIAL, R.string.device_access_credential, listOf(R.string.settings_phone_ops, R.string.plans_screen_off_title)),
+        SettingsSearchEntry("permissions", Page(SettingsPage.Permissions), R.string.settings_permissions, emptyList()),
+        pageItem(SettingsPage.Permissions, SettingsFocusKey.ACCESSIBILITY, R.string.settings_a11y, listOf(PERMISSIONS)),
+        pageItem(SettingsPage.Permissions, SettingsFocusKey.PERM_NOTIFICATIONS, R.string.perm_notifications, listOf(PERMISSIONS)),
+        pageItem(SettingsPage.Permissions, SettingsFocusKey.SCREEN_OFF_BATTERY, R.string.perm_battery, listOf(PERMISSIONS)),
+        pageItem(SettingsPage.Permissions, SettingsFocusKey.SCREEN_OFF_ALARM, R.string.plans_screen_off_alarm, listOf(PERMISSIONS)),
+        pageItem(SettingsPage.Permissions, SettingsFocusKey.PERM_NOTIFICATION_ACCESS, R.string.perm_listener, listOf(PERMISSIONS)),
+        pageItem(SettingsPage.Permissions, SettingsFocusKey.PERM_PHONE, R.string.perm_phone, listOf(PERMISSIONS)),
+        pageItem(SettingsPage.Permissions, SettingsFocusKey.PERM_CONTACTS, R.string.perm_contacts, listOf(PERMISSIONS)),
+        SettingsSearchEntry("device_directories", Page(SettingsPage.DeviceDirectories), R.string.device_dirs_entry, listOf(R.string.settings_phone_ops, R.string.phone_ops_group_work)),
         SettingsSearchEntry("app_access", Page(SettingsPage.AppAccess), R.string.appaccess_title, listOf(R.string.settings_phone_ops)),
         SettingsSearchEntry("proactive", Page(SettingsPage.Proactive), R.string.proactive_title, emptyList()),
         SettingsSearchEntry("proactive_apps", Page(SettingsPage.Proactive), R.string.proactive_apps_title, listOf(R.string.proactive_title)),
@@ -64,15 +74,9 @@ internal object SettingsSearchIndex {
         SettingsSearchEntry("discord", Page(SettingsPage.Discord), R.string.discord_title, listOf(R.string.messaging_channels_title)),
         SettingsSearchEntry("slack", Page(SettingsPage.Slack), R.string.slack_title, listOf(R.string.messaging_channels_title)),
 
-        SettingsSearchEntry("during_work", Page(SettingsPage.DuringWork), R.string.settings_during_work, emptyList()),
-        pageItem(SettingsPage.DuringWork, SettingsFocusKey.AUTONOMOUS, R.string.dev_autonomy, listOf(R.string.settings_during_work)),
-        pageItem(SettingsPage.DuringWork, SettingsFocusKey.POCKET_GUARD, R.string.pocket_mode_title, listOf(R.string.settings_during_work)),
-        pageItem(SettingsPage.DuringWork, SettingsFocusKey.OPERATING_PACE, R.string.settings_pace, listOf(R.string.settings_during_work)),
-        SettingsSearchEntry("app_pace", Page(SettingsPage.AppPace), R.string.settings_pace_per_app, listOf(R.string.settings_during_work)),
-        pageItem(SettingsPage.DuringWork, SettingsFocusKey.LOCK_SCREEN_TASKS, R.string.device_local_title, listOf(R.string.settings_during_work)),
-        pageItem(SettingsPage.DuringWork, SettingsFocusKey.LOCK_SCREEN_CREDENTIAL, R.string.device_access_credential, listOf(R.string.settings_during_work)),
-        pageItem(SettingsPage.DuringWork, SettingsFocusKey.TOKEN_BUDGET, R.string.settings_task_token_budget, listOf(R.string.settings_during_work)),
-        pageItem(SettingsPage.DuringWork, SettingsFocusKey.SHOW_TASK_COST, R.string.settings_show_task_cost, listOf(R.string.settings_during_work)),
+        pageItem(SettingsPage.PhoneOps, SettingsFocusKey.AUTONOMOUS, R.string.dev_autonomy, listOf(R.string.settings_phone_ops, R.string.phone_ops_group_work)),
+        pageItem(SettingsPage.PhoneOps, SettingsFocusKey.OPERATING_PACE, R.string.settings_pace, listOf(R.string.settings_phone_ops, R.string.phone_ops_group_work)),
+        SettingsSearchEntry("app_pace", Page(SettingsPage.AppPace), R.string.settings_pace_per_app, listOf(R.string.settings_phone_ops, R.string.settings_pace)),
 
         SettingsSearchEntry("capsule", Page(SettingsPage.Capsule), R.string.capsule_settings_title, emptyList()),
         pageItem(SettingsPage.Capsule, SettingsFocusKey.CAPSULE_IDLE_OPACITY, R.string.capsule_idle_opacity, listOf(R.string.capsule_settings_title)),
@@ -106,8 +110,6 @@ internal object SettingsSearchIndex {
 
         SettingsSearchEntry("advanced", Page(SettingsPage.Advanced), ADVANCED, emptyList()),
         SettingsSearchEntry("computer_access", Page(SettingsPage.ComputerAccess), R.string.mcp_title, emptyList()),
-        pageItem(SettingsPage.ComputerAccess, SettingsFocusKey.MCP_HISTORY, R.string.mcp_history_title, listOf(R.string.mcp_title)),
-        pageItem(SettingsPage.ComputerAccess, SettingsFocusKey.REMOTE_DEVICE_ACCESS, R.string.device_access_title, listOf(R.string.mcp_title)),
         SettingsSearchEntry("mcp_servers", Page(SettingsPage.McpServers), R.string.mcp_servers_title, emptyList(), SettingsRequirement.McpServers),
         SettingsSearchEntry("skills", SettingsDestination.Skills, R.string.memory_skills, emptyList(), SettingsRequirement.Memory),
         SettingsSearchEntry("memory", SettingsDestination.Memory, R.string.memory_memory, emptyList(), SettingsRequirement.Memory),
@@ -115,7 +117,10 @@ internal object SettingsSearchIndex {
         SettingsSearchEntry("root", Page(SettingsPage.Root), R.string.phone_root_group, listOf(ADVANCED, R.string.settings_extensions), SettingsRequirement.Root),
         SettingsSearchEntry("env_vars", Page(SettingsPage.EnvVars), R.string.env_vars_title, listOf(ADVANCED, R.string.settings_extensions, R.string.plugins_title)),
         SettingsSearchEntry("proxy", SettingsDestination.Proxy, R.string.net_proxy, listOf(ADVANCED, R.string.settings_advanced_other)),
-        SettingsSearchEntry("sandbox", Page(SettingsPage.Sandbox), R.string.settings_sandbox, listOf(ADVANCED, R.string.settings_extensions), SettingsRequirement.Sandbox),
+        SettingsSearchEntry(
+            "sandbox", Page(SettingsPage.Sandbox), R.string.settings_sandbox, listOf(ADVANCED, R.string.settings_extensions), SettingsRequirement.Sandbox,
+            aliases = listOf(R.string.settings_sandbox_aliases),
+        ),
         pageItem(SettingsPage.Sandbox, SettingsFocusKey.SANDBOX_NETWORK, R.string.sandbox_network, listOf(ADVANCED, R.string.settings_sandbox), SettingsRequirement.Sandbox),
         pageItem(SettingsPage.Sandbox, SettingsFocusKey.SANDBOX_USAGE, R.string.sandbox_usage, listOf(ADVANCED, R.string.settings_sandbox), SettingsRequirement.Sandbox),
         pageItem(SettingsPage.Sandbox, SettingsFocusKey.SANDBOX_RESET, R.string.sandbox_reset, listOf(ADVANCED, R.string.settings_sandbox), SettingsRequirement.Sandbox),
@@ -130,13 +135,11 @@ internal object SettingsSearchIndex {
         SettingsSearchEntry("miniapps", SettingsDestination.MiniApps, R.string.miniapp_flag_title, listOf(SIDEBAR)),
         SettingsSearchEntry("files", SettingsDestination.Files, R.string.file_library_title, listOf(SIDEBAR)),
         SettingsSearchEntry("recommendations", Page(SettingsPage.Recommendations), R.string.recommendations_title, listOf(SIDEBAR)),
-        SettingsSearchEntry("checklists", Page(SettingsPage.Checklists), R.string.checklists_title, listOf(SIDEBAR, R.string.recommendations_title)),
     )
 
     /** 设置里有、但不进搜索的子页,和不登记的原因。 */
     val unindexedPages: Map<SettingsPage, String> = mapOf(
         SettingsPage.Home to "设置首页本身,搜索框就在这一页",
-        SettingsPage.Calls to "设置首页已没有这一行,通话设置从「实时语音」进入;搜索不另开一条到不了的旧路",
     )
 
     /** 在 [have] 这些能力下设置里看得到的条目。 */

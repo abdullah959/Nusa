@@ -102,7 +102,6 @@ private val CountText = TextStyle(fontSize = 10.sp, lineHeight = 12.sp, fontWeig
 object CapsuleCopy {
     val STOP: String get() = tr(R.string.capsule_stop)
     val EXPAND: String get() = tr(R.string.capsule_expand)
-    val TALK: String get() = tr(R.string.capsule_talk)
     val SWAP_SIDE: String get() = tr(R.string.capsule_swap_side)
     const val IDLE = "Nusa"
 

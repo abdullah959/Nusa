@@ -9,14 +9,12 @@ import com.wangzan101.mika.core.export.ExportBlock
 import com.wangzan101.mika.core.export.ExportContent
 import com.wangzan101.mika.core.export.ExportDocument
 import com.wangzan101.mika.core.export.ExportDocumentBuilder
-import com.wangzan101.mika.core.export.ExportFormat
 import com.wangzan101.mika.core.export.ExportManifest
 import com.wangzan101.mika.core.export.ExportNames
 import com.wangzan101.mika.core.export.ExportPackage
 import com.wangzan101.mika.core.export.ExportPhase
-import com.wangzan101.mika.core.export.ExportPresentation
 import com.wangzan101.mika.core.export.ExportProgress
-import com.wangzan101.mika.core.export.ExportRegistry
+import com.wangzan101.mika.core.export.ExportBackend
 import com.wangzan101.mika.core.export.ExportSelection
 import com.wangzan101.mika.core.export.ExportSource
 import com.wangzan101.mika.core.export.ExportWarning
@@ -57,14 +55,11 @@ class ExportRuntime(private val context: Context) {
         cacheDir = context.cacheDir,
     )
 
-    fun formats() = processor.formats()
-
     suspend fun export(
         source: ConversationExportSource,
         title: String,
         selection: ExportSelection,
         content: ExportContent,
-        presentation: ExportPresentation,
         formatId: String,
         destination: Uri,
         bundle: Boolean,
@@ -75,7 +70,6 @@ class ExportRuntime(private val context: Context) {
         title = title,
         selection = selection,
         content = content,
-        presentation = presentation,
         formatId = formatId,
         bundle = bundle,
         onProgress = onProgress,
@@ -91,10 +85,9 @@ class ExportRuntime(private val context: Context) {
         title: String,
         selection: ExportSelection,
         content: ExportContent,
-        presentation: ExportPresentation,
         formatId: String,
         onProgress: (ExportProgress) -> Unit,
-    ): ExportPreview = processor.preview(source, source, title, selection, content, presentation, formatId, onProgress)
+    ): ExportPreview = processor.preview(source, source, title, selection, content, formatId, onProgress)
 
     private suspend fun copyToDestination(file: File, destination: Uri, progress: (Long) -> Unit) {
         currentCoroutineContext().ensureActive()
@@ -125,27 +118,25 @@ internal class ExportProcessor(
     private val appVersion: String,
     private val language: String,
     private val cacheDir: File,
-    private val registry: ExportRegistry = defaultRegistry(labels),
+    /** 格式编号 → 后端。 */
+    private val backends: Map<String, ExportBackend> = defaultBackends(labels),
 ) {
-    fun formats() = registry.formats()
-
     suspend fun export(
         source: ExportSource,
         assets: ExportAssetReader,
         title: String,
         selection: ExportSelection,
         content: ExportContent,
-        presentation: ExportPresentation,
         formatId: String,
         bundle: Boolean,
         onProgress: (ExportProgress) -> Unit = {},
         deliver: suspend (File, Long) -> Unit,
     ): ExportOutcome = withContext(Dispatchers.IO) {
-        val format = registry.format(formatId) ?: throw IOException("unknown format: $formatId")
+        val backend = backends[formatId] ?: throw IOException("unknown format: $formatId")
         val staging = File(cacheDir, "exports/staging/${UUID.randomUUID()}")
-        val temp = File(cacheDir, "exports/${UUID.randomUUID()}.${format.extension}")
+        val temp = File(cacheDir, "exports/${UUID.randomUUID()}.${backend.extension}")
         try {
-            val staged = stage(source, assets, title, selection, content, presentation, formatId, staging, true, onProgress)
+            val staged = stage(source, assets, title, selection, content, formatId, staging, true, onProgress)
             val entries = ExportPackage.contentEntries(staging)
             val bytes = if (bundle) {
                 val manifest = manifest(staged.document, selection, content, entries, staged.warnings)
@@ -171,21 +162,20 @@ internal class ExportProcessor(
         title: String,
         selection: ExportSelection,
         content: ExportContent,
-        presentation: ExportPresentation,
         formatId: String,
         onProgress: (ExportProgress) -> Unit = {},
     ): ExportPreview {
-        val format = registry.format(formatId) ?: throw IOException("unknown format: $formatId")
+        val backend = backends[formatId] ?: throw IOException("unknown format: $formatId")
         val staging = File(cacheDir, "exports/preview/${UUID.randomUUID()}")
         var handedOff = false
         try {
             val result = withContext(Dispatchers.IO) {
                 val html = formatId == "html"
-                val staged = stage(source, assets, title, selection, content, presentation, formatId, staging, html, onProgress)
+                val staged = stage(source, assets, title, selection, content, formatId, staging, html, onProgress)
                 if (html) {
-                    ExportPreview.Html(staging, "document.${format.extension}", staged.warnings)
+                    ExportPreview.Html(staging, "document.${backend.extension}", staged.warnings)
                 } else {
-                    val (text, truncated) = readLimited(File(staging, "document.${format.extension}"), MAX_PREVIEW_CHARS)
+                    val (text, truncated) = readLimited(File(staging, "document.${backend.extension}"), MAX_PREVIEW_CHARS)
                     staging.deleteRecursively()
                     ExportPreview.Text(formatId, text, staged.warnings, truncated)
                 }
@@ -204,7 +194,6 @@ internal class ExportProcessor(
         title: String,
         selection: ExportSelection,
         content: ExportContent,
-        presentation: ExportPresentation,
         formatId: String,
         staging: File,
         copyAssets: Boolean,
@@ -221,7 +210,7 @@ internal class ExportProcessor(
         val warnings = built.warnings.toMutableList()
         if (copyAssets) copyAssets(built, assets, staging, warnings, onProgress)
         val document = built.copy(warnings = warnings.toList())
-        registry.defaultBackend(formatId).render(document, presentation, assets, DirectoryExportSink(staging), onProgress)
+        backends.getValue(formatId).render(document, assets, DirectoryExportSink(staging), onProgress)
         return StagedExport(document, document.warnings)
     }
 
@@ -238,25 +227,25 @@ internal class ExportProcessor(
             currentCoroutineContext().ensureActive()
             onProgress(ExportProgress(ExportPhase.Packaging, index, document.assets.size))
             if (asset.sizeBytes > MAX_ASSET_BYTES) {
-                warnings += ExportWarning("asset_too_large", asset.fileName)
+                warnings += ExportWarning(ExportWarning.Code.AssetTooLarge, asset.fileName)
                 return@forEachIndexed
             }
             val remaining = MAX_TOTAL_ASSETS - totalAssets
             if (remaining <= 0) {
-                warnings += ExportWarning("asset_total_too_large", asset.fileName)
+                warnings += ExportWarning(ExportWarning.Code.AssetTotalTooLarge, asset.fileName)
                 return@forEachIndexed
             }
             val path = try {
                 ExportNames.entryPath("assets/${asset.fileName}")
             } catch (e: IllegalArgumentException) {
-                warnings += ExportWarning("asset_unreadable", asset.fileName)
+                warnings += ExportWarning(ExportWarning.Code.AssetUnreadable, asset.fileName)
                 return@forEachIndexed
             }
             val target = File(staging, path)
             try {
                 val input = assets.open(asset)
                 if (input == null) {
-                    warnings += ExportWarning("asset_missing", asset.fileName)
+                    warnings += ExportWarning(ExportWarning.Code.AssetMissing, asset.fileName)
                     return@forEachIndexed
                 }
                 totalAssets += input.use { from ->
@@ -267,10 +256,10 @@ internal class ExportProcessor(
                 throw e
             } catch (e: AssetTooLarge) {
                 target.delete()
-                warnings += ExportWarning("asset_too_large", asset.fileName)
+                warnings += ExportWarning(ExportWarning.Code.AssetTooLarge, asset.fileName)
             } catch (e: Exception) {
                 target.delete()
-                warnings += ExportWarning("asset_unreadable", asset.fileName)
+                warnings += ExportWarning(ExportWarning.Code.AssetUnreadable, asset.fileName)
             }
         }
     }
@@ -331,7 +320,7 @@ internal class ExportProcessor(
             assets = document.assets.size,
         ),
         entries = entries,
-        warnings = warnings.map { ManifestWarning(it.code, it.detail) },
+        warnings = warnings.map { ManifestWarning(it.code.wire, it.detail) },
     )
 
     private fun ExportBlock.turnIndex(): Int? = id.value.drop(1).substringBefore('-').toIntOrNull()
@@ -348,13 +337,10 @@ internal class ExportProcessor(
         const val MAX_TOTAL_ASSETS = 200L shl 20
         const val MAX_PREVIEW_CHARS = 200_000
 
-        fun defaultRegistry(labels: com.wangzan101.mika.core.export.ExportLabels) = ExportRegistry(
-            formats = listOf(
-                ExportFormat("markdown", "export_format_markdown", "text/markdown", "md"),
-                ExportFormat("json", "export_format_json", "application/json", "json"),
-                ExportFormat("html", "export_format_html", "text/html", "html"),
-            ),
-            backends = listOf(MarkdownExportBackend(labels), JsonExportBackend(), HtmlExportBackend(labels)),
+        fun defaultBackends(labels: com.wangzan101.mika.core.export.ExportLabels): Map<String, ExportBackend> = mapOf(
+            "markdown" to MarkdownExportBackend(labels),
+            "json" to JsonExportBackend(),
+            "html" to HtmlExportBackend(labels),
         )
     }
 }

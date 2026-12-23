@@ -96,7 +96,7 @@ fun AllModelsContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetailActio
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
                 itemsIndexed(shown, key = { _, o -> o.id }) { i, o ->
                     Box(Modifier.fillMaxWidth().clip(rowShape(i, shown.size)).background(c.surface)) {
-                        ModelListRow(o, ui.rolesOf(p.id, o.id), first = i == 0) { using = o.id }
+                        ModelListRow(o, ui, p.id, first = i == 0) { using = o.id }
                     }
                 }
                 item {
@@ -121,7 +121,7 @@ private fun rowShape(i: Int, n: Int): RoundedCornerShape {
 
 /** 模型一行:模型名(等宽)和标签,右边标着它在给哪些用途干活。 */
 @Composable
-internal fun ModelListRow(o: ModelOption, roles: List<ModelRole>, first: Boolean, onClick: () -> Unit) {
+internal fun ModelListRow(o: ModelOption, ui: ModelSetupUi, providerId: String, first: Boolean, onClick: () -> Unit) {
     Column {
         if (!first) Hairline(start = 16.dp)
         Row(
@@ -132,7 +132,8 @@ internal fun ModelListRow(o: ModelOption, roles: List<ModelRole>, first: Boolean
                 Text(o.id, style = ModelIdStyle, color = MikaTheme.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Box(Modifier.padding(top = 4.dp)) { Tags(o, accent = false) }
             }
-            roles.forEach { StatusPill(ModelsCopy.roleName(it), PillTone.Accent) }
+            ui.rolesOf(providerId, o.id).forEach { StatusPill(ModelsCopy.roleName(it), PillTone.Accent) }
+            if (ui.usedForThink(providerId, o.id)) StatusPill(tr(R.string.call_mode_think), PillTone.Accent)
             RowChevron()
         }
     }
@@ -147,7 +148,8 @@ internal fun ModelListRow(o: ModelOption, roles: List<ModelRole>, first: Boolean
 internal fun UseAsSheet(ui: ModelSetupUi, p: Provider, model: String, actions: ProviderDetailActions, onDismiss: () -> Unit) {
     val c = MikaTheme.colors
     val option = ui.options(p).firstOrNull { it.id == model }
-    val chatCapable = option != null
+    // 目录里写明 Mika 不会说的模型(如仅朗读)才不给选对话用途;手填的(目录里没有)先当对话模型,选上时再试调用验证
+    val chatCapable = option != null || p.models.orEmpty().none { it.id == model }
     val pick = ui.manualPick[p.id]
     val running = pick == ListState.Running
     // 上次在别处保存、试调用的结果不带进来
@@ -175,7 +177,7 @@ internal fun UseAsSheet(ui: ModelSetupUi, p: Provider, model: String, actions: P
                 pick is ListState.Failed -> FooterNote(pick.message, Modifier.testTag("use-as-failed"), color = c.bad)
             }
             option?.let { o ->
-                val usedForVision = ModelRole.Vision in ui.rolesOf(p.id, model)
+                val usedForVision = ui.usedForVision(p.id, model)
                 val sees = ModelOptions.seesImages(o.capabilities.vision, o.visionByUser, usedForVision)
                 ListRow(null, ModelsCopy.SEES_IMAGES, ModelsCopy.seesNote(o, usedForVision)) {
                     MikaSwitch(sees, { actions.setVision(model, it) }, Modifier.testTag("model-sees-images"))

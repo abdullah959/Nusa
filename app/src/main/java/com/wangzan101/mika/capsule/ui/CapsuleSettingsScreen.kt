@@ -47,13 +47,10 @@ import kotlin.math.roundToInt
 /** 设置 › 悬浮胶囊的文字。 */
 object CapsuleSettingsCopy {
     val TITLE: String get() = tr(R.string.capsule_settings_title)
-    val SUBTITLE: String get() = tr(R.string.capsule_settings_sub)
     /** 系统可能关掉后台的 App,胶囊跟着不见:请用户在系统设置里放行。 */
     val BACKGROUND: String get() = tr(R.string.capsule_settings_background)
     val IDLE_OPACITY: String get() = tr(R.string.capsule_idle_opacity)
-    val IDLE_OPACITY_DETAIL: String get() = tr(R.string.capsule_idle_opacity_detail)
     val CARD_SIZE: String get() = tr(R.string.capsule_card_size)
-    val CARD_SIZE_DETAIL: String get() = tr(R.string.capsule_card_size_detail)
 
     fun scaleLabel(scale: CapsuleCardScale): String = when (scale) {
         CapsuleCardScale.Small -> tr(R.string.capsule_card_size_small)

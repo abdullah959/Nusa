@@ -13,7 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -42,7 +41,6 @@ import java.time.ZoneId
 import com.wangzan101.mika.chat.ui.ChatCopy
 import com.wangzan101.mika.chat.ui.ChatTarget
 import com.wangzan101.mika.chat.ui.ChatViewModel
-import com.wangzan101.mika.chat.ui.sourceLabel
 import com.wangzan101.mika.memory.ui.Row
 import com.wangzan101.mika.settings.ui.models.listed
 
@@ -133,7 +131,6 @@ internal fun loadLibraryData(
     return LibraryLoadResult(files, names, archived, partial || files?.hasReadFailures == true, projectIds)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FileLibraryScreen(
     vm: ChatViewModel,
@@ -365,7 +362,10 @@ internal fun FileLibraryScreen(
                     onCancel = { exitSelection() },
                     onSelectAll = { selectedList = LibrarySelection.toggleAll(selectedList.toSet(), rows.map { it.key }).toList() },
                 )
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
                         "$conversationLabel · $sourceLabel · $typeLabel", Modifier.weight(1f).testTag("file-library-scope"),
                         style = MikaType.Hint, color = MikaTheme.colors.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -383,20 +383,19 @@ internal fun FileLibraryScreen(
                     onSelect = { selecting = true },
                 )
                 Column(Modifier.padding(horizontal = 16.dp)) {
-                    SearchField(query, { query = it }, stringResource(R.string.file_library_search), Modifier.testTag("file-library-search"))
-                    FlowRow(
-                        Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        val pillMaxWidth = ((LocalConfiguration.current.screenWidthDp.dp - 32.dp - 10.dp) / 2).coerceAtLeast(120.dp)
-                        LibraryFilterPill(
+                    SearchField(
+                        query, { query = it }, stringResource(R.string.file_library_search),
+                        Modifier.testTag("file-library-search"), onClear = { query = "" },
+                    )
+                    // 会话名和文件类型通常比来源长,三项各自在自己的列内省略。
+                    Row(Modifier.fillMaxWidth()) {
+                        LibraryFilter(
                             label = conversationLabel,
                             active = conversation != null,
                             expanded = conversationMenu,
                             onToggle = { conversationMenu = true },
                             onDismiss = { conversationMenu = false },
-                            modifier = Modifier.widthIn(max = pillMaxWidth),
+                            modifier = Modifier.weight(1f),
                         ) {
                             FilterMenuItem(stringResource(R.string.file_library_all), conversation == null) {
                                 conversation = null
@@ -415,13 +414,13 @@ internal fun FileLibraryScreen(
                                 }
                             }
                         }
-                        LibraryFilterPill(
+                        LibraryFilter(
                             label = sourceLabel,
                             active = source != 0,
                             expanded = sourceMenu,
                             onToggle = { sourceMenu = true },
                             onDismiss = { sourceMenu = false },
-                            modifier = Modifier.widthIn(max = pillMaxWidth),
+                            modifier = Modifier.weight(0.8f),
                         ) {
                             listOf(R.string.file_library_sources, R.string.file_library_input, R.string.file_library_output).forEachIndexed { index, text ->
                                 FilterMenuItem(stringResource(text), source == index) {
@@ -430,13 +429,13 @@ internal fun FileLibraryScreen(
                                 }
                             }
                         }
-                        LibraryFilterPill(
+                        LibraryFilter(
                             label = typeLabel,
                             active = type != null,
                             expanded = typeMenu,
                             onToggle = { typeMenu = true },
                             onDismiss = { typeMenu = false },
-                            modifier = Modifier.widthIn(max = pillMaxWidth).testTag("file-library-type-filter"),
+                            modifier = Modifier.weight(1f).testTag("file-library-type-filter"),
                         ) {
                             FilterMenuItem(stringResource(R.string.file_library_type_all), type == null) {
                                 type = null
@@ -452,19 +451,24 @@ internal fun FileLibraryScreen(
                     }
                 }
             }
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = MikaTheme.colors.hair)
             if (loaded?.partial == true && loaded?.failed == false) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(R.string.file_library_partial), Modifier.weight(1f).padding(vertical = 12.dp), style = MikaType.Hint, color = MikaTheme.colors.warn)
                     TextButton(onClick = { revision++ }) { Text(stringResource(R.string.file_library_retry)) }
                 }
             }
+            val noteModifier = Modifier.weight(1f).wrapContentHeight()
             when {
-                loaded == null -> LoadingNote(stringResource(R.string.file_library_loading))
+                loaded == null -> LoadingNote(stringResource(R.string.file_library_loading), noteModifier)
                 loaded?.failed == true -> ErrorNote(
-                    stringResource(R.string.file_library_load_failed), onRetry = { revision++ },
+                    stringResource(R.string.file_library_load_failed), noteModifier, onRetry = { revision++ },
                     retryLabel = stringResource(R.string.file_library_retry),
                 )
-                rows.isEmpty() -> EmptyNote(stringResource(if (allRows.isEmpty()) R.string.file_library_none else R.string.file_library_empty))
+                rows.isEmpty() -> EmptyNote(
+                    stringResource(if (allRows.isEmpty()) R.string.file_library_none else R.string.file_library_empty),
+                    noteModifier,
+                )
                 else -> {
                     val groups = rows.groupBy { row ->
                         row.at?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }

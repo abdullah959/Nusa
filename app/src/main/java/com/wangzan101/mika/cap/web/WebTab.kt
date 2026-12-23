@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.web
 
+import com.wangzan101.mika.diag.MikaLog
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -265,7 +266,7 @@ class WebTab(
 
             // 返回 true 才不会连带整个 App 被杀;标签作废,由标签池销毁
             override fun onRenderProcessGone(v: WebView, detail: RenderProcessGoneDetail): Boolean {
-                Log.w(TAG, "renderer gone for tab $id crashed=${detail.didCrash()}")
+                MikaLog.w(TAG, "renderer gone for tab $id crashed=${detail.didCrash()}")
                 crashed = true
                 reclaimed = !detail.didCrash()
                 loading = false
@@ -399,7 +400,7 @@ class WebTab(
     suspend fun load(url: String, timeoutMs: Long = 20_000): Boolean = withContext(Dispatchers.Main) {
         if (crashed) return@withContext false
         WebUrlPolicy.checkNavigable(url)?.let {
-            Log.w(TAG, "refused to load a non-web address on tab $id: $it")
+            MikaLog.w(TAG, "refused to load a non-web address on tab $id: $it")
             lastLoadFinished = false
             return@withContext false
         }

@@ -44,16 +44,17 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
     fun switchTo(requested: String) {
         // 子对话不给用户看:不管从哪里来的编号,都换成它所属的那条聊天
         val conversationId = store.shownConversation(requested)
-        if (conversationId == _ui.value.conversationId) return
+        if (conversationId == _ui.value.conversationId || conversationId in deleting) return
         if (_ui.value.conversationId == null) vm.clearUnnumberedMainChoice()
         vm.drafting.cancelPendingSharedDraft()
         session.keepDraft()
         lingerJob?.cancel()
         if (conversationId != _ui.value.conversationId) vm.live.parkLive()
         val past = session.saved(conversationId)
+        val exchanges = vm.desking?.withPendingReplies(conversationId, past) ?: past
         liveIndex = -1
         // 没有任务的对话不带别的任务的接管进度;输入内容只恢复目标对话自己的草稿。
-        _ui.update { session.restoreDraft(it.rebuildForConversation(conversationId = conversationId, exchanges = past, projectId = session.projectFor(conversationId))) }
+        _ui.update { session.restoreDraft(it.rebuildForConversation(conversationId = conversationId, exchanges = exchanges, projectId = session.projectFor(conversationId))) }
         vm.refreshMainModel()
         session.markCurrent(CurrentChat.Open(conversationId))
         if (conversationId !in activeConversations.value) { vm.live.unpark(conversationId); actions.drainFollowUps(conversationId); return }
@@ -96,6 +97,9 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
             sharedDrafts?.clear(id)
             workspaceResolver?.setDraftProject(id, null)
             _deleted.update { it + id }
+            // 和删单条 / 批量一样:确认时就丢掉等回复的文字。删项目要先等项目里的任务收尾(最长 15 秒)才删到对话,
+            // 这段时间里排队的消息照旧会去请求模型、派任务。
+            vm.desking?.discardTextReplies(id)
             if (id == _ui.value.conversationId) startOver(id) else vm.live.unpark(id)
         }
         if (_ui.value.conversationId == null && _ui.value.projectId == projectId) {
@@ -174,6 +178,7 @@ internal class ChatConversationOps(private val vm: ChatViewModel, private val se
             drafts.update { it - id }
             sharedDrafts?.clear(id)
             _deleted.update { it + id }
+            vm.desking?.discardTextReplies(id)
             if (id == _ui.value.conversationId) startOver(id) else vm.live.unpark(id)
         }
         session.releaseUnusedLibraryCopies()

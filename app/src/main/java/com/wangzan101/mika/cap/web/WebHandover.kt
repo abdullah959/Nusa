@@ -1,12 +1,11 @@
 package com.wangzan101.mika.cap.web
 
+import com.wangzan101.mika.core.tool.HandoverActivity
 import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import com.wangzan101.mika.core.cap.web.WebUrlPolicy
-import com.wangzan101.mika.takeover.HandoverActivity
-import com.wangzan101.mika.task.TaskService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -63,7 +62,7 @@ object WebHandover {
      */
     fun show(
         context: Context, tab: WebTab, home: WebHost, reason: String, message: String?, waitKey: Int, taskId: String,
-        onAction: (Action) -> Unit = taskActions(context.applicationContext, waitKey, null),
+        onAction: (Action) -> Unit,
         currentKey: (() -> Int?)? = null,
     ): Boolean {
         if (_session.value != null || tab.crashed || tab.destroyed || home.closed || tab.ownerTaskId != taskId) return false
@@ -138,15 +137,5 @@ object WebHandover {
             return
         }
         home.attach(s.tab)
-    }
-
-    /** 任务接管的按钮 → 任务服务的动作,带着这次等待的编号和任务编号(多个任务同时跑时只作用于这一个)。 */
-    fun taskActions(context: Context, waitKey: Int, runKey: String?): (Action) -> Unit = { action ->
-        when (action) {
-            Action.HandBack, Action.Done -> TaskService.handBack(context, waitKey, runKey)
-            Action.FinishedMyself -> TaskService.finishedMyself(context, waitKey, runKey)
-            Action.Cancel -> TaskService.cancel(context, runKey)
-            Action.PutAside -> TaskService.putAside(context, waitKey, runKey)
-        }
     }
 }

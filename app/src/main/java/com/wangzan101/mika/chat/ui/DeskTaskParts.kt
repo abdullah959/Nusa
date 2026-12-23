@@ -11,37 +11,22 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -54,8 +39,10 @@ import com.wangzan101.mika.R
 import com.wangzan101.mika.core.frontdesk.DeskStep
 import com.wangzan101.mika.core.frontdesk.DeskTaskPhase
 import com.wangzan101.mika.core.frontdesk.DeskTaskView
-import com.wangzan101.mika.ui.components.GlassBackdrop
+import dev.chrisbanes.haze.HazeState
 import com.wangzan101.mika.ui.components.GlassSurface
+import com.wangzan101.mika.ui.components.StepItem
+import com.wangzan101.mika.ui.components.StepState as TimelineState
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaShapes
 import com.wangzan101.mika.ui.theme.MikaTheme
@@ -79,7 +66,7 @@ internal fun trayOrder(tasks: List<DeskTaskView>): List<DeskTaskView> =
  * 一件时:状态点、名字、此刻这一步、用时;几件时:「N 件在办 · M 件等你」。点它滚回那张卡片(有等你的先回等你的那张)。
  */
 @Composable
-internal fun DeskPill(hidden: List<DeskTaskView>, reduceMotion: Boolean, backdrop: GlassBackdrop?, onOpen: (String) -> Unit) {
+internal fun DeskPill(hidden: List<DeskTaskView>, reduceMotion: Boolean, haze: HazeState?, onOpen: (String) -> Unit) {
     val active = trayOrder(hidden)
     if (active.isEmpty()) return
     val c = MikaTheme.colors
@@ -87,7 +74,7 @@ internal fun DeskPill(hidden: List<DeskTaskView>, reduceMotion: Boolean, backdro
     val waiting = active.count { it.state == DeskTaskPhase.NeedsYou }
     val now = rememberNow(head.startedAt != null)
     Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
-        GlassSurface(Modifier.testTag("desk-pill"), backdrop, MikaShapes.Pill) {
+        GlassSurface(Modifier.testTag("desk-pill"), haze, MikaShapes.Pill) {
             Row(
                 Modifier.clip(MikaShapes.Pill).clickable(role = Role.Button) { onOpen(head.taskId) }
                     .height(38.dp).padding(start = 14.dp, end = 10.dp),
@@ -134,31 +121,30 @@ internal val TrayText = MikaType.Caption.copy(fontSize = 13.sp, lineHeight = 18.
 internal fun currentStep(view: DeskTaskView): String =
     view.line ?: view.steps.lastOrNull()?.text ?: deskPhaseStyle(view).label
 
-internal enum class StepKind { Done, Current, Waiting }
+internal fun DeskStep.cardState(last: Boolean, waiting: Boolean): TimelineState = when {
+    failed -> TimelineState.Failed
+    !last -> TimelineState.Done
+    waiting -> TimelineState.Paused
+    else -> TimelineState.Current
+}
 
 /** 竖线上的一步:左边圆点(下面一截竖线连到下一步),中间这一步的话,右边从开始到这一步的用时。 */
 @Composable
-internal fun DeskStepRow(step: DeskStep, startedAt: Long?, kind: StepKind, last: Boolean) {
+internal fun DeskStepRow(step: DeskStep, startedAt: Long?, first: Boolean, last: Boolean, waiting: Boolean) {
     val c = MikaTheme.colors
-    val (dot, halo, ink) = when (kind) {
-        StepKind.Done -> Triple(c.ink3.copy(alpha = 0.55f), Color.Transparent, c.ink2)
-        StepKind.Current -> Triple(c.ink, Color.Transparent, c.ink)
-        StepKind.Waiting -> Triple(c.warnSolid, c.warnSoft, c.warn)
+    val state = step.cardState(last, waiting)
+    val ink = when (state) {
+        TimelineState.Done -> c.ink2
+        TimelineState.Current -> c.ink
+        TimelineState.Paused -> c.warn
+        TimelineState.Failed -> c.bad
     }
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = 3.dp, bottom = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Column(Modifier.width(8.dp).fillMaxHeight().padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier.size(7.dp).drawBehind { if (halo != Color.Transparent) drawCircle(halo, radius = size.minDimension / 2 + 3.dp.toPx()) }
-                    .background(dot, CircleShape),
-            )
-            if (!last) {
-                Spacer(Modifier.height(4.dp))
-                Box(Modifier.width(1.dp).weight(1f).background(c.hair))
+    StepItem(state, first, last, dotY = 12.dp) {
+        Row(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(step.text, Modifier.weight(1f), style = TrayText, color = ink)
+            startedAt?.let {
+                Text(ChatCopy.clock((step.atMs - it).coerceAtLeast(0L)), style = ClockText.copy(fontSize = 11.5.sp, lineHeight = 18.sp), color = c.ink3)
             }
-        }
-        Text(step.text, Modifier.weight(1f), style = TrayText, color = ink)
-        startedAt?.let {
-            Text(ChatCopy.clock((step.atMs - it).coerceAtLeast(0L)), style = ClockText.copy(fontSize = 11.5.sp, lineHeight = 18.sp), color = c.ink3)
         }
     }
 }

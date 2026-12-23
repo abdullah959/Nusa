@@ -15,17 +15,24 @@ import kotlinx.serialization.json.put
 import java.io.File
 import java.util.UUID
 
-data class DeviceAccessConfig(val enabled: Boolean = false, val localEnabled: Boolean = false,
+/**
+ * [enabled]:「手机操作 › 锁屏时 › 亮屏和解锁」,一个开关管所有来源(界面、定时、电脑和网页版 AI、聊天软件),默认开。
+ * [virtualDisplayWhileLocked]:「锁屏时在虚拟屏上办」——不管哪个来源来的任务都不物理解锁、只在 Mika 的
+ * 隐藏虚拟屏上读写,手机一直锁着、黑着(回归 0.1.62 之前的做法)。与 [enabled] 互不带动,默认开。
+ * 两个占位还是各记各的:本机任务和远程来源的一次失败互不连累。
+ */
+data class DeviceAccessConfig(val enabled: Boolean = true,
+    val virtualDisplayWhileLocked: Boolean = true,
     val kind: CredentialKind? = null, val blocked: Boolean = false, val localBlocked: Boolean = false,
     val revision: String = "")
 
 /** 全部设置加密原子写入。仅保留非秘密状态流,不缓存解密后的凭据。读不出时按关闭处理。 */
 class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher) : DeviceAccessStore {
     private val file = File(dir, "device-access.bin")
-    private val mutable = MutableStateFlow(runCatching { read()?.let(::configOf) }.getOrNull() ?: DeviceAccessConfig())
+    private val mutable = MutableStateFlow(runCatching { read()?.let(::configOf) ?: DeviceAccessConfig() }.getOrNull() ?: DeviceAccessConfig(enabled = false, virtualDisplayWhileLocked = false))
     val config = mutable.asStateFlow()
     override val enabled get() = config.value.enabled
-    override val localEnabled get() = config.value.localEnabled
+    override val localEnabled get() = config.value.enabled
     override val credentialConfigured get() = config.value.kind != null
     override val attemptBlocked get() = config.value.blocked
 
@@ -38,13 +45,8 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
         }
     }
 
-    /** 本机开关与远程开关互不带动;关闭时的失败处理与 [setEnabled] 同款。 */
-    @Synchronized fun setLocalEnabled(on: Boolean) {
-        try { update(config.value.copy(localEnabled = on)) }
-        catch (e: Exception) {
-            if (!on) { mutable.value = config.value.copy(localEnabled = false); file.delete() }
-            throw e
-        }
+    @Synchronized fun setVirtualDisplayWhileLocked(on: Boolean) {
+        update(config.value.copy(virtualDisplayWhileLocked = on))
     }
 
     @Synchronized fun setCredential(kind: CredentialKind, value: String) {
@@ -100,9 +102,15 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
         finally { chars?.fill('\u0000') }
         val revision = (o["revision"] as? JsonPrimitive)?.content.orEmpty()
         check(kind == null || revision.isNotEmpty())
-        // 旧文件没有本机开关字段:按关闭缺省,向后兼容
-        return DeviceAccessConfig(enabled = (o["enabled"] as? JsonPrimitive)?.booleanOrNull == true,
-            localEnabled = (o["local_enabled"] as? JsonPrimitive)?.booleanOrNull == true, kind = kind,
+        // 旧文件是远程、本机两个开关:任一开着或存过锁屏密码就算开
+        fun flag(key: String) = (o[key] as? JsonPrimitive)?.booleanOrNull == true
+        val enabled = (o["unlock"] as? JsonPrimitive)?.booleanOrNull ?: (flag("enabled") || flag("local_enabled") || kind != null)
+        // 0.1.66 曾把「锁屏时在虚拟屏上办」默认关、并把 false 写进文件;现在默认开,没迁过标记的旧文件一律按开
+        val vdlRaw = (o["virtual_display_while_locked"] as? JsonPrimitive)?.booleanOrNull
+        val vdlMigrated = (o["vdl_migrated"] as? JsonPrimitive)?.booleanOrNull == true
+        return DeviceAccessConfig(enabled = enabled,
+            virtualDisplayWhileLocked = !vdlMigrated || vdlRaw != false,
+            kind = kind,
             blocked = (o["blocked"] as? JsonPrimitive)?.booleanOrNull == true,
             localBlocked = (o["local_blocked"] as? JsonPrimitive)?.booleanOrNull == true, revision = revision)
     }
@@ -117,7 +125,9 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
 
     private fun save(config: DeviceAccessConfig, value: String?) {
         val bytes = buildJsonObject {
-            put("enabled", config.enabled); put("local_enabled", config.localEnabled)
+            put("unlock", config.enabled)
+            put("virtual_display_while_locked", config.virtualDisplayWhileLocked)
+            put("vdl_migrated", true)
             put("blocked", config.blocked); put("local_blocked", config.localBlocked); put("revision", config.revision)
             config.kind?.let { put("kind", it.name); put("credential", value) }
         }.toString().toByteArray(Charsets.UTF_8)

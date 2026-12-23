@@ -1,9 +1,9 @@
 package com.wangzan101.mika.pocket
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.accessibilityservice.AccessibilityService
 import android.app.KeyguardManager
-import android.content.SharedPreferences
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -18,7 +18,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.os.Bundle
-import android.util.Log
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
@@ -32,10 +31,12 @@ import com.wangzan101.mika.R
 import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
 import com.wangzan101.mika.i18n.tr
 
-/** One instance per TaskService; all sensors and windows are managed on the main thread. */
+/**
+ * One instance per TaskService; all sensors and windows are managed on the main thread.
+ * 口袋模式一直开着(不给开关):有任务时才读距离和光线传感器,放进口袋黑屏防误触、任务做完或停下来等你时锁屏。
+ */
 class PocketGuardManager(private val context: Context) : SensorEventListener, GuardLifecycle.Port {
     private val main = Handler(Looper.getMainLooper())
-    private val settings = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val sensors = context.getSystemService(SensorManager::class.java)
     private val proximity = sensors?.getDefaultSensor(Sensor.TYPE_PROXIMITY)
     private val light = sensors?.getDefaultSensor(Sensor.TYPE_LIGHT)
@@ -51,9 +52,6 @@ class PocketGuardManager(private val context: Context) : SensorEventListener, Gu
     private var guard: View? = null
     private var windowManager: WindowManager? = null
     private var owner: ScreenAccessibility? = null
-    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == ENABLED || key == LOCK_ON_COMPLETION) main.post { refresh() }
-    }
     private val retryStart = Runnable { if (!closed) refresh() }
     private val timer = object : Runnable {
         override fun run() {
@@ -63,22 +61,16 @@ class PocketGuardManager(private val context: Context) : SensorEventListener, Gu
         }
     }
 
-    init { settings.registerOnSharedPreferenceChangeListener(listener) }
-
     fun setTasksActive(value: Boolean) { main.post { if (!closed) { active = value; refresh() } } }
     private fun refresh() {
-        val guardEnabled = settings.getBoolean(ENABLED, false)
-        if (!guardEnabled) removeGuard()
-        val enabled = guardEnabled || settings.getBoolean(LOCK_ON_COMPLETION, false)
-        if (!enabled || !active) main.removeCallbacks(retryStart)
-        lifecycle.update(enabled, active)
+        if (!active) main.removeCallbacks(retryStart)
+        lifecycle.update(true, active)
     }
     fun close() {
         main.post {
             if (closed) return@post
             closed = true
             main.removeCallbacks(retryStart)
-            settings.unregisterOnSharedPreferenceChangeListener(listener)
             lifecycle.close()
         }
     }
@@ -86,7 +78,7 @@ class PocketGuardManager(private val context: Context) : SensorEventListener, Gu
     override fun start(): Boolean {
         if (monitoring) return true
         if (proximity == null || light == null) {
-            Log.w(TAG, "pocket guard unavailable: missing sensors")
+            MikaLog.w(TAG, "pocket guard unavailable: missing sensors")
             return false
         }
         detector = PocketDetector()
@@ -96,7 +88,7 @@ class PocketGuardManager(private val context: Context) : SensorEventListener, Gu
         val l = sensors.registerListener(this, light, SensorManager.SENSOR_DELAY_NORMAL)
         if (!p || !l) {
             sensors.unregisterListener(this)
-            Log.w(TAG, "pocket guard unavailable: sensor registration failed")
+            MikaLog.w(TAG, "pocket guard unavailable: sensor registration failed")
             main.removeCallbacks(retryStart)
             main.postDelayed(retryStart, 10_000)
             return false
@@ -134,7 +126,7 @@ class PocketGuardManager(private val context: Context) : SensorEventListener, Gu
         val covered = ready && distance < proximity!!.maximumRange && lux < 5f
         val away = ready && distance >= proximity!!.maximumRange
         if (!covered) completionGate?.cancel()
-        if (!guardSuspended && settings.getBoolean(ENABLED, false) && detector.update(covered, ready, away, SystemClock.elapsedRealtime())) {
+        if (!guardSuspended && detector.update(covered, ready, away, SystemClock.elapsedRealtime())) {
             if (service == null || !showGuard(service)) detector.failed()
         }
     }
@@ -155,7 +147,7 @@ class PocketGuardManager(private val context: Context) : SensorEventListener, Gu
     /** A waiting task may be covered later; keep watching until it resumes or the screen locks. */
     suspend fun lockWhileWaitingIfCovered(idle: () -> Boolean) = withContext(Dispatchers.Main.immediate) {
         while (true) {
-            if (settings.getBoolean(LOCK_ON_COMPLETION, false) && idle() && isCovered() && needsLock()) {
+            if (idle() && isCovered() && needsLock()) {
                 lockAfterStopIfCovered(idle)
                 if (!needsLock()) return@withContext
             }
@@ -166,16 +158,16 @@ class PocketGuardManager(private val context: Context) : SensorEventListener, Gu
     /** Checks while sensor monitoring is active; aborts if the task resumes or coverage changes. */
     suspend fun lockAfterStopIfCovered(idle: () -> Boolean) = withContext(Dispatchers.Main.immediate) {
         val gate = CompletionLockGate()
-        if (!gate.begin(settings.getBoolean(LOCK_ON_COMPLETION, false), true, idle() && needsLock(), isCovered(), SystemClock.elapsedRealtime())) return@withContext
+        if (!gate.begin(true, true, idle() && needsLock(), isCovered(), SystemClock.elapsedRealtime())) return@withContext
         completionGate?.cancel()
         completionGate = gate
         try {
             repeat(10) {
                 delay(50)
-                if (gate.observe(settings.getBoolean(LOCK_ON_COMPLETION, false), idle() && needsLock(), isCovered(), SystemClock.elapsedRealtime())) {
+                if (gate.observe(true, idle() && needsLock(), isCovered(), SystemClock.elapsedRealtime())) {
                     val service = ScreenAccessibility.instance.value
                     if (service == null || !service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)) {
-                        Log.w(TAG, "completion lock unavailable")
+                        MikaLog.w(TAG, "completion lock unavailable")
                     } else {
                         guardSuspended = true
                         removeGuard()
@@ -212,7 +204,7 @@ class PocketGuardManager(private val context: Context) : SensorEventListener, Gu
             owner = service
             true
         } catch (error: RuntimeException) {
-            Log.w(TAG, "pocket guard could not attach", error)
+            MikaLog.w(TAG, "pocket guard could not attach", error)
             false
         }
     }
@@ -225,9 +217,6 @@ class PocketGuardManager(private val context: Context) : SensorEventListener, Gu
     }
 
     companion object {
-        const val PREFS = "pocket_guard"
-        const val ENABLED = "enabled"
-        const val LOCK_ON_COMPLETION = "lock_on_completion"
         private const val TAG = "MikaPocketGuard"
 
         fun sensorsAvailable(context: Context): Boolean {

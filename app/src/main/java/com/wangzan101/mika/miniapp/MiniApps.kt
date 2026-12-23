@@ -1,5 +1,6 @@
 package com.wangzan101.mika.miniapp
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.util.Log
 import com.wangzan101.mika.MikaApp
@@ -133,8 +134,8 @@ class MiniApps private constructor(context: Context) {
     /** 开着的数据来源按当前版本重排、当前版本没有的关掉；失败只记日志。 */
     private fun resyncFeeds(id: String) {
         runCatching { MiniAppFeeds.resync(app, id) }
-            .onSuccess { if (it.isNotEmpty()) Log.w(TAG, "feeds of $id not re-planned for the new version: $it") }
-            .onFailure { Log.w(TAG, "re-plan feeds of $id", it) }
+            .onSuccess { if (it.isNotEmpty()) MikaLog.w(TAG, "feeds of $id not re-planned for the new version: $it") }
+            .onFailure { MikaLog.w(TAG, "re-plan feeds of $id", it) }
     }
 
     /**
@@ -154,13 +155,13 @@ class MiniApps private constructor(context: Context) {
                 if (next != slots) flags.setCapsuleSlots(next)
             },
             deleteStore = { store.delete(id) },
-        )?.let { Log.w(TAG, "unpin $id from the capsule", it) }
+        )?.let { MikaLog.w(TAG, "unpin $id from the capsule", it) }
     }
 
     /** 把每个小应用库的 WAL 写回主库（备份、导出前）；一个失败不挡别的。 */
     fun checkpointAll() {
         store.list().forEach { e ->
-            runCatching { store.db(e.id).checkpoint() }.onFailure { Log.w(TAG, "checkpoint ${e.id} failed", it) }
+            runCatching { store.db(e.id).checkpoint() }.onFailure { MikaLog.w(TAG, "checkpoint ${e.id} failed", it) }
         }
     }
 
@@ -212,7 +213,7 @@ class MiniApps private constructor(context: Context) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "drafting a suggestion for $id failed", e)
+                MikaLog.w(TAG, "drafting a suggestion for $id failed", e)
             }
         }
     }
@@ -230,14 +231,14 @@ class MiniApps private constructor(context: Context) {
             // 提示里已经把名片和用户的话包好了，整段当一条消息发
             model.complete("", listOf(Message(Role.User, listOf(Part.Text(prompt)), Author.Mika)), emptyList())
         } ?: run {
-            Log.w(TAG, "drafting a suggestion for $id timed out")
+            MikaLog.w(TAG, "drafting a suggestion for $id timed out")
             return
         }
         val text = reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
         val primary = PRIMARY.firstOrNull { it in todo } ?: todo.first()
         val suggestion = Suggestions.parse(text, primary, now, "s-" + UUID.randomUUID().toString().take(8))
             ?: run {
-                Log.w(TAG, "the suggestion reply for $id was unusable")
+                MikaLog.w(TAG, "the suggestion reply for $id was unusable")
                 return
             }
         store.update(id) { e ->

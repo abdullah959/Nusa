@@ -15,12 +15,20 @@ import java.util.UUID
  * App 知识补充的各个版本与阶段账本;待确认的(草稿)不会被知识库读取。每个 App 至多一份待确认的、只注入一份
  * ([AppKnowledgeTrial.inUse]):收下的修订试用期间顶替旧的那份,转正式才把旧的归档,被归档就换回旧的
  * (改动前的文件都留在 archive 里)。
+ * 现在起草好直接收下进试用,界面上没有收下的地方;以前版本留下的草稿在打开时收下(见 [init])。
  */
 class AppKnowledgeFiles(dir: File) : AppKnowledgeDraftStore {
     private val root = File(dir, "knowledge/app-drafts")
     private val archive = File(root, "archive")
     private val journal = File(root, "changes.jsonl")
     private val idPattern = Regex("[A-Za-z0-9_-]+")
+
+    init {
+        // 以前的版本把草稿留着等用户在技能页收下,那一页现在没有了。升级前留下的照新规矩收下:
+        // 留着的话这个 App 的知识既不注入,也不会再为它起草(见 RunLearning.draftApps)。
+        // 过时的修订由 approve 归档,不生效。
+        all().filter { it.stage == AppKnowledgeStage.Draft }.forEach { approve(it.id) }
+    }
 
     @Synchronized override fun all(): List<AppKnowledgeDraft> =
         root.listFiles { f -> f.isDirectory && f.name != "archive" && idPattern.matches(f.name) }.orEmpty()

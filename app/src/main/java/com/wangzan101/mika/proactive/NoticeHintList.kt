@@ -1,7 +1,7 @@
 package com.wangzan101.mika.proactive
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
-import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -42,7 +42,7 @@ object NoticeHintList {
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        Log.w(TAG, "could not open the notice talk: ${e.javaClass.simpleName}")
+        MikaLog.w(TAG, "could not open the notice talk: ${e.javaClass.simpleName}")
         null
     }
 

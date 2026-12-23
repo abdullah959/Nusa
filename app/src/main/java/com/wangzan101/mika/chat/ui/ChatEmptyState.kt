@@ -1,27 +1,32 @@
 package com.wangzan101.mika.chat.ui
 
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.wangzan101.mika.R
+import com.wangzan101.mika.ui.theme.MikaIcons
+import com.wangzan101.mika.ui.theme.MikaType
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.padding
@@ -32,37 +37,32 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.settings.RecommendedTask
-import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaMotion
 import com.wangzan101.mika.ui.theme.MikaTheme
-import com.wangzan101.mika.ui.theme.MikaType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalTime
 
 /**
- * 空对话:上面是 App 星云,下面是问候、一句价值主张和一条跟着星云换的示例(推广按顺序最先出)。
- * 键盘弹起时星云停下变淡,问候下面那条示例收起,输入框上方什么都不出。点示例或星云里的图标,把提示词填进输入框。
+ * 空对话:顶栏和输入框之间上下左右居中,两行问候(按时段的「早上好」和「想让 Mika 做什么？」),下面三条示例。
+ * 示例是细线框胶囊、灰色线条小图标,整页没有彩色;推广排前面,点过的以后让给案例库。
+ * 键盘弹起时示例收起,输入框上方只剩问候。点示例把提示词填进输入框。
+ * 有 [onSkydive] 时示例下面隔开一点,固定一条黑底白字的实心胶囊「在 Mika 里用 ChatGPT 的 Skydive」:
+ * 和细线框的示例一眼分开,点了不填输入框,直接进 Skydive 页;第一次点之前带一个小「新」字。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -70,108 +70,101 @@ internal fun EmptyState(
     conversation: String?,
     modifier: Modifier = Modifier,
     reduceMotion: Boolean = false,
-    /** 输入框此刻有焦点:失焦的那一刻星云就亮回来、示例就回来,不等收键盘的动画放完。 */
+    /** 输入框此刻有焦点:失焦的那一刻示例就回来,不等收键盘的动画放完。 */
     fieldFocused: Boolean = false,
+    onSkydive: (() -> Unit)? = null,
     onPick: (RecommendedTask) -> Unit,
 ) {
     val c = MikaTheme.colors
     val context = LocalContext.current
     val hour = remember(conversation) { LocalTime.now().hour }
-    // 每次打开一个空对话换一种排法
+    // 每次打开一个空对话换一组
     val seed = remember(conversation) { System.nanoTime() }
-    val ideas by produceState<EmptyIdeas?>(null, seed) {
+    val ideas by produceState(emptyList<Idea>(), seed) {
         value = withContext(Dispatchers.IO) { loadEmptyIdeas(context, kotlin.random.Random(seed)) }
     }
-    val density = LocalDensity.current
-    // 键盘动画的目标高度:开始收起时它先变 0(焦点还在),页面跟着这一刻回来,和收键盘的动画一起放
-    val keyboardStaying = WindowInsets.imeAnimationTarget.getBottom(density) > 0
-    // 正在输入:有焦点且键盘没在收。星云变暗、示例收起用同一个信号,退出聚焦时一起动,不等键盘收完
-    val active = fieldFocused && keyboardStaying
-    val dim by animateFloatAsState(if (active) 0.32f else 1f, if (reduceMotion) snap() else tween(360, easing = MikaMotion.Decelerate), label = "nebula-dim")
-    var linked by remember(conversation) { mutableStateOf<Linked?>(null) }
-    Column(modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth().graphicsLayer { alpha = dim }) {
-            ideas?.takeIf { it.apps.isNotEmpty() }?.let { all ->
-                // 图标读完才有星云:淡入并微微放大,不一帧蹦出来
-                val enter = remember(all) { Animatable(if (reduceMotion) 1f else 0f) }
-                LaunchedEffect(all) { enter.animateTo(1f, tween(520)) }
-                AppNebula(
-                    all.apps, all.promos, paused = active, reduceMotion = reduceMotion,
-                    onShow = { idea, promo, tint -> linked = Linked(idea, promo) },
-                    onTap = { app -> app.idea?.let { onPick(it.task) } },
-                    modifier = Modifier.fillMaxSize().graphicsLayer {
-                        alpha = enter.value
-                        scaleX = 0.96f + 0.04f * enter.value
-                        scaleY = scaleX
-                    },
-                )
-            }
-        }
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp).graphicsLayer { alpha = 0.35f + 0.65f * (dim - 0.32f) / 0.68f },
-            horizontalAlignment = Alignment.CenterHorizontally,
+    // 键盘动画的目标高度:开始收起时它先变 0(焦点还在),示例跟着这一刻回来,和收键盘的动画一起放
+    val keyboardStaying = WindowInsets.imeAnimationTarget.getBottom(LocalDensity.current) > 0
+    val typing = fieldFocused && keyboardStaying
+    Column(
+        modifier.fillMaxSize().padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(ChatCopy.greeting(hour), style = EmptyGreeting, color = c.ink, textAlign = TextAlign.Center)
+        Text(ChatCopy.EMPTY_PROMPT, style = EmptyGreeting, color = c.ink, textAlign = TextAlign.Center)
+        AnimatedVisibility(
+            visible = !typing && ideas.isNotEmpty(),
+            enter = if (reduceMotion) EnterTransition.None else fadeIn(tween(240, easing = MikaMotion.Decelerate)) + expandVertically(tween(320, easing = MikaMotion.Decelerate)),
+            exit = if (reduceMotion) ExitTransition.None else fadeOut(tween(160)) + shrinkVertically(tween(320, easing = MikaMotion.Decelerate)),
         ) {
-            Text(ChatCopy.greeting(hour), style = EmptyGreeting, color = c.ink, textAlign = TextAlign.Center)
-            Text(ChatCopy.EMPTY_VALUE, Modifier.padding(top = 6.dp), style = EmptyLead, color = c.ink3, textAlign = TextAlign.Center)
-            Box(Modifier.padding(top = 16.dp).heightIn(min = 40.dp), contentAlignment = Alignment.Center) {
-                // 打字时收起,输入框上方不留任何示例
-                LinkedIdea(linked.takeIf { !active }, reduceMotion) { l ->
-                    l.promo?.let { PromoSeen.mark(context, it.id) }
-                    onPick(l.idea.task)
+            Column(
+                Modifier.padding(top = 26.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                ideas.forEach { idea ->
+                    IdeaChip(idea) {
+                        idea.promoId?.let { PromoSeen.mark(context, it) }
+                        onPick(idea.task)
+                    }
+                }
+                if (onSkydive != null) {
+                    val fresh = remember(conversation) { SKYDIVE_PROMO !in PromoSeen.all(context) }
+                    Spacer(Modifier.height(8.dp))
+                    SkydiveChip(fresh) {
+                        PromoSeen.mark(context, SKYDIVE_PROMO)
+                        onSkydive()
+                    }
                 }
             }
         }
-        Spacer(Modifier.weight(0.2f))
     }
 }
 
-/** 问候下面那条:哪个 App 刚被光线打开,就是它的示例。 */
-private data class Linked(val idea: Idea, val promo: Promo?)
-
+/** 一条示例:细线框胶囊,左边灰色线条小图标,一行放不下就省略。 */
 @Composable
-private fun LinkedIdea(linked: Linked?, reduceMotion: Boolean, onPick: (Linked) -> Unit) {
+private fun IdeaChip(idea: Idea, onClick: () -> Unit) {
     val c = MikaTheme.colors
-    AnimatedContent(
-        linked,
-        transitionSpec = {
-            if (reduceMotion) EnterTransition.None togetherWith ExitTransition.None
-            else (fadeIn(tween(320, delayMillis = 140)) + slideInVertically(tween(320, delayMillis = 140)) { it / 4 }) togetherWith fadeOut(tween(180))
-        },
-        contentAlignment = Alignment.Center,
-        label = "linked-idea",
-    ) { item ->
-        if (item == null) return@AnimatedContent
-        val shape = RoundedCornerShape(20.dp)
-        Row(
-            Modifier.widthIn(max = 340.dp).clip(shape)
-                .background(c.fill)
-                .clickable(role = Role.Button) { onPick(item) }
-                .padding(start = 7.dp, end = 10.dp, top = 7.dp, bottom = 7.dp)
-                .testTag("empty-linked-idea"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AppMark(item.idea, 26.dp)
-            Spacer(Modifier.width(8.dp))
-            Text(item.idea.task.title, Modifier.weight(1f, fill = false), style = MikaType.Hint, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Icon(MikaIcons.Chevron, null, Modifier.padding(start = 4.dp).size(12.dp), tint = c.ink3)
-        }
+    val shape = RoundedCornerShape(19.dp)
+    Row(
+        Modifier.widthIn(max = 340.dp).heightIn(min = 38.dp).clip(shape)
+            .border(1.dp, c.hair, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 12.dp, end = 15.dp, top = 8.dp, bottom = 8.dp)
+            .testTag("empty-idea"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(idea.icon, null, Modifier.size(16.dp), tint = c.ink3)
+        Spacer(Modifier.width(8.dp))
+        Text(idea.task.title, style = EmptyIdeaText, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** App 图标;手机上没有对应 App 时是浅灰底上的线性图标。 */
+private const val SKYDIVE_PROMO = "skydive-entry"
+
+/** Skydive 入口:黑底白字的实心胶囊,左边手指图标,没点过时末尾一个小「新」字。 */
 @Composable
-private fun AppMark(idea: Idea, size: androidx.compose.ui.unit.Dp, tile: Color = MikaTheme.colors.fill) {
+private fun SkydiveChip(fresh: Boolean, onClick: () -> Unit) {
     val c = MikaTheme.colors
-    val shape = RoundedCornerShape(size * 0.26f)
-    val app = idea.app
-    if (app != null) {
-        Image(app, null, Modifier.size(size).clip(shape))
-    } else {
-        val site = idea.site
-        Box(Modifier.size(size).clip(shape).background(tile), contentAlignment = Alignment.Center) {
-            // 网站标志是单色的,跟着字色走,深色模式下自然变白
-            if (site != null) Icon(painterResource(site), null, Modifier.size(size * 0.58f), tint = c.ink)
-            else Icon(idea.fallback, null, Modifier.size(size * 0.5f), tint = c.ink2)
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        Modifier.widthIn(max = 340.dp).heightIn(min = 40.dp)
+            .shadow(8.dp, shape, ambientColor = Color.Black.copy(alpha = 0.10f), spotColor = Color.Black.copy(alpha = 0.14f))
+            .clip(shape).background(c.ink)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 13.dp, end = 16.dp, top = 9.dp, bottom = 9.dp)
+            .testTag("empty-skydive"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(MikaIcons.TouchControl, null, Modifier.size(17.dp), tint = c.bg)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.skydive_entry), style = EmptyIdeaText.copy(fontWeight = FontWeight.Medium), color = c.bg,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        if (fresh) {
+            Spacer(Modifier.width(7.dp))
+            Text(stringResource(R.string.skydive_entry_new), style = MikaType.Hint.copy(fontSize = 10.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold),
+                color = c.ink, modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(c.bg).padding(horizontal = 5.dp, vertical = 1.dp))
         }
     }
 }

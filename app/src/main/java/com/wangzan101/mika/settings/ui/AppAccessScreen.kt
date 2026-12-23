@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
+import com.wangzan101.mika.cap.phone.a11y.SelfInputWindow
 import com.wangzan101.mika.cap.phone.a11y.launchableApps
 import com.wangzan101.mika.core.device.access.*
 import com.wangzan101.mika.settings.AppAccessStore
@@ -106,6 +107,7 @@ fun AppAccessScreen(
     DisposableEffect(accessStore) { val protection = accessStore.protectUi(); onDispose { protection.close() } }
 
     fun save(action: () -> Unit) {
+        if (SelfInputWindow.main.blocksConfirmation()) return
         runCatching(action)
             .onSuccess { failure = null }
             .onFailure { failure = Failure(R.string.appaccess_error_save, it.message) }

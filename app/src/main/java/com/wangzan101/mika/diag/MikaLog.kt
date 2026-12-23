@@ -11,7 +11,8 @@ import java.util.concurrent.TimeUnit
 /**
  * 进程内的环形日志:警告和错误照常进 logcat,同时留最近 [CAPACITY] 条在内存里;定期、崩溃时、收诊断信息或导出记录时
  * 落到 `files/logs/recent.log`。进程起来时把上次的 recent.log 改名成 previous.log,崩溃前那一段留得住。
- * 不替换所有 Log 调用:想让一处的警告随诊断带出,把 `Log.w` / `Log.e` 换成 [w] / [e] 就行(参数一样)。
+ * App 里的警告和错误都经这里([w] / [e],参数和 `Log.w` / `Log.e` 一样),不直接调 `android.util.Log.w/e`(LogRuleTest 守着);
+ * `Log.i` / `Log.d` 只进 logcat,不经这里。
  */
 object MikaLog {
     const val CAPACITY = 300

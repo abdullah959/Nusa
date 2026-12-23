@@ -1,9 +1,9 @@
 package com.wangzan101.mika.proactive
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
-import android.util.Log
 
 /**
  * 通知监听组件 [NoticeListenerService] 的启用。主动能力和小应用的通知数据来源共用这一个监听（同一个通知使用权），
@@ -24,6 +24,6 @@ object ListenerComponent {
             if (pm.getComponentEnabledSetting(component) != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
                 pm.setComponentEnabledSetting(component, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
             }
-        }.onFailure { Log.w(TAG, "cannot enable the notification listener", it) }
+        }.onFailure { MikaLog.w(TAG, "cannot enable the notification listener", it) }
     }
 }

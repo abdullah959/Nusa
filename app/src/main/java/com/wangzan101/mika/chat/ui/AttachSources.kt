@@ -1,5 +1,6 @@
 package com.wangzan101.mika.chat.ui
 
+import com.wangzan101.mika.diag.MikaLog
 import android.Manifest
 import android.content.ContentResolver
 import android.content.ContentUris
@@ -11,7 +12,6 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.OpenableColumns
-import android.util.Log
 import android.util.LruCache
 import android.util.Size
 import androidx.compose.runtime.Composable
@@ -97,7 +97,7 @@ object AttachFiles {
                     copyTo(this)
                 }
             }.onFailure {
-                Log.w("AttachFiles", "copyToViewing failed name=$safe", it)
+                MikaLog.w("AttachFiles", "copyToViewing failed name=$safe", it)
             }.getOrNull()
         } ?: return null
         return FileProvider.getUriForFile(context, AttachFilesProvider.authority(context.packageName), file)
@@ -130,7 +130,7 @@ object AttachFiles {
                     }
                     out.toByteArray()
                 }
-            }.onFailure { Log.w("AttachFiles", "read sent $path", it) }.getOrNull()
+            }.onFailure { MikaLog.w("AttachFiles", "read sent $path", it) }.getOrNull()
         }
     }
 
@@ -172,7 +172,7 @@ object AttachFiles {
             FileViewer.open(context, viewUri, name)
             true
         }.onFailure {
-            Log.w("AttachFiles", "openPending failed uri=$uri", it)
+            MikaLog.w("AttachFiles", "openPending failed uri=$uri", it)
         }.getOrDefault(false)
     }
 }

@@ -26,13 +26,14 @@ object McpModes {
     }
 
     /** 服务收到的动作改哪个开关;别的动作(含没有动作)不改,只按开关现状来。 */
-    fun apply(action: String?, network: McpSettings, usb: McpUsbSettings, relay: RelaySettings? = null) {
+    fun apply(action: String?, network: McpSettings, usb: McpUsbSettings, relay: RelaySettings? = null,
+        tailscale: com.wangzan101.mika.settings.TailscaleSettings? = null) {
         when (action) {
             ACTION_USB_ON -> usb.enable()
             ACTION_USB_OFF -> usb.disable()
             ACTION_TURN_OFF -> {
                 try { network.setEnabled(false) }
-                finally { try { usb.disable() } finally { relay?.setEnabled(false) } }
+                finally { try { usb.disable() } finally { try { relay?.setEnabled(false) } finally { if (tailscale?.config?.value?.on == true) tailscale.setEnabled(false) } } }
             }
         }
     }

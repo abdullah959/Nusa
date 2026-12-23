@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.web.cdp
 
+import com.wangzan101.mika.diag.MikaLog
 import android.util.Log
 import com.wangzan101.mika.core.cap.web.cdp.CdpSession
 import com.wangzan101.mika.core.cap.web.CapturedResponse
@@ -61,7 +62,7 @@ class NetworkTracker private constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "Network.enable failed: ${e.message}")
+            MikaLog.w(TAG, "Network.enable failed: ${e.message}")
             false
         }
         if (!enabled) scope.cancel()

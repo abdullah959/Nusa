@@ -6,13 +6,9 @@ import com.wangzan101.mika.core.export.ExportAsset
 import com.wangzan101.mika.core.export.ExportAssetReader
 import com.wangzan101.mika.core.export.ExportBackend
 import com.wangzan101.mika.core.export.ExportBlock
-import com.wangzan101.mika.core.export.ExportCapability
-import com.wangzan101.mika.core.export.ExportDescriptor
 import com.wangzan101.mika.core.export.ExportDocument
-import com.wangzan101.mika.core.export.ExportKind
 import com.wangzan101.mika.core.export.ExportLabels
 import com.wangzan101.mika.core.export.ExportPhase
-import com.wangzan101.mika.core.export.ExportPresentation
 import com.wangzan101.mika.core.export.ExportProgress
 import com.wangzan101.mika.core.export.ExportSink
 import com.wangzan101.mika.core.export.ExportWarning
@@ -21,25 +17,11 @@ import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
 import org.commonmark.ext.gfm.tables.TablesExtension
 import org.commonmark.parser.Parser
 import org.commonmark.renderer.html.HtmlRenderer
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** 自包含 HTML：内联样式、严格 CSP、无脚本，资产只使用包内相对地址。 */
 class HtmlExportBackend(private val labels: ExportLabels = ExportLabels.English) : ExportBackend {
-    override val descriptor = ExportDescriptor(
-        id = "app-html",
-        formatId = "html",
-        extension = "html",
-        mime = "text/html",
-        kind = ExportKind.SingleFile,
-        capabilities = setOf(
-            ExportCapability.ToolSteps, ExportCapability.Attachments, ExportCapability.Screens,
-            ExportCapability.Timestamps, ExportCapability.ModelName, ExportCapability.Preview,
-            ExportCapability.Streaming, ExportCapability.Background,
-        ),
-    )
+    override val extension = "html"
 
     private val extensions = listOf(TablesExtension.create(), StrikethroughExtension.create())
     private val parser = Parser.builder().extensions(extensions).build()
@@ -53,14 +35,13 @@ class HtmlExportBackend(private val labels: ExportLabels = ExportLabels.English)
 
     override suspend fun render(
         document: ExportDocument,
-        presentation: ExportPresentation,
         assets: ExportAssetReader,
         sink: ExportSink,
         progress: (ExportProgress) -> Unit,
     ) {
         val total = document.blocks.size
         progress(ExportProgress(ExportPhase.Rendering, 0, total))
-        sink.open("document.html").bufferedWriter(Charsets.UTF_8).use { out ->
+        sink.open("document.$extension").bufferedWriter(Charsets.UTF_8).use { out ->
             out.appendLine("<!doctype html>")
             out.appendLine("<html lang=\"${HtmlText.escape(document.meta.language)}\">")
             out.appendLine("<head>")
@@ -72,7 +53,7 @@ class HtmlExportBackend(private val labels: ExportLabels = ExportLabels.English)
             out.appendLine("</head>")
             out.appendLine("<body><main>")
             out.appendLine("<h1>${HtmlText.escape(document.meta.title)}</h1>")
-            out.appendLine("<p class=\"meta\">${HtmlText.escape(labels.exportedAt)}: ${time(document.meta.exportedAtMs)}</p>")
+            out.appendLine("<p class=\"meta\">${HtmlText.escape(labels.exportedAt)}: ${labels.time(document.meta.exportedAtMs)}</p>")
             document.blocks.forEachIndexed { index, block ->
                 when (block) {
                     is ExportBlock.UserMessage -> user(out, block)
@@ -88,7 +69,7 @@ class HtmlExportBackend(private val labels: ExportLabels = ExportLabels.English)
 
     private fun user(out: Appendable, block: ExportBlock.UserMessage) {
         out.appendLine("<section class=\"turn\">")
-        out.appendLine("<div class=\"who\">${HtmlText.escape(labels.user)}${block.atMs?.let { " · ${time(it)}" }.orEmpty()}</div>")
+        out.appendLine("<div class=\"who\">${HtmlText.escape(labels.user)}${block.atMs?.let { " · ${labels.time(it)}" }.orEmpty()}</div>")
         block.quote?.let {
             out.appendLine("<blockquote class=\"quote\">${HtmlText.escape(it.text)}</blockquote>")
         }
@@ -131,7 +112,7 @@ class HtmlExportBackend(private val labels: ExportLabels = ExportLabels.English)
 
     private fun answer(out: Appendable, block: ExportBlock.Answer) {
         out.appendLine("<section class=\"turn answer\">")
-        out.appendLine("<div class=\"who\">${HtmlText.escape(labels.mika)}${block.atMs?.let { " · ${time(it)}" }.orEmpty()}</div>")
+        out.appendLine("<div class=\"who\">${HtmlText.escape(labels.mika)}${block.atMs?.let { " · ${labels.time(it)}" }.orEmpty()}</div>")
         block.model?.takeIf { it.isNotBlank() }?.let {
             out.appendLine("<p class=\"meta\">${HtmlText.escape(labels.model)}: ${HtmlText.escape(it)}</p>")
         }
@@ -184,22 +165,11 @@ class HtmlExportBackend(private val labels: ExportLabels = ExportLabels.English)
     private fun warnings(out: Appendable, warnings: List<ExportWarning>) {
         if (warnings.isEmpty()) return
         out.appendLine("<section class=\"warnings\"><h2>${HtmlText.escape(labels.warnings)}</h2><ul>")
-        warnings.forEach { out.appendLine("<li>${HtmlText.escape(warningLine(it))}</li>") }
+        warnings.forEach { out.appendLine("<li>${HtmlText.escape(labels.line(it))}</li>") }
         out.appendLine("</ul></section>")
     }
 
-    private fun warningLine(warning: ExportWarning): String = when (warning.code) {
-        "run_record_missing" -> labels.runRecordMissing
-        "asset_missing", "asset_unreadable" -> labels.missingAsset.format(warning.detail)
-        "asset_too_large", "asset_total_too_large" -> labels.tooLarge.format(warning.detail)
-        "timestamp_unknown" -> "${labels.unknown}: ${warning.detail}"
-        else -> warning.detail
-    }
-
-    private fun time(ms: Long) = FORMAT.format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
-
     private companion object {
-        val FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT)
         const val CSS = """
 :root{color-scheme:light dark;--bg:#fff;--fg:#1b1b1f;--muted:#61616b;--line:#ddd;--accent:#3d6b5c;--code:#f5f5f7}
 @media (prefers-color-scheme:dark){:root{--bg:#121214;--fg:#ececf1;--muted:#a7a7b0;--line:#33333a;--accent:#8bc3b0;--code:#1e1e23}}

@@ -77,7 +77,7 @@ fun ChatDrawer(
     onQueryChange: (String) -> Unit = {},
     /** 当前查询的结果;还没搜完时 [DrawerSearch.searching] 为真。 */
     search: DrawerSearch? = null,
-    /** 有对话可搜时才显示搜索框。 */
+    /** 有搜索索引就显示搜索框;没有对话也一直显示。 */
     canSearch: Boolean = false,
     /** 搜索结果的归档筛选:全部 / 只看未归档 / 只看已归档。 */
     searchFilter: SearchArchiveFilter = SearchArchiveFilter.All,
@@ -91,6 +91,9 @@ fun ChatDrawer(
     onBrowser: () -> Unit = {},
     onTeach: () -> Unit = {},
     onCalls: () -> Unit = {},
+    /** 让 AI 用 Mika、消息渠道:和设置里进去的是同一页。 */
+    onConnectAi: () -> Unit = {},
+    onChannels: () -> Unit = {},
     onSettings: () -> Unit,
     onOpen: (DrawerConversation) -> Unit,
     onAbout: () -> Unit = {},
@@ -167,13 +170,16 @@ fun ChatDrawer(
             // 多选从长按菜单进;进去以后这里换成「取消」,返回键同样能退出
             if (selecting) HeaderAction(stringResource(R.string.cancel), "drawer-select-cancel", c.ink2, onExitSelect)
             else {
-                onUpdate?.let { UpdateButton(it); Spacer(Modifier.width(10.dp)) }
-                SettingsButton(haze, dot = !readiness(check).second, onClick = onSettings)
+                onUpdate?.let { UpdateButton(haze, it); Spacer(Modifier.width(10.dp)) }
+                NewChatButton(haze, onClick = onNew)
             }
         }
         Spacer(Modifier.height(10.dp))
         // 用户自己的东西和常用功能;设置里只放配置
         val entries = listOf(
+            // 在手机外面找 Mika:别的 AI 来用它、从聊天软件发任务;地球留给浏览器,这里用链接和对话气泡
+            DrawerEntry("connect", MikaIcons.Link, stringResource(R.string.mcp_title), "drawer-connect-ai", onConnectAi),
+            DrawerEntry("channels", MikaIcons.Chats, stringResource(R.string.messaging_channels_title), "drawer-channels", onChannels),
             DrawerEntry("saved", MikaIcons.Star, stringResource(R.string.recommendations_title), "drawer-saved-tasks", onSavedTasks),
             DrawerEntry("plans", MikaIcons.Clock, stringResource(R.string.drawer_plans), "drawer-plans", onPlans),
             // 文件夹留给项目,文件库用文档图标
@@ -182,9 +188,9 @@ fun ChatDrawer(
             DrawerEntry("mini", MikaIcons.Cube, stringResource(R.string.miniapp_flag_title), "drawer-miniapps", onMiniApps),
             DrawerEntry("calls", MikaIcons.Handset, stringResource(R.string.drawer_calls), "drawer-calls", onCalls),
             DrawerEntry("teach", MikaIcons.Hand, stringResource(R.string.teach_title), "drawer-teach", onTeach),
-            // 项目是进阶用法:新建入口和别的功能一样排在这里(默认收在「全部功能」里),建了项目以后下面才有「项目」段
+            // 项目是进阶用法:还没有项目时新建入口排在这里(默认收在「更多」里);建了项目以后下面有「项目」段,标题旁的「+」就是入口,这里不再重复
             DrawerEntry("project", MikaIcons.FolderPlus, stringResource(R.string.drawer_new_project), "drawer-new-project", onNewProject),
-        )
+        ).filter { it.key != "project" || !showProjectsSection }
         // 搜索时搜索框下面按归档状态筛;归档视图里没有搜索,自然也没有这一行
         if (searchActive && !selecting) SearchArchiveFilterRow(searchFilter, onSearchFilterChange)
         // 普通列表的滚动位置在抽屉收起和切入搜索/归档期间保留;收起时不挂载 LazyColumn,避免空列表把位置夹回顶部
@@ -348,7 +354,8 @@ fun ChatDrawer(
                     onQueryChange("")
                     focusManager.clearFocus()
                 },
-                onNew = onNew,
+                settingsDot = !readiness(check).second,
+                onSettings = onSettings,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }

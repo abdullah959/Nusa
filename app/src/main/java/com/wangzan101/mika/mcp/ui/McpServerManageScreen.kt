@@ -81,6 +81,14 @@ fun McpServerManageScreen(
     val savedLabel = stringResource(R.string.models_key_saved)
     val busy = testing || signingIn
 
+    fun saveCredentials(change: () -> Unit): Boolean = try {
+        change()
+        true
+    } catch (_: java.io.IOException) {
+        actionFeedback = context.getString(R.string.device_access_save_failed) to true
+        false
+    }
+
     fun runTest() {
         if (busy) return
         testing = true
@@ -231,6 +239,7 @@ fun McpServerManageScreen(
     if (replacing && hasCredentials) {
         var secretValues by remember(current.id) { mutableStateOf(secretFields.associate { it.id to "" }) }
         var token by remember(current.id) { mutableStateOf("") }
+        var saveFailed by remember(current.id) { mutableStateOf(false) }
         val hasInput = mcpReplaceCredentialCanSave(secretFields.size, secretValues, token)
         MikaDialog(
             onDismissRequest = { replacing = false },
@@ -262,9 +271,9 @@ fun McpServerManageScreen(
                             )
                         }
                         Text(
-                            stringResource(mcpReplaceCredentialHintRes(secretFields.size)),
+                            stringResource(if (saveFailed) R.string.device_access_save_failed else mcpReplaceCredentialHintRes(secretFields.size)),
                             style = MikaType.Hint,
-                            color = c.ink3,
+                            color = if (saveFailed) c.bad else c.ink3,
                         )
                     }
                 }
@@ -272,13 +281,14 @@ fun McpServerManageScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (secretFields.isNotEmpty()) {
-                            connector.replaceSecrets(current, secretValues)
-                        } else if (token.isNotBlank()) {
-                            store.setToken(current.id, token)
+                        val saved = saveCredentials {
+                            if (secretFields.isNotEmpty()) connector.replaceSecrets(current, secretValues)
+                            else if (token.isNotBlank()) store.setToken(current.id, token)
                         }
-                        showTools = false
+                        saveFailed = !saved
+                        if (!saved) return@TextButton
                         replacing = false
+                        showTools = false
                         actionFeedback = savedLabel to false
                     },
                     enabled = hasInput,
@@ -300,11 +310,12 @@ fun McpServerManageScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        store.clearToken(current.id)
-                        replacing = false
-                        showTools = false
-                        actionFeedback = null
                         confirmingClearToken = false
+                        if (saveCredentials { store.clearToken(current.id) }) {
+                            replacing = false
+                            showTools = false
+                            actionFeedback = null
+                        }
                     },
                     modifier = Modifier.testTag("mcp-clear-token-confirm"),
                 ) { Text(stringResource(R.string.clear), color = c.bad) }
@@ -319,9 +330,8 @@ fun McpServerManageScreen(
         McpDeleteDialog(
             serverName = current.name,
             onConfirm = {
-                store.remove(current.id)
                 confirmingDelete = false
-                onDeleted()
+                if (saveCredentials { store.remove(current.id) }) onDeleted()
             },
             onDismiss = { confirmingDelete = false },
         )

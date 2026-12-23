@@ -5,10 +5,12 @@ import com.wangzan101.mika.core.model.ListedModel
 import com.wangzan101.mika.core.model.ModelListResult
 import com.wangzan101.mika.settings.BaseUrlUpdate
 import com.wangzan101.mika.settings.Provider
+import com.wangzan101.mika.settings.ProviderHttpHeader
 import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.settings.accountSession
 import com.wangzan101.mika.settings.addProviderKey
 import com.wangzan101.mika.settings.chatGptSession
+import com.wangzan101.mika.settings.configById
 import com.wangzan101.mika.settings.hasKey
 import com.wangzan101.mika.settings.listModels
 import com.wangzan101.mika.settings.rememberModels
@@ -20,6 +22,7 @@ import com.wangzan101.mika.settings.signOutAccount
 import com.wangzan101.mika.settings.signOutChatGpt
 import com.wangzan101.mika.settings.updateProviderBaseUrl
 import com.wangzan101.mika.settings.updateProviderKey
+import com.wangzan101.mika.settings.setProviderHeaders
 import com.wangzan101.mika.voice.model.VoiceModelRef
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.update
@@ -32,6 +35,29 @@ import com.wangzan101.mika.chat.ui.isActive
 fun ModelSetupViewModel.renameProvider(providerId: String, nickname: String?) {
     store.setProviderNickname(providerId, nickname)
     sync()
+}
+
+fun ModelSetupViewModel.saveProviderHeaders(
+    providerId: String, headers: List<ProviderHttpHeader>, onResult: (Boolean) -> Unit,
+) {
+    scope.launch {
+        try {
+            withContext(io) { store.setProviderHeaders(providerId, headers) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            onResult(false)
+            return@launch
+        }
+        refreshJobs.remove(providerId)?.cancel()
+        _state.update { ui ->
+            snapshot(ui.copy(
+                listing = ui.listing - providerId,
+                retest = ui.retest.filterKeys { it.first != providerId },
+            ))
+        }
+        onResult(true)
+    }
 }
 
 /** 就地修改这家的接口地址；改好后取消旧的列表请求并按新地址重新拉取。 */
@@ -151,7 +177,7 @@ fun ModelSetupViewModel.removeProvider(providerId: String) {
             }
             // OpenRouter 授权来的 Key 随服务商一起删;OpenRouter 那边的 Key 要用户自己到 Keys 页面删
             store.removeProvider(providerId)
-            voiceAccounts?.deleteProviderWithVoiceUsage(providerId)
+            voiceAccounts?.deleteProviderWithVoiceUsage(providerId) { store.configById(it) != null }
         }
         _state.update { snapshot(it.copy(listing = it.listing - providerId)) }
     }

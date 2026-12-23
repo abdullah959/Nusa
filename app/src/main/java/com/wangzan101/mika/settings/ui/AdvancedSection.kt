@@ -43,6 +43,8 @@ import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.cap.sandbox.SandboxDirs
 import com.wangzan101.mika.cap.sandbox.SandboxUsage
 import com.wangzan101.mika.cap.sandbox.SandboxUsageReader
+import com.wangzan101.mika.cap.sandbox.WorkspaceConversation
+import com.wangzan101.mika.cap.sandbox.WorkspaceProject
 import com.wangzan101.mika.cap.sandbox.WorkspaceKey
 import com.wangzan101.mika.cap.sandbox.WorkspaceUsage
 import com.wangzan101.mika.chat.WorkspaceResolver
@@ -119,9 +121,9 @@ fun AdvancedSettings() {
     val usageReader = remember {
         SandboxUsageReader(
             SandboxDirs(context),
-            { app.conversations.list(includeArchived = true) },
+            { app.conversations.list(includeArchived = true).map { WorkspaceConversation(it.id, it.title, it.projectId) } },
             { app.taskState.activeConversations.value },
-            { app.projects.projects.value },
+            { app.projects.projects.value.map { WorkspaceProject(it.id, it.name) } },
             WorkspaceResolver.resolver(context),
         )
     }

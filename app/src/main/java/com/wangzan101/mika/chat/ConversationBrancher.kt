@@ -25,6 +25,7 @@ data class BranchCopyResult(
     val skipped: Int = 0,
     /** 超过上限、中止复制。 */
     val truncated: Boolean = false,
+    val missingHistoryFiles: List<String> = emptyList(),
 )
 
 /** 重新问时，每个请求的附件在本次复制中的结果。 */

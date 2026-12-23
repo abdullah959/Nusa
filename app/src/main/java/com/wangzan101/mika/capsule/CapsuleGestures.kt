@@ -1,6 +1,6 @@
 package com.wangzan101.mika.capsule
 
-import android.util.Log
+import com.wangzan101.mika.diag.MikaLog
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Size
@@ -89,14 +89,14 @@ internal fun CapsuleController.open() {
 /** 回到 Mika 的那个对话(和点通知同一个入口)。 */
 internal fun CapsuleController.open(conversationId: String?) {
     runCatching { context.startActivity(TaskService.openAppIntent(context, conversationId)) }
-        .onFailure { Log.w(TAG, "could not open Nusa from capsule", it) }
+        .onFailure { MikaLog.w(TAG, "could not open Nusa from capsule", it) }
 }
 
 /** 打开 Mika 的「教 Mika」;[hint] 是带过去的目标(卡片输入框里没发出的字),没有时不带。 */
 internal fun CapsuleController.openTeach(hint: String? = null) {
     val intent = TaskService.openAppIntent(context).putExtra(com.wangzan101.mika.ui.MainActivity.EXTRA_OPEN_TEACH, true)
     if (hint != null) intent.putExtra(com.wangzan101.mika.ui.MainActivity.EXTRA_TEACH_GOAL, hint)
-    runCatching { context.startActivity(intent) }.onFailure { Log.w(TAG, "could not open teaching from capsule", it) }
+    runCatching { context.startActivity(intent) }.onFailure { MikaLog.w(TAG, "could not open teaching from capsule", it) }
 }
 
 /** 点在窗口外面:先关掉放大的画面,再收起卡片;正常显示的一颗收起贴边(和空闲到时同一条路)。 */

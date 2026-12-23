@@ -187,30 +187,35 @@ internal fun ProjectNameDialog(
 @Composable
 internal fun ProjectEnvDialog(project: Project, store: ProjectEnvStore, onDismiss: () -> Unit) {
     var value by remember(project.id) { mutableStateOf(TextFieldValue(ProjectEnvStore.format(store.get(project.id)))) }
-    var badLine by remember(project.id) { mutableStateOf<String?>(null) }
+    var error by remember(project.id) { mutableStateOf<String?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     MikaDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.drawer_project_env_title, project.name)) },
         text = {
             KeyboardDismissArea {
                 MikaTextField(
-                    value, { value = it; badLine = null },
+                    value, { value = it; error = null },
                     Modifier.fillMaxWidth().keepsKeyboard().testTag("project-env-field"),
                     placeholder = { Text("API_KEY=...") },
                     minLines = 4,
                     maxLines = 10,
-                    isError = badLine != null,
+                    isError = error != null,
                     supportingText = {
-                        Text(badLine?.let { stringResource(R.string.drawer_project_env_invalid, it) } ?: stringResource(R.string.drawer_project_env_hint))
+                        Text(error ?: stringResource(R.string.drawer_project_env_hint))
                     },
                 )
             }
         },
         confirmButton = {
             TextButton(onClick = {
-                ProjectEnvStore.parse(value.text)
-                    .onFailure { badLine = it.message.orEmpty() }
-                    .onSuccess { vars -> store.set(project.id, vars).onSuccess { onDismiss() }.onFailure { badLine = it.message.orEmpty() } }
+                val vars = ProjectEnvStore.parse(value.text).getOrElse {
+                    error = context.getString(R.string.drawer_project_env_invalid, it.message.orEmpty())
+                    return@TextButton
+                }
+                store.set(project.id, vars)
+                    .onSuccess { onDismiss() }
+                    .onFailure { error = context.getString(R.string.device_access_save_failed) }
             }, Modifier.testTag("confirm-project-env")) {
                 Text(stringResource(R.string.save))
             }

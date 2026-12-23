@@ -130,7 +130,7 @@ fun McpCustomServerScreen(
         )
     }
 
-    fun save(): McpServerConfig? {
+    fun persist(): McpServerConfig? {
         val cfg = config()
         val result = if (savedId == null) {
             val initialToken = token.takeIf { it.isNotBlank() && cfg.transport != "stdio" && cfg.auth != "oauth" }
@@ -160,11 +160,20 @@ fun McpCustomServerScreen(
             }
         }
         result.exceptionOrNull()?.let { err ->
-            feedback = (err.message ?: err.javaClass.simpleName) to true
+            val message = if (err is java.io.IOException) context.getString(R.string.device_access_save_failed)
+                else err.message ?: err.javaClass.simpleName
+            feedback = message to true
             return null
         }
         feedback = null
         return cfg
+    }
+
+    fun save(): McpServerConfig? = try {
+        persist()
+    } catch (_: java.io.IOException) {
+        feedback = context.getString(R.string.device_access_save_failed) to true
+        null
     }
 
     KeyboardDismissArea {
@@ -486,9 +495,13 @@ fun McpCustomServerScreen(
         McpDeleteDialog(
             serverName = name.ifBlank { initial.name },
             onConfirm = {
-                store.remove(initial.id)
                 confirmingDelete = false
-                onDeleted()
+                try {
+                    store.remove(initial.id)
+                    onDeleted()
+                } catch (_: java.io.IOException) {
+                    feedback = context.getString(R.string.device_access_save_failed) to true
+                }
             },
             onDismiss = { confirmingDelete = false },
         )

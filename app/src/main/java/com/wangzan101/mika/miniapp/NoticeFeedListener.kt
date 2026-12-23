@@ -1,5 +1,6 @@
 package com.wangzan101.mika.miniapp
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.os.Build
 import android.service.notification.NotificationListenerService
@@ -55,7 +56,7 @@ object NoticeFeedListener {
                 runCatching { NotificationListenerService.requestUnbind(ListenerComponent.of(app)) }
                     .onFailure { Log.i(TAG, "unbind refused: ${it.javaClass.simpleName}") }
             }
-        }.onFailure { Log.w(TAG, "could not sync the notification listener", it) }
+        }.onFailure { MikaLog.w(TAG, "could not sync the notification listener", it) }
     }
 
     /**
@@ -72,7 +73,7 @@ object NoticeFeedListener {
                 runCatching { NotificationListenerService.requestUnbind(ListenerComponent.of(app)) }
                     .onFailure { Log.i(TAG, "unbind refused: ${it.javaClass.simpleName}") }
             }
-        }.onFailure { Log.w(TAG, "could not release the notification listener", it) }
+        }.onFailure { MikaLog.w(TAG, "could not release the notification listener", it) }
     }
 
     private fun recompute(app: Context): Boolean =

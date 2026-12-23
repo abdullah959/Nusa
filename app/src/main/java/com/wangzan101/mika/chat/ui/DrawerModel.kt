@@ -168,7 +168,7 @@ fun deskWorkLine(id: String?, byShown: Map<String, List<String>>, goal: (String)
 data class CurrentConversation(val id: String?, val running: Boolean, val title: String, val subtitle: String)
 
 /**
- * 侧栏的三段:「进行中」是当前对话(有任务时)和别的有任务在跑的对话;「置顶」是其余置顶了的对话,最近置顶的在前;
+ * 「进行中」是有任务在跑的对话和首条文字还没落盘的对话;「置顶」是其余置顶了的对话,最近置顶的在前;
  * 「最近」是剩下的对话,最近改过的在前。每个对话只出现在一段里:置顶的对话有任务在跑时列在进行中(带图钉),跑完回到置顶。
  * 归档的对话不进置顶和最近,但仍然在跑任务时列在进行中;当前正在看的那个即使归档了也留着,方便知道自己在哪。
  */
@@ -180,6 +180,7 @@ fun drawerSections(
     now: Long,
     zone: ZoneId = ZoneId.systemDefault(),
     projects: List<Project> = emptyList(),
+    pendingReplyTitles: Map<String, String> = emptyMap(),
     otherSubtitle: (String) -> String? = { null },
 ): DrawerSections {
     val byId = all.associateBy { it.id }
@@ -189,20 +190,24 @@ fun drawerSections(
     fun archived(id: String?) = byId[id]?.archivedAt != null
     fun saved(id: String?) = byId[id]?.updatedAt?.let { it != 0L } ?: false
     fun projectOf(id: String?) = byId[id]?.projectId?.takeIf { it in projectNames }
+    val unsavedReplies = pendingReplyTitles.filterKeys { !saved(it) }
+    val currentReply = current.id?.let(unsavedReplies::get)
     val running = buildList {
-        if (current.running) {
+        if (current.running || currentReply != null) {
             val pid = projectOf(current.id)
-            add(DrawerConversation(current.id, current.title.ifBlank { tr(R.string.chat_new) }, current.subtitle, true, true, true, time = timeOf(current.id), pinned = pinned(current.id), site = byId[current.id]?.page?.host, branch = byId[current.id]?.branchOf != null, archived = archived(current.id), saved = saved(current.id), projectId = pid, projectName = pid?.let(projectNames::get)))
+            val title = current.title.ifBlank { currentReply?.let(ChatCopy::plainTitle).orEmpty() }.ifBlank { tr(R.string.chat_new) }
+            add(DrawerConversation(current.id, title, current.subtitle, true, true, true, time = timeOf(current.id), pinned = pinned(current.id), site = byId[current.id]?.page?.host, branch = byId[current.id]?.branchOf != null, archived = archived(current.id), saved = saved(current.id), projectId = pid, projectName = pid?.let(projectNames::get)))
         }
-        others.filter { it != current.id }.distinct().forEach { id ->
-            val title = (byId[id]?.title ?: otherTitle(id))?.let(ChatCopy::plainTitle)?.ifBlank { null } ?: tr(R.string.drawer_running_task)
+        (others + unsavedReplies.keys).filter { it != current.id }.distinct().forEach { id ->
+            val title = (unsavedReplies[id] ?: byId[id]?.title ?: otherTitle(id))?.let(ChatCopy::plainTitle)?.ifBlank { null } ?: tr(R.string.drawer_running_task)
             val pid = projectOf(id)
             add(DrawerConversation(id, title, otherSubtitle(id) ?: tr(R.string.drawer_running), running = true, current = false, enabled = true, time = timeOf(id), pinned = pinned(id), site = byId[id]?.page?.host, branch = byId[id]?.branchOf != null, archived = archived(id), saved = saved(id), projectId = pid, projectName = pid?.let(projectNames::get)))
         }
     }
     val runningIds = running.mapNotNull { it.id }.toSet()
     fun entry(s: ConversationSummary): DrawerConversation =
-        drawerEntry(s, current.id, running = s.id in runningIds, time = timeOf(s.id), projectName = s.projectId?.let(projectNames::get))
+        drawerEntry(s, current.id, running = s.id in runningIds, time = timeOf(s.id), subtitle = originLabel(s.origin).orEmpty(),
+            projectName = s.projectId?.let(projectNames::get))
     // 归档的对话不在主列表里;当前正在看的那个例外,不然打开归档对话后不知道自己在哪
     val rest = all.filter { it.id !in runningIds && (it.archivedAt == null || it.id == current.id) }
     val grouped = rest.filter { it.projectId != null && it.projectId in projectNames }.groupBy { it.projectId!! }
@@ -219,6 +224,13 @@ fun drawerSections(
 }
 
 /** 一条对话在侧栏里的样子:侧栏列表和搜索结果共用，免得两处规则走岔。 */
+/** 对话从哪来的那几个字(「经 Claude」「电脑交来」);在 Mika 里开的为 null。 */
+internal fun originLabel(origin: ConversationSummary.Origin?): String? = when (origin) {
+    is ConversationSummary.Origin.Via -> tr(R.string.chat_source_via, origin.name)
+    ConversationSummary.Origin.Computer -> tr(R.string.chat_source_mcp)
+    null -> null
+}
+
 internal fun drawerEntry(
     s: ConversationSummary,
     currentId: String?,

@@ -1,6 +1,6 @@
 package com.wangzan101.mika.capsule
 
-import android.util.Log
+import com.wangzan101.mika.diag.MikaLog
 import android.view.Gravity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -105,7 +105,7 @@ internal fun CapsuleController.openWindows(service: ScreenAccessibility): Overla
         cardW?.close()
         panel?.close()
         failedOn = service
-        Log.w(TAG, "capsule overlay unavailable, falling back to notifications")
+        MikaLog.w(TAG, "capsule overlay unavailable, falling back to notifications")
         return null
     }
     window = ball

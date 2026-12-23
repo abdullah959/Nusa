@@ -41,6 +41,10 @@ object CapsuleEdge {
         else -> current.kind != CapsuleKind.Idle && current != previous
     }
 
+    /** 贴边半圆只在任务执行中(且没有要你处理的事项)显示动态光效;待机、等条件、结果等保持安静。 */
+    fun showsRunningGlow(kind: CapsuleKind, needs: Int = 0): Boolean =
+        kind == CapsuleKind.Running && needs == 0
+
     /** The visible half touches the safe physical edge, with no invisible horizontal touch area. */
     fun offset(side: DockSide, area: DockArea, room: Int): Int =
         (if (side == DockSide.Left) area.edgeLeft + room else area.width - area.edgeRight + room).coerceAtLeast(0)
@@ -57,19 +61,6 @@ object CapsuleEdge {
 object CapsuleSetup {
     fun needsAccessibility(mode: CapsuleMode, serviceAvailable: Boolean): Boolean =
         mode != CapsuleMode.Off && !serviceAvailable
-}
-
-data class CapsuleAppBounds(val left: Int, val top: Int, val right: Int, val bottom: Int)
-
-/** Fullscreen means a main-display app covers the screen with the status bar hidden.
- * Edge-to-edge layouts with visible bars, split screen and unknown state do not qualify. */
-object CapsuleFullscreen {
-    fun matches(width: Int, height: Int, statusBarVisible: Boolean?, app: CapsuleAppBounds?,
-        navigationInset: Int = 0, leftInset: Int = 0, topInset: Int = 0, rightInset: Int = 0): Boolean =
-        statusBarVisible == false && width > 0 && height > 0 && app != null &&
-            app.left <= leftInset.coerceIn(0, width / 2) && app.top <= topInset.coerceIn(0, height / 2) &&
-            app.right >= width - rightInset.coerceIn(0, width / 2) &&
-            app.bottom >= height - navigationInset.coerceIn(0, height / 2)
 }
 
 enum class CapsuleTileAction { TurnOff, TurnOn, OpenApp }

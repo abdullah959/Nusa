@@ -1,5 +1,6 @@
 package com.wangzan101.mika.miniapp
 
+import com.wangzan101.mika.diag.MikaLog
 import android.app.Notification
 import android.content.Context
 import android.os.Bundle
@@ -248,7 +249,7 @@ class NoticeFeedDispatcher(
                     scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
                     ownPackage = app.packageName,
                     log = { Log.i(TAG, it) },
-                    warn = { Log.w(TAG, it) },
+                    warn = { MikaLog.w(TAG, it) },
                 )
             }.also { instance = it }
         }

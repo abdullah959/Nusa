@@ -1,7 +1,7 @@
 package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.core.run.record.RunEvent
-import com.wangzan101.mika.record.RunStore
+import com.wangzan101.mika.record.RunRecordStore
 import java.io.File
 
 data class SourceEntry(
@@ -16,7 +16,7 @@ data class SourceUi(val legacyText: String?, val entries: List<SourceEntry>)
 
 /** 从已保存的运行记录还原回答来源；旧记录没有 Sources 时保留最后一组截图。 */
 class SourceViewModel(
-    private val store: RunStore,
+    private val store: RunRecordStore,
     private val runId: String?,
     private val legacyText: String?,
     private val appLabel: (String) -> String = { it },

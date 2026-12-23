@@ -42,7 +42,6 @@ import com.wangzan101.mika.ui.components.EmptyNote
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
-import com.wangzan101.mika.ui.components.MikaSwitch
 import com.wangzan101.mika.ui.components.SearchField
 import com.wangzan101.mika.ui.components.SegmentedControl
 import com.wangzan101.mika.ui.components.SheetAction
@@ -94,10 +93,11 @@ fun MemoryDataScreen(
     onBack: () -> Unit,
     part: MemoryPart = MemoryPart.Memory,
     importRequest: SkillImportRequest? = null,
+    onTeach: (() -> Unit)? = null,
 ) {
     when (part) {
         MemoryPart.Memory -> MemoryScreen(vm, onBack)
-        MemoryPart.Skills -> SkillsScreen(vm, onBack, importRequest = importRequest)
+        MemoryPart.Skills -> SkillsScreen(vm, onBack, importRequest = importRequest, onTeach = onTeach)
     }
 }
 
@@ -135,6 +135,7 @@ fun SkillsScreen(
     onBack: () -> Unit,
     /** 系统分享来的技能文件:进来就打开导入页预览它。 */
     importRequest: SkillImportRequest? = null,
+    onTeach: (() -> Unit)? = null,
 ) {
     var importing by rememberSaveable(importRequest) { mutableStateOf(importRequest != null) }
     // 导入页开着时返回键先回到技能页(导入页里还有自己的预览层,它自己接返回键)
@@ -145,7 +146,7 @@ fun SkillsScreen(
     }
     val ui by vm.ui.collectAsState()
     SubPage(stringResource(R.string.memory_skills), onBack) {
-        SkillsSection(vm, ui.skills, onImport = { importing = true })
+        SkillsSection(vm, ui.skills, onImport = { importing = true }, onTeach = onTeach)
     }
     MemoryMessage(vm, ui.message)
 }
@@ -159,6 +160,12 @@ internal fun MemoryEntries(
     var adding by remember { mutableStateOf(false) }
 
     val shown = ui.rows.filter { r -> kinds.any { it.first == r.kind } }
+    if (allowAdd) {
+        // 空组名会留一大段空白,这里只隔一张卡片的距离
+        GroupCard(Modifier.padding(top = 8.dp)) {
+            ListRow(MikaIcons.Plus, stringResource(R.string.memory_add), first = true, titleColor = MikaTheme.colors.ink, tone = TileTone.Accent, onClick = { adding = true })
+        }
+    }
     if (showEmpty && shown.isEmpty()) {
         GroupLabel("")
         EmptyNote(if (ui.query.isBlank()) stringResource(R.string.memory_empty) else stringResource(R.string.not_found))
@@ -172,12 +179,6 @@ internal fun MemoryEntries(
                     MemoryRow(r, first = i == 0, onClick = { acting = r })
                 }
             }
-        }
-    }
-    if (allowAdd) {
-        // 空组名会留一大段空白,这里只隔一张卡片的距离
-        GroupCard(Modifier.padding(top = 8.dp)) {
-            ListRow(MikaIcons.Plus, stringResource(R.string.memory_add), first = true, titleColor = MikaTheme.colors.ink, tone = TileTone.Accent, onClick = { adding = true })
         }
     }
 
@@ -206,11 +207,6 @@ internal fun MemoryMessage(vm: MemoryViewModel, message: String?) {
     message?.let { m ->
         MikaNoticeDialog(m, onDismiss = vm::dismissMessage)
     }
-}
-
-@Composable
-private fun SwitchRow(title: String, subtitle: String, on: Boolean, first: Boolean = false, onChange: (Boolean) -> Unit) {
-    ListRow(null, title, subtitle, first = first) { MikaSwitch(on, onChange) }
 }
 
 @Composable

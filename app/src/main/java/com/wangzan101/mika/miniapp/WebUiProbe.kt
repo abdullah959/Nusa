@@ -1,7 +1,7 @@
 package com.wangzan101.mika.miniapp
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
-import android.util.Log
 import android.view.View
 import android.webkit.ConsoleMessage
 import android.webkit.WebChromeClient
@@ -108,7 +108,7 @@ class WebUiProbe(context: Context) : UiProbe {
             val inner = (Json.parseToJsonElement(raw) as JsonPrimitive).content
             (Json.parseToJsonElement(inner) as JsonArray).map { (it as JsonPrimitive).content }
         }.getOrElse {
-            Log.w(TAG, "probe result unreadable: $raw", it)
+            MikaLog.w(TAG, "probe result unreadable: $raw", it)
             emptyList()
         }
     }

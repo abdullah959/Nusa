@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.web
 
+import com.wangzan101.mika.diag.MikaLog
 import android.util.Log
 import com.wangzan101.mika.BuildConfig
 import com.wangzan101.mika.core.cap.web.cdp.CdpSession
@@ -128,7 +129,7 @@ internal suspend fun WebScreen.viewFrame(tab: WebTab): android.graphics.Bitmap? 
     if (tab.destroyed || v.width <= 0 || v.height <= 0) return@withContext null
     runCatching {
         android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888).also { v.draw(android.graphics.Canvas(it)) }
-    }.onFailure { Log.w(TAG, "could not draw borrowed tab ${tab.id}", it) }.getOrNull()
+    }.onFailure { MikaLog.w(TAG, "could not draw borrowed tab ${tab.id}", it) }.getOrNull()
 }
 
 /**

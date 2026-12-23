@@ -67,12 +67,21 @@ internal data class DrawerEntry(val key: String, val icon: ImageVector, val labe
 /** 顺序里的分界线(「更多」那一行):它上面的功能显示在侧栏,下面的收在「更多」里。 */
 internal const val NAV_DIVIDER = "|"
 
-/** 第一次打开时:常用任务、定时任务、文件显示在侧栏,其余收在「更多」里。 */
-internal val DefaultNavOrder = listOf("saved", "plans", "files", NAV_DIVIDER, "browser", "mini", "calls", "teach")
+/**
+ * 第一次打开时:让 AI 用 Mika、消息渠道、浏览器排最前(在手机外面找 Mika、Mika 最不一样的两件事和最常用的工具),
+ * 常用任务、定时任务跟着;文件和其余收在「更多」里。
+ */
+internal val DefaultNavOrder = listOf("connect", "channels", "browser", "saved", "plans", NAV_DIVIDER, "files", "mini", "calls", "teach")
 
-/** 存下的顺序和此刻有的功能对齐:不认识的丢掉;新加的功能接在最后,也就是收在「更多」里。 */
+/** 侧栏里最前面这几个是后来才放上来的:以前存过顺序的人,第一次见到时挪到最上面,之后照样随他拖。 */
+private val RaisedNav = listOf("connect", "channels", "browser")
+
+/**
+ * 存下的顺序和此刻有的功能对齐:不认识的丢掉;新加的功能接在最后,也就是收在「更多」里。
+ * 存的顺序里还没有「让 AI 用 Mika」的(那时它还不在侧栏),把 [RaisedNav] 挪到最上面;拖过一次存下来就带上它,不会再挪。
+ */
 internal fun normalizeNavOrder(saved: List<String>?, keys: List<String>): List<String> {
-    val base = saved?.takeIf { NAV_DIVIDER in it } ?: DefaultNavOrder
+    val base = saved?.takeIf { NAV_DIVIDER in it }?.let { s -> if ("connect" in s) s else RaisedNav + (s - RaisedNav.toSet()) } ?: DefaultNavOrder
     val kept = base.filter { it == NAV_DIVIDER || it in keys }.distinct()
     return kept + keys.filter { it !in kept }
 }

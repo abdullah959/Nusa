@@ -39,21 +39,17 @@ internal fun chatItemKeys(
             if (ex.goal.isNotEmpty()) add("u$index")
             add("r$index")
             desk.at(index).forEach { add(deskCardKey(it.taskId)) }
+            if (ex.audios.isNotEmpty()) add("au$index")
             if (ex.deskPhotos.isNotEmpty()) add("p$index")
             if (ex.deskVideos.isNotEmpty()) add("vi$index")
             if (ex.miniapps.isNotEmpty()) add("ma$index")
             if (ex.files.isNotEmpty()) add("f$index")
             return@forEachIndexed
         }
+        // 没经前台直接开跑的一轮(见 [directTurnHead]):气泡、插话小字、任务卡片
         if (ex.goal.isNotEmpty()) add("u$index")
-        val active = ex.status.isActive()
-        val answering = ex.status == ExchangeStatus.Working && !ex.draft.isNullOrBlank()
-        val showSteps = active && !answering
-        // 没在跑步骤(结束了、或在写总结)时,插话收成紧跟用户消息下面的小字
-        if (!showSteps) {
-            ex.steers.filterNot { it.state == SteerState.Withdrawn }.forEach { note -> add("m$index-${note.id}") }
-        }
-        if (showSteps) add("s$index")
+        ex.steers.filterNot { it.state == SteerState.Withdrawn }.forEach { note -> add("m$index-${note.id}") }
+        if (directCardShown(ex)) add("s$index")
         if (!ex.draft.isNullOrBlank()) add("d$index")
         add("r$index")
         if (KeptRow.of(ex, kept) != null) add("k$index")
@@ -142,7 +138,8 @@ internal fun timeMarkAt(exchanges: List<Exchange>, index: Int, calls: CallMarks)
 /** 目标消息在 [chatItemKeys] 里的 key;轮次或消息已经不在了时返回 null。 */
 internal fun chatTargetKey(exchanges: List<Exchange>, target: ChatTarget): String? {
     if (target is ChatTarget.Call) return callStartKey(target.callId)
-    val turn = target.turnIndex
+    val runId = (target as? ChatTarget.Status)?.runId
+    val turn = if (runId == null) target.turnIndex else exchanges.indexOfFirst { it.runId == runId }
     val ex = exchanges.getOrNull(turn) ?: return null
     return when (target) {
         is ChatTarget.Message -> {

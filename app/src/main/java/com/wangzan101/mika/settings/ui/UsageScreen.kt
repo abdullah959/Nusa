@@ -264,7 +264,7 @@ object UsageCopy {
  * 设置 › Token 用量。选时间和查看总用量及三张图：用量趋势(按服务商叠起来)、
  * 按服务商排行(点一家选中,再点取消)、按模型排行(可切服务商)。选中的服务商只影响图里亮哪家、模型列哪家的,
  * 总用量始终是全部。账本每记一笔([UsageLedger.version])就重新统计;本地时区在统计时换算。
- * 服务商的当前额度在服务商页面上看([UsageAllowanceCard])。
+ * 当前主模型那家的余额在对话的用量面板里看。
  */
 @Composable
 fun UsageScreen(ledger: UsageLedger, store: ProviderStore, onBack: () -> Unit) {

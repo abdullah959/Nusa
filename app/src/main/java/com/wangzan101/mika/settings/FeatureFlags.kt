@@ -21,6 +21,9 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.time.LocalTime
 
 /** 功能开关。提速开关存成 [SpeedFlags.describe] 的格式,评测跑器可用参数覆盖。 */
@@ -156,17 +159,15 @@ class FeatureFlags(private val prefs: SharedPreferences) {
 
     /** 整表写回(设置页增删改后调用);空表也落盘(用户删光 = 明确不再按应用区分,别再重新预置)。 */
     fun setAppPaceOverrides(overrides: Map<String, OperatingPace>) {
-        val json = overrides.toSortedMap().entries.joinToString(prefix = "{", postfix = "}") { (pkg, pace) ->
-            "\"${pkg.replace("\\", "\\\\").replace("\"", "\\\"")}\":\"${pace.name}\""
-        }
-        prefs.edit().putString(APP_PACE_OVERRIDES, json).commit()
+        val json = JsonObject(overrides.toSortedMap().mapValues { (_, pace) -> JsonPrimitive(pace.name) })
+        prefs.edit().putString(APP_PACE_OVERRIDES, json.toString()).commit()
     }
 
     private fun parseAppPaceOverrides(json: String): Map<String, OperatingPace> =
-        kotlinx.serialization.json.Json.parseToJsonElement(json).let { o ->
+        Json.parseToJsonElement(json).let { o ->
             buildMap {
-                for ((k, v) in (o as kotlinx.serialization.json.JsonObject)) {
-                    OperatingPace.parse((v as kotlinx.serialization.json.JsonPrimitive).content)?.let { pace -> put(k, pace) }
+                for ((k, v) in (o as JsonObject)) {
+                    OperatingPace.parse((v as JsonPrimitive).content)?.let { pace -> put(k, pace) }
                 }
             }
         }
@@ -175,14 +176,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     fun themeMode(): ThemeMode = ThemeMode.parse(prefs.getString(THEME_MODE, null))
 
     /** 外观的当前值,之后每次改动再发一次(设置页改的、任务里改的都一样)。 */
-    fun themeModeChanges(): Flow<ThemeMode> = callbackFlow {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == null || key == THEME_MODE) trySend(themeMode())
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        send(themeMode())
-        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }.distinctUntilChanged()
+    fun themeModeChanges(): Flow<ThemeMode> = changes(setOf(THEME_MODE), ::themeMode)
 
     fun setThemeMode(mode: ThemeMode) {
         prefs.edit().putString(THEME_MODE, mode.name).commit()
@@ -192,14 +186,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     fun themeAccent(): ThemeAccent = ThemeAccent.parse(prefs.getString(THEME_ACCENT, null))
 
     /** 强调色的当前值,之后每次改动再发一次。 */
-    fun themeAccentChanges(): Flow<ThemeAccent> = callbackFlow {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == null || key == THEME_ACCENT) trySend(themeAccent())
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        send(themeAccent())
-        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }.distinctUntilChanged()
+    fun themeAccentChanges(): Flow<ThemeAccent> = changes(setOf(THEME_ACCENT), ::themeAccent)
 
     fun setThemeAccent(accent: ThemeAccent) {
         prefs.edit().putString(THEME_ACCENT, accent.name).commit()
@@ -215,14 +202,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         hue = if (prefs.contains(SKIN_HUE)) prefs.getFloat(SKIN_HUE, 0f) else null,
     )
 
-    fun skinChanges(): Flow<SkinSpec> = callbackFlow {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == null || key in SKIN_KEYS) trySend(skin())
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        send(skin())
-        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }.distinctUntilChanged()
+    fun skinChanges(): Flow<SkinSpec> = changes(SKIN_KEYS, ::skin)
 
     fun setSkin(spec: SkinSpec) {
         prefs.edit()
@@ -238,14 +218,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     /** 自定义 logo 的版本号(图在 `files/logo/`,见 `ui/theme/LogoImage.kt`);0 是默认 logo。 */
     fun logoVersion(): Long = prefs.getLong(LOGO_VERSION, 0L)
 
-    fun logoVersionChanges(): Flow<Long> = callbackFlow {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == null || key == LOGO_VERSION) trySend(logoVersion())
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        send(logoVersion())
-        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }.distinctUntilChanged()
+    fun logoVersionChanges(): Flow<Long> = changes(setOf(LOGO_VERSION), ::logoVersion)
 
     fun setLogoVersion(version: Long) {
         prefs.edit().putLong(LOGO_VERSION, version).commit()
@@ -273,14 +246,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }
 
     /** 主动能力开关的当前值,之后每次改动再发一次(胶囊据此才去取「值得提醒」的条数,关着时不建主动能力)。 */
-    fun proactiveChanges(): Flow<Boolean> = callbackFlow {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == null || key == PROACTIVE) trySend(proactive())
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        send(proactive())
-        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }.distinctUntilChanged()
+    fun proactiveChanges(): Flow<Boolean> = changes(setOf(PROACTIVE), ::proactive)
 
     /** 人格:默认开。开关留着,出问题时能整体关掉(关掉后界面不显示入口,任务也不读对话上的绑定)。 */
     fun persona(): Boolean = prefs.getBoolean(PERSONA, true)
@@ -307,31 +273,24 @@ class FeatureFlags(private val prefs: SharedPreferences) {
 
     fun capsuleHideAtEdge(): Boolean = prefs.getBoolean(CAPSULE_HIDE_AT_EDGE, false)
     fun setCapsuleHideAtEdge(on: Boolean) { prefs.edit().putBoolean(CAPSULE_HIDE_AT_EDGE, on).commit() }
-    fun capsuleHideAtEdgeChanges(): Flow<Boolean> = booleanChanges(CAPSULE_HIDE_AT_EDGE, ::capsuleHideAtEdge)
+    fun capsuleHideAtEdgeChanges(): Flow<Boolean> = changes(setOf(CAPSULE_HIDE_AT_EDGE), ::capsuleHideAtEdge)
 
     fun capsuleHideFullscreen(): Boolean = prefs.getBoolean(CAPSULE_HIDE_FULLSCREEN, false)
     fun setCapsuleHideFullscreen(on: Boolean) { prefs.edit().putBoolean(CAPSULE_HIDE_FULLSCREEN, on).commit() }
-    fun capsuleHideFullscreenChanges(): Flow<Boolean> = booleanChanges(CAPSULE_HIDE_FULLSCREEN, ::capsuleHideFullscreen)
+    fun capsuleHideFullscreenChanges(): Flow<Boolean> = changes(setOf(CAPSULE_HIDE_FULLSCREEN), ::capsuleHideFullscreen)
 
-    private fun booleanChanges(prefKey: String, value: () -> Boolean): Flow<Boolean> = callbackFlow {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changedKey ->
-            if (changedKey == null || changedKey == prefKey) trySend(value())
+    /** [read] 的当前值,之后 [keys] 里任一项改动再发一次(清空全部设置时 key 为 null,也发)。 */
+    private fun <T> changes(keys: Set<String>, read: () -> T): Flow<T> = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == null || key in keys) trySend(read())
         }
         prefs.registerOnSharedPreferenceChangeListener(listener)
-        send(value())
+        send(read())
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
 
     /** 胶囊开关的当前值,之后每次改动再发一次。 */
-    fun capsuleModeChanges(): Flow<CapsuleMode> = callbackFlow {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            // 清空全部设置时 key 为 null
-            if (key == null || key == CAPSULE_MODE) trySend(capsuleMode())
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        send(capsuleMode())
-        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }.distinctUntilChanged()
+    fun capsuleModeChanges(): Flow<CapsuleMode> = changes(setOf(CAPSULE_MODE), ::capsuleMode)
 
     /** 胶囊静置后的不透明度;只认 20/40/70/100,默认 40。 */
     fun capsuleIdleOpacity(): CapsuleIdleOpacity = CapsuleIdleOpacity.parse(prefs.getInt(CAPSULE_IDLE_OPACITY, CapsuleIdleOpacity.DEFAULT.percent))
@@ -340,14 +299,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putInt(CAPSULE_IDLE_OPACITY, opacity.percent).commit()
     }
 
-    fun capsuleIdleOpacityChanges(): Flow<CapsuleIdleOpacity> = callbackFlow {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == null || key == CAPSULE_IDLE_OPACITY) trySend(capsuleIdleOpacity())
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        send(capsuleIdleOpacity())
-        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }.distinctUntilChanged()
+    fun capsuleIdleOpacityChanges(): Flow<CapsuleIdleOpacity> = changes(setOf(CAPSULE_IDLE_OPACITY), ::capsuleIdleOpacity)
 
     /** 展开的胶囊卡片整体缩放的档位;只认 85/100/115/130,默认 100(标准)。 */
     fun capsuleCardScale(): CapsuleCardScale = CapsuleCardScale.parse(prefs.getInt(CAPSULE_CARD_SCALE, CapsuleCardScale.DEFAULT.percent))
@@ -356,14 +308,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putInt(CAPSULE_CARD_SCALE, scale.percent).commit()
     }
 
-    fun capsuleCardScaleChanges(): Flow<CapsuleCardScale> = callbackFlow {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == null || key == CAPSULE_CARD_SCALE) trySend(capsuleCardScale())
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        send(capsuleCardScale())
-        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }.distinctUntilChanged()
+    fun capsuleCardScaleChanges(): Flow<CapsuleCardScale> = changes(setOf(CAPSULE_CARD_SCALE), ::capsuleCardScale)
 
     /** 点开胶囊后扇形里能换的那四格,按从上到下的顺序;没存过或存坏了就是默认四个。 */
     fun capsuleSlots(): List<LaunchSlot> = CapsuleLauncher.parse(prefs.getString(CAPSULE_SLOTS, null))
@@ -372,19 +317,12 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putString(CAPSULE_SLOTS, CapsuleLauncher.format(slots)).commit()
     }
 
-    fun capsuleSlotsChanges(): Flow<List<LaunchSlot>> = callbackFlow {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == null || key == CAPSULE_SLOTS) trySend(capsuleSlots())
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        send(capsuleSlots())
-        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }.distinctUntilChanged()
+    fun capsuleSlotsChanges(): Flow<List<LaunchSlot>> = changes(setOf(CAPSULE_SLOTS), ::capsuleSlots)
 
     /** 长按胶囊直接说话;默认开。 */
     fun capsuleHoldToTalk(): Boolean = prefs.getBoolean(CAPSULE_HOLD_TO_TALK, true)
     fun setCapsuleHoldToTalk(on: Boolean) { prefs.edit().putBoolean(CAPSULE_HOLD_TO_TALK, on).commit() }
-    fun capsuleHoldToTalkChanges(): Flow<Boolean> = booleanChanges(CAPSULE_HOLD_TO_TALK, ::capsuleHoldToTalk)
+    fun capsuleHoldToTalkChanges(): Flow<Boolean> = changes(setOf(CAPSULE_HOLD_TO_TALK), ::capsuleHoldToTalk)
 
     /** 胶囊停在哪:左边还是右边、高度占可摆范围的比例;没拖过时在右上角。 */
     fun capsuleDock(): CapsuleDock = CapsuleDock(
@@ -417,16 +355,11 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         val DEFAULT_WORKSPACE_LIMIT_GB = (com.wangzan101.mika.core.cap.sandbox.SANDBOX_WORKSPACE_MAX_BYTES shr 30).toInt()
         private const val SPEED_FLAGS = "speed_flags"
         /**
-         * 提速开关默认值的升级,按先后各做一次(键记下做过没有):v2 打开分级读屏、连续操作、按需看图;
-         * v3 打开经验回放(学习改看结局判定之后路线才记得下来);v4 打开大小模型分工(没配轻量模型时空转,配了就省钱);
-         * v5 打开界面元素压成表(重复字段首屏压成列,省 token);v6 这六项转正、开发者选项里不再有开关,以前在调试版关掉过的一并打开
+         * 提速开关默认值的升级,各做一次(键记下做过没有)。以前分 v2–v5 逐项打开,v6 把六项(分级读屏、连续操作、按需看图、
+         * 经验回放、大小模型分工、界面元素压成表)一起转正、以前在调试版关掉过的一并打开,已覆盖前几次,只留这一条
          * (直接打开页面不动,仍在实验)。之后只有评测经 [setSpeed] 临时关掉它们做对比。
          */
         private val SPEED_UPGRADES: List<Pair<String, (SpeedFlags) -> SpeedFlags>> = listOf(
-            "speed_defaults_applied_v2" to { f -> f.copy(inlineScreen = true, batchSteps = true, adaptiveVision = true) },
-            "speed_defaults_applied_v3" to { f -> f.copy(replay = true) },
-            "speed_defaults_applied_v4" to { f -> f.copy(lightSteps = true) },
-            "speed_defaults_applied_v5" to { f -> f.copy(tablesAtBirth = true) },
             "speed_defaults_applied_v6" to { f ->
                 f.copy(inlineScreen = true, batchSteps = true, adaptiveVision = true, replay = true, lightSteps = true, tablesAtBirth = true)
             },

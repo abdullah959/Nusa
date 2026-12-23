@@ -6,7 +6,6 @@ import com.wangzan101.mika.chat.AndroidBranchWorkspace
 import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.chat.RetryAttachmentStatus
 import com.wangzan101.mika.core.agent.TaskState
-import com.wangzan101.mika.core.frontdesk.DESK_LINE_MAX_CHARS
 import com.wangzan101.mika.core.frontdesk.DeskBackground
 import com.wangzan101.mika.core.frontdesk.DeskLedger
 import com.wangzan101.mika.core.frontdesk.DeskSink
@@ -18,10 +17,10 @@ import com.wangzan101.mika.core.frontdesk.DeskWords
 import com.wangzan101.mika.core.frontdesk.FrontDesk
 import com.wangzan101.mika.core.frontdesk.ReportPolicy
 import com.wangzan101.mika.core.frontdesk.deskBackground
-import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.self.toJson
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.miniapp.MiniApps
+import com.wangzan101.mika.task.ConfirmationNotifier
 import com.wangzan101.mika.task.SteerNote
 import com.wangzan101.mika.task.SteerState
 import com.wangzan101.mika.task.TaskRun
@@ -76,8 +75,11 @@ class DeskRegistry(
             { tr(R.string.desk_task_not_started) },
             { tr(R.string.task_interrupted) },
             carryFiles = { parent, child -> runBlocking { carryInboxFiles(AndroidBranchWorkspace(app), parent, child) } },
+            carryResult = { source, child -> runBlocking { DeskResultFiles.carry(app, app.conversations, source, child) } },
+            documentsOf = { id -> DeskResultFiles.documents(app, app.conversations, id) },
             projectOf = app.workspaceResolver::projectIdOf,
             closing = app.taskState.closing,
+            appLabel = { ConfirmationNotifier.appLabel(app, it) },
         ),
         DeskNotifier(app.conversations) { DeskNotifier.post(app, it) },
         AppDeskMemory(
@@ -116,6 +118,9 @@ class DeskRegistry(
 
     /** 这条会话的前台;第一次要时建,并接回会话里记着的任务。 */
     fun desk(conversationId: String): FrontDesk = entry(conversationId).desk
+
+    /** 这条会话已经建好的前台;还没建过为 null(只看一眼时不为它去建)。 */
+    fun existing(conversationId: String): FrontDesk? = synchronized(desks) { desks[conversationId]?.desk }
 
     /**
      * 给一个入口用的前台工具执行器:和前台共用账本,派出的任务交给前台跟进。
@@ -174,7 +179,7 @@ class DeskRegistry(
         return firstSeen.map { (child, parentTurn) ->
             val first = conversations.turns(child).firstOrNull()
             val words = first?.userText.orEmpty()
-            val title = (conversations.title(child) ?: words.ifBlank { parentTurn.userText }).takeWhole(DESK_LINE_MAX_CHARS)
+            val title = conversations.title(child) ?: words.ifBlank { parentTurn.userText }
             DeskTaskEntry(child, title, words, first?.atMs ?: parentTurn.atMs ?: 0L)
         }
     }
@@ -199,6 +204,7 @@ private class TaskRunDesk(private val app: MikaApp, private val run: TaskRun) : 
     override val conversationId: String get() = run.conversationId
     override val key: String get() = run.key
     override val state: StateFlow<TaskState> get() = run.state
+    override val activities get() = run.activities
     override val runId: String? get() = run.runId.value
     override fun steer(words: String): Boolean = steerLocally(words, run::steer) { run.steers.value }
     override fun answer(words: String) = TaskService.answer(app, words, run.key)

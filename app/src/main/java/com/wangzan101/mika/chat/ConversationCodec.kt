@@ -1,5 +1,6 @@
 package com.wangzan101.mika.chat
 
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.core.agent.Turn
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json

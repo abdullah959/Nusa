@@ -83,13 +83,12 @@ internal fun ModelSetupUi.signInState(kind: SignInKind): Triple<String?, Boolean
 }
 
 /**
- * 「用账号登录 · 不用填 Key」:ChatGPT、xAI / Grok、OpenRouter 各一行。已登录的写「已登录」,点进服务商详情;
+ * 「用账号登录」面板里的三家:ChatGPT、xAI / Grok、OpenRouter 各一行。已登录的写「已登录」,点进服务商详情;
  * 没登录的点开说明面板([onOpen]),在面板里才开始登录。正在登录的写「登录中…」,点开看进度。
  */
 @Composable
 internal fun AccountSignInGroup(ui: ModelSetupUi, onOpen: (SignInKind) -> Unit, openProvider: (String) -> Unit) {
-    GroupLabel(ModelsCopy.SIGN_IN_GROUP)
-    GroupCard {
+    GroupCard(Modifier.padding(top = 12.dp)) {
         SignInKind.entries.forEachIndexed { i, kind ->
             val (signedIn, running, _) = ui.signInState(kind)
             Box(Modifier.testTag("signin-${kind.tag}")) {
@@ -104,6 +103,23 @@ internal fun AccountSignInGroup(ui: ModelSetupUi, onOpen: (SignInKind) -> Unit, 
                     }
                 }
             }
+        }
+    }
+}
+
+/** 目录底部「用账号登录」点开的小面板:只列能登录的三家,点一家打开它的登录说明;已登录的打开详情。 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AccountsSheet(ui: ModelSetupUi, onOpen: (SignInKind) -> Unit, openProvider: (String) -> Unit, dismiss: () -> Unit) {
+    val c = MikaTheme.colors
+    MikaSheet(onDismissRequest = dismiss) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 20.dp).testTag("accounts-sheet")) {
+            Text(tr(R.string.vendor_signin), Modifier.fillMaxWidth(), style = MikaType.Title, color = c.ink, textAlign = TextAlign.Center)
+            Text(
+                tr(R.string.vendor_signin_note), Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+                style = MikaType.Caption, color = c.ink2, textAlign = TextAlign.Center,
+            )
+            AccountSignInGroup(ui, onOpen, openProvider)
         }
     }
 }

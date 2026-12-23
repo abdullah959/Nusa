@@ -7,24 +7,24 @@ package com.wangzan101.mika.settings.ui
 object SettingsFocusKey {
     // 首页
 
-    // 任务运行
-    const val AUTONOMOUS = "autonomous"
-    const val POCKET_GUARD = "pocket_guard"
-
-    // 任务运行 › 用量和上限
-    const val TOKEN_BUDGET = "token_budget"
-    const val SHOW_TASK_COST = "show_task_cost"
-
-    // 任务运行
-    const val LOCK_SCREEN_TASKS = "lock_screen_tasks"
-    const val LOCK_SCREEN_CREDENTIAL = "lock_screen_credential"
-    const val OPERATING_PACE = "operating_pace"
 
     // 手机操作
+    const val AUTONOMOUS = "autonomous"
+    const val OPERATING_PACE = "operating_pace"
     const val ACCESSIBILITY = "accessibility"
     const val SHIZUKU = "shizuku"
     const val WIRELESS = "wireless_debugging"
     const val SPLASH_SKIP = "splash_skip"
+    // 手机操作 › 熄屏和锁屏时
+    const val LOCK_SCREEN_TASKS = "lock_screen_tasks"
+    const val LOCK_SCREEN_CREDENTIAL = "lock_screen_credential"
+    const val SCREEN_OFF_BATTERY = "screen_off_battery"
+    const val SCREEN_OFF_ALARM = "screen_off_alarm"
+    // 权限
+    const val PERM_NOTIFICATIONS = "perm_notifications"
+    const val PERM_NOTIFICATION_ACCESS = "perm_notification_access"
+    const val PERM_PHONE = "perm_phone"
+    const val PERM_CONTACTS = "perm_contacts"
 
     // 语言与外观
     const val APPEARANCE = "appearance"
@@ -52,18 +52,17 @@ object SettingsFocusKey {
     const val SANDBOX_USAGE = "sandbox_usage"
     const val SANDBOX_RESET = "sandbox_reset"
 
-    // 连接电脑
-    const val MCP_HISTORY = "mcp_history"
-    const val REMOTE_DEVICE_ACCESS = "remote_device_access"
-
     /** 全部页内定位标识,供单测核对索引没有漏标或拼错。 */
     val ALL: Set<String> = setOf(
-        AUTONOMOUS,
-        POCKET_GUARD,
-        TOKEN_BUDGET,
-        SHOW_TASK_COST,
         LOCK_SCREEN_TASKS,
         LOCK_SCREEN_CREDENTIAL,
+        SCREEN_OFF_BATTERY,
+        SCREEN_OFF_ALARM,
+        PERM_NOTIFICATIONS,
+        PERM_NOTIFICATION_ACCESS,
+        PERM_PHONE,
+        PERM_CONTACTS,
+        AUTONOMOUS,
         OPERATING_PACE,
         ACCESSIBILITY,
         SHIZUKU,
@@ -85,7 +84,5 @@ object SettingsFocusKey {
         SANDBOX_NETWORK,
         SANDBOX_USAGE,
         SANDBOX_RESET,
-        MCP_HISTORY,
-        REMOTE_DEVICE_ACCESS,
     )
 }

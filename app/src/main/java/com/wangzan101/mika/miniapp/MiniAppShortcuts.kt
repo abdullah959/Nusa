@@ -1,5 +1,6 @@
 package com.wangzan101.mika.miniapp
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -10,7 +11,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.drawable.Icon
-import android.util.Log
 import com.wangzan101.mika.R
 import com.wangzan101.mika.core.miniapp.MiniAppEntry
 import com.wangzan101.mika.core.miniapp.MiniAppStore
@@ -49,7 +49,7 @@ object MiniAppShortcuts {
             val sample = sampleSize(bounds.outWidth, bounds.outHeight) ?: return@let null
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
         }
-    }.onFailure { Log.w(TAG, "icon of $appId", it) }.getOrNull()
+    }.onFailure { MikaLog.w(TAG, "icon of $appId", it) }.getOrNull()
 
     /** 图标边长上限:超过的不解(正常图标几百像素)。 */
     internal const val MAX_ICON_SIDE = 4096
@@ -89,14 +89,14 @@ object MiniAppShortcuts {
             // 已经放过(还启用着)的那个:更新名字、图标,桌面上那个跟着变
             if (manager.pinnedShortcuts.any { it.id == info.id && it.isEnabled }) manager.updateShortcuts(listOf(info))
             manager.requestPinShortcut(info, null)
-        }.onFailure { Log.w(TAG, "pin ${entry.id}", it) }.getOrDefault(false)
+        }.onFailure { MikaLog.w(TAG, "pin ${entry.id}", it) }.getOrDefault(false)
     }
 
     /** 小应用删了:桌面上那个快捷方式停用(点了提示「这个小应用已经不在了」),没放过时什么也不做。 */
     fun remove(context: Context, appId: String) {
         val manager = context.getSystemService(ShortcutManager::class.java) ?: return
         runCatching { manager.disableShortcuts(listOf(shortcutId(appId)), context.getString(R.string.miniapp_unavailable)) }
-            .onFailure { Log.w(TAG, "disable $appId", it) }
+            .onFailure { MikaLog.w(TAG, "disable $appId", it) }
     }
 
     /** 名字第一个字画在强调色(浅色主题的 accent)底上;桌面按自己的形状裁。 */

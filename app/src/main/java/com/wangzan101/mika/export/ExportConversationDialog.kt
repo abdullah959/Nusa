@@ -70,7 +70,6 @@ import com.wangzan101.mika.core.export.ExportContent
 import com.wangzan101.mika.core.export.ExportIds
 import com.wangzan101.mika.core.export.ExportNames
 import com.wangzan101.mika.core.export.ExportPhase
-import com.wangzan101.mika.core.export.ExportPresentation
 import com.wangzan101.mika.core.export.ExportProgress
 import com.wangzan101.mika.core.export.ExportRedactor
 import com.wangzan101.mika.core.export.ExportSelection
@@ -217,7 +216,6 @@ internal fun ExportConversationDialog(
                     title = title,
                     selection = request.selection,
                     content = request.content,
-                    presentation = ExportPresentation(),
                     formatId = request.format,
                     destination = uri,
                     bundle = request.bundle,
@@ -249,7 +247,6 @@ internal fun ExportConversationDialog(
                     title = title,
                     selection = request.selection,
                     content = request.content,
-                    presentation = ExportPresentation(),
                     formatId = request.format,
                 ) { p -> handler.post { progress = p } }
             } catch (e: CancellationException) {
@@ -297,7 +294,6 @@ internal fun ExportConversationDialog(
                     title = title,
                     selection = request.selection,
                     content = request.content,
-                    presentation = ExportPresentation(),
                     formatId = request.format,
                 ) { p -> handler.post { progress = p } }
                 if (staged is ExportPreview.Html) {

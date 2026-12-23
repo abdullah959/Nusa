@@ -1,7 +1,7 @@
 package com.wangzan101.mika.cap.web
 
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.core.workspace.SandboxTree
-import android.util.Log
 import com.wangzan101.mika.core.workspace.GatedFile
 import com.wangzan101.mika.core.workspace.SandboxError
 import com.wangzan101.mika.core.workspace.WorkspaceFileGate
@@ -29,8 +29,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * 工作区只是 App 私有目录里的一个文件夹,下载不依赖沙箱。下载的文件只保存,不打开、不安装(APK 也一样)。
  *
  * - 名字取 Content-Disposition(优先 filename*),否则取页面在链接上给的名字(`<a download>`,由页面脚本问来),再否则取网址最后一段
- *   (blob:/data: 的网址不算);去掉路径、控制字符与双向控制符、开头的点,
- *   至多 80 字、按字节截短(保留扩展名),空名用 download,重名加「 (2)」。名字是网页给的,交给模型时标明是网页数据。
+ *   (blob:/data: 的网址不算);名字的清洗见 [cleanName](内置浏览器的下载也用这一套),重名加「 (2)」。名字是网页给的,交给模型时标明是网页数据。
  * - 落盘经 [gate]:在 downloads/ 里新建(从不覆盖已有的名字),按句柄核实后在同一个句柄上写;失败只删这个文件本身。
  *   downloads/ 被换成链接(沙箱里的命令做得到)时拒绝,标 unsafe_path。
  * - 请求带上该网址的 Cookie(每次跳转都按跳转后的地址取)、UA 与来源页;只取 http/https。
@@ -133,7 +132,7 @@ class WebDownloads(
                 fail(entry, "cancelled")
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "download failed", e)
+                MikaLog.w(TAG, "download failed", e)
                 networkError(e)
             }
             if (unreached != null) fallBack(entry, url, unreached, viaPage)
@@ -187,7 +186,7 @@ class WebDownloads(
             } catch (e: BlobRefused) {
                 fail(entry, e.reason)
             } catch (e: Exception) {
-                Log.w(TAG, "blob download failed", e)
+                MikaLog.w(TAG, "blob download failed", e)
                 fail(entry, "unreadable")
             }
         }
@@ -392,6 +391,8 @@ class WebDownloads(
         private val FILENAME_STAR = Regex("""filename\*\s*=\s*([^']*)'[^']*'([^;]+)""", RegexOption.IGNORE_CASE)
         private val FILENAME_QUOTED = Regex("""filename\s*=\s*"((?:[^"\\]|\\.)*)"""", RegexOption.IGNORE_CASE)
         private val FILENAME_TOKEN = Regex("""filename\s*=\s*([^;\s]+)""", RegexOption.IGNORE_CASE)
+        /** 系统公共目录(FAT 规则)不认的字符,换成下划线。 */
+        private const val RESERVED_CHARS = ":*?\"<>|"
         /** 控制字符、双向控制符与零宽字符:能把「exe」显示成「pdf」之类。 */
         private val UNSAFE_CHARS = Regex("[\\u0000-\\u001f\\u007f-\\u009f\\u061c\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069\\ufeff]")
         private val MIME_EXT = mapOf(
@@ -418,10 +419,18 @@ class WebDownloads(
             return fitBytes(name)
         }
 
+        /**
+         * 下载文件名的清洗,Agent 下载、网页里点的下载、内置浏览器交给系统下载的都用这一套:
+         * 只留最后一段路径,去掉控制字符、双向控制符与零宽字符,系统公共目录不认的 `:*?"<>|` 换成下划线,
+         * 去掉首尾空白、开头和结尾的点;至多 [MAX_NAME_CHARS] 字、按字节截短(保留扩展名),空名用 download。
+         */
+        fun cleanName(raw: String): String = fitBytes(clean(raw).ifEmpty { FALLBACK })
+
         private fun clean(raw: String): String {
             // 只留最后一段:正斜杠、反斜杠都算分隔符
             val last = raw.substringAfterLast('/').substringAfterLast('\\')
-            return last.replace(UNSAFE_CHARS, "").trim().trimStart('.').trim().takeUnless { it == "." || it == ".." }.orEmpty()
+            return last.replace(UNSAFE_CHARS, "").map { if (it in RESERVED_CHARS) '_' else it }.joinToString("")
+                .trim().trimStart('.').trimEnd('.').trim().takeUnless { it == "." || it == ".." }.orEmpty()
         }
 
         private fun fitBytes(name: String): String {

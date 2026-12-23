@@ -108,55 +108,6 @@ internal object RegionText {
     private const val ROW = 12
 }
 
-/** 马赛克块有多大:小选区用小块,大选区用大块,块里的字不能再被认出来。 */
-internal fun mosaicBlock(width: Int, height: Int): Int {
-    val side = min(width, height)
-    if (side <= 2) return 1
-    return (side / 12).coerceIn(8, 48).coerceAtMost(side)
-}
-
-/**
- * 把 [rect] 里的像素换成块平均色。块外一个像素不动。
- * 返回新数组,调用方用它覆盖画面,不另留原图。
- */
-internal fun mosaicPixels(pixels: IntArray, width: Int, height: Int, rect: PxRect, block: Int): IntArray {
-    val out = pixels.copyOf()
-    val area = rect.intersect(PxRect(0, 0, width, height)) ?: return out
-    val step = block.coerceAtLeast(1)
-    var y = area.t
-    while (y < area.b) {
-        val bh = min(step, area.b - y)
-        var x = area.l
-        while (x < area.r) {
-            val bw = min(step, area.r - x)
-            var a = 0L
-            var r = 0L
-            var g = 0L
-            var b = 0L
-            val count = bw * bh
-            for (dy in 0 until bh) {
-                val row = (y + dy) * width
-                for (dx in 0 until bw) {
-                    val c = out[row + x + dx]
-                    a += (c ushr 24) and 0xFF
-                    r += (c ushr 16) and 0xFF
-                    g += (c ushr 8) and 0xFF
-                    b += c and 0xFF
-                }
-            }
-            val color = ((a / count).toInt() shl 24) or ((r / count).toInt() shl 16) or
-                ((g / count).toInt() shl 8) or (b / count).toInt()
-            for (dy in 0 until bh) {
-                val row = (y + dy) * width
-                for (dx in 0 until bw) out[row + x + dx] = color
-            }
-            x += step
-        }
-        y += step
-    }
-    return out
-}
-
 /** 涂抹盖住的颜色。不透明,盖住的原像素不再留在图里。 */
 internal const val SMEAR_INK = 0xFF1A1A1A.toInt()
 
@@ -362,17 +313,6 @@ internal fun smearPixels(
         for (x in left until right) {
             if (strokeHits(PxRect(x, y, x + 1, y + 1), points, radius)) out[row + x] = color
         }
-    }
-    return out
-}
-
-/** 只拷出选区里的像素。选区外的颜色不会出现在结果里。 */
-internal fun cropPixels(pixels: IntArray, width: Int, height: Int, crop: PxRect): IntArray {
-    val area = crop.intersect(PxRect(0, 0, width, height)) ?: return IntArray(0)
-    val out = IntArray(area.width * area.height)
-    for (y in 0 until area.height) {
-        val from = (area.t + y) * width + area.l
-        pixels.copyInto(out, y * area.width, from, from + area.width)
     }
     return out
 }

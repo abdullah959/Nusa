@@ -1,7 +1,7 @@
 package com.wangzan101.mika.memory
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
-import android.util.Log
 import com.wangzan101.mika.cap.sandbox.SandboxDirs
 import com.wangzan101.mika.cap.sandbox.SandboxState
 import com.wangzan101.mika.cap.sandbox.SkillsSync
@@ -118,7 +118,7 @@ class MemoryRuntime(context: Context) {
         wipeFiles()
         // 不拿着本对象的锁去等:同步要排沙箱目录的许可,等的期间别的任务还要取记忆和个人技能
         runCatching { runBlocking { SkillsSync.sync(SandboxDirs(app)) { SandboxState.get(app).status.value is SandboxStatus.Ready } } }
-            .onFailure { Log.w(TAG, "skill sync after clearing everything failed", it) }
+            .onFailure { MikaLog.w(TAG, "skill sync after clearing everything failed", it) }
     }
 
     @Synchronized private fun wipeFiles() {

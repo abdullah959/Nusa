@@ -32,7 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.core.frontdesk.DeskTaskView
-import com.wangzan101.mika.ui.components.GlassBackdrop
+import dev.chrisbanes.haze.HazeState
 import com.wangzan101.mika.ui.components.GlassSurface
 import com.wangzan101.mika.ui.components.ListRow
 import com.wangzan101.mika.ui.theme.MikaIcons
@@ -41,18 +41,21 @@ import com.wangzan101.mika.ui.theme.MikaSize
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 聊天页右上角 ⋯:通话记录、这个对话里的事、通话设置、导出对话(对话里有消息时才有)。新对话在顶栏的笔和侧栏里,这里不重复。 */
+/** 聊天页右上角 ⋯:Skydive 实时操控、通话记录、这个对话里的事、自动朗读、通话设置、导出对话(对话里有消息时才有)。新对话在顶栏的笔和侧栏里,这里不重复。 */
 @Composable
 internal fun ChatMoreMenu(
-    backdrop: GlassBackdrop?,
+    haze: HazeState?,
     onRecords: () -> Unit,
     onTasks: () -> Unit,
     onCallSettings: () -> Unit,
     onExport: (() -> Unit)? = null,
+    /** 「Skydive 实时操控」:放在最上面;为 null 时不显示。 */
+    onSkydive: (() -> Unit)? = null,
     /** Opens the Smart mode sheet (toggle, active duration, model). */
     onSmartMode: (() -> Unit)? = null,
     /** 放在顶栏共用的玻璃块里:只画图标,不自带底。 */
     bare: Boolean = false,
+    onAutoRead: (() -> Unit)? = null,
 ) {
     val c = MikaTheme.colors
     var open by remember { mutableStateOf(false) }
@@ -60,7 +63,7 @@ internal fun ChatMoreMenu(
     Box {
         if (bare) {
             TopBarIcon(MikaIcons.More, label, "chat-more") { open = true }
-        } else GlassSurface(modifier = Modifier.size(MikaSize.IconButton), backdrop = backdrop, shape = CircleShape) {
+        } else GlassSurface(modifier = Modifier.size(MikaSize.IconButton), haze = haze, shape = CircleShape) {
             Box(
                 Modifier.fillMaxSize().clip(CircleShape).clickable(onClickLabel = label) { open = true }.testTag("chat-more"),
                 contentAlignment = Alignment.Center,
@@ -70,8 +73,12 @@ internal fun ChatMoreMenu(
         }
         // 圆角跟着顶栏那几块按钮走(TopBarShape,14dp),不再用卡片那档 16dp
         DropdownMenu(open, { open = false }, shape = TopBarShape) {
+            onSkydive?.let { go -> MenuRow(R.string.skydive_title, MikaIcons.TouchControl, "chat-menu-skydive") { open = false; go() } }
             MenuRow(R.string.voicecall_records, MikaIcons.Clock, "chat-menu-records") { open = false; onRecords() }
             MenuRow(R.string.chat_menu_tasks, MikaIcons.ListChecks, "chat-menu-tasks") { open = false; onTasks() }
+            onAutoRead?.let { select ->
+                MenuRow(R.string.chat_auto_read, MikaIcons.Sound, "chat-menu-auto-read") { open = false; select() }
+            }
             onSmartMode?.let { smart -> MenuRow(R.string.smart_mode_title, MikaIcons.Spark, "chat-menu-smart") { open = false; smart() } }
             MenuRow(R.string.voicecall_settings, MikaIcons.Wave, "chat-menu-call-settings") { open = false; onCallSettings() }
             onExport?.let { export -> MenuRow(R.string.export_conversation, MikaIcons.Share, "chat-menu-export") { open = false; export() } }

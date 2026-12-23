@@ -98,50 +98,32 @@ internal fun JumpHighlight(active: Boolean, reduceMotion: Boolean, content: @Com
 }
 
 internal fun LazyListScope.exchange(
-    index: Int, ex: Exchange, conversationId: String?, stage: Takeover.Stage, vm: ChatViewModel, reduceMotion: Boolean, backgroundNote: Boolean,
+    index: Int, ex: Exchange, conversationId: String?, stage: Takeover.Stage, vm: ChatViewModel, reduceMotion: Boolean,
     openRun: (String) -> Unit,
     kept: KeptPage? = null,
     /** 从搜索或文件库跳过来时要高亮的行 key。 */
     highlightKey: String? = null,
-    /** 终态后的两个新运行入口:true 从摘要断点继续,false 按原目标重新开始。 */
-    recover: (Boolean) -> Unit = {},
     /** 这一轮前台回的话上面多留的距离(见 [turnGapAbove])。 */
     gapAbove: androidx.compose.ui.unit.Dp = 0.dp,
     /** 前台这一轮派出、要画卡片的几件事,和卡片上「查看过程」。 */
     deskCards: List<com.wangzan101.mika.core.frontdesk.DeskTaskView> = emptyList(),
     onTaskDetail: (String) -> Unit = {},
+    /** 没经前台直接开跑的这一轮,任务卡片上的名字(见 [directTitle])。 */
+    taskTitle: String = "",
+    /** 用户的话要在气泡里写「经 …」时那个 AI 的名字(见 [viaShown]);不写为 null。 */
+    via: String? = null,
 ) {
-    // 前台的一轮:用户的话、前台回的话;不走任务那套步骤和状态卡
+    // 前台的一轮:用户的话、前台回的话、派出的每件事一张卡片
     if (ex.deskReply != null) {
-        deskExchange(index, ex, conversationId, reduceMotion, highlightKey, gapAbove, vm, deskCards, onTaskDetail)
+        deskExchange(index, ex, conversationId, reduceMotion, highlightKey, gapAbove, vm, deskCards, onTaskDetail, via)
         return
     }
-    if (ex.goal.isNotEmpty()) item("u$index") {
-        JumpHighlight(highlightKey == "u$index", reduceMotion) {
-            UserBubble(ex.goal, conversationId, key = "u$index", edited = ex.edited, editHistory = ex.editHistory, turnIndex = index)
-        }
-    }
-    val paused = ex.status is ExchangeStatus.Paused || ex.status is ExchangeStatus.WaitingUnlock ||
-        ex.status is ExchangeStatus.NeedsTakeover || ex.status is ExchangeStatus.NeedsConfirmation ||
-        ex.status is ExchangeStatus.NeedsInput || ex.status is ExchangeStatus.Queued
-    val active = ex.status.isActive()
-    val answering = ex.status == ExchangeStatus.Working && !ex.draft.isNullOrBlank()
-    // 插话:干活中作为右侧一步插进步骤里(见 [StepLine]);没在跑步骤(结束了、或在写总结)时收成紧跟
-    // 用户消息下面的一条弱化小字,和前面的主对话区分主从。撤回的插话不显示。
-    val steers = ex.steers.filterNot { it.state == SteerState.Withdrawn }
-    if (active && !answering) {
-        item("s$index") { WorkBlock(ex, steers.map { it.text }, reduceMotion, backgroundNote, vm::openConversation, openRun) }
-    } else {
-        steers.forEach { n ->
-            item("m$index-${n.id}") {
-                JumpHighlight(highlightKey == "m$index-${n.id}", reduceMotion) { SteerSupplement(n.text) }
-            }
-        }
-    }
+    // 没经前台直接开跑的一轮:和前台的事同一种样子(气泡、任务卡片、回话)
+    directTurnHead(index, ex, conversationId, taskTitle.ifBlank { ChatCopy.plainTitle(ex.goal) }, vm, stage, reduceMotion, highlightKey, openRun)
     ex.draft?.takeIf(String::isNotBlank)?.let { draft -> item("d$index") { DraftText(draft, ex.waitingForModel) } }
     item("r$index") {
         JumpHighlight(highlightKey == "r$index", reduceMotion) {
-            StatusCard(ex.status, stage, vm, ex.recordedRun, "r$index", conversationId = conversationId, recover = recover)
+            TurnReply(ex.status, "r$index", conversationId = conversationId)
         }
     }
     // Final duration once the run stops (the live mm:ss timer is in WorkBlock while it runs).
@@ -206,11 +188,13 @@ internal fun UserBubble(
     edited: Boolean = false,
     editHistory: List<String> = emptyList(),
     turnIndex: Int = -1,
+    /** 气泡里文字末尾那行来源小字(「经 Claude」「电脑交来」…);在这页打的为 null。 */
+    source: String? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val paged = remember(text) { AttachedPage.parse(text) }
-    val quoted = remember(text) { QuoteMessage.parse(paged.words) }
+    val quoted = remember(text) { QuoteMessage.parseQuotes(paged.words) }
     val attached = remember(text) { AttachmentMessage.parse(quoted.words) }
     var showEdits by remember(key, editHistory.size) { mutableStateOf(false) }
     val maxHistoryHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.28f
@@ -266,7 +250,7 @@ internal fun UserBubble(
                 }
             }
             paged.page?.let { SentPage(it, max) }
-            quoted.quote?.let { SentQuote(it, max) }
+            quoted.quotes?.let { SentQuote(it, max) }
             if (attached.hasAttachments) {
                 SentAttachments(attached, conversationId, max) { item ->
                     val id = conversationId ?: return@SentAttachments
@@ -282,8 +266,8 @@ internal fun UserBubble(
                     MessageArea(
                         key, QuoteMessage.From.You, words, "selectable-user",
                         Modifier.widthIn(max = max).background(bubble, MikaShapes.UserBubble),
-                        lifted = { LiftedMessage(MikaShapes.UserBubble, bubble) { UserBubbleText(words) } },
-                    ) { UserBubbleText(words) }
+                        lifted = { LiftedMessage(MikaShapes.UserBubble, bubble) { UserBubbleText(words, source) } },
+                    ) { UserBubbleText(words, source) }
                 }
             }
             note?.let { Text(it, Modifier.padding(top = 3.dp, end = 4.dp), style = MikaType.Hint, color = MikaTheme.colors.ink3) }
@@ -309,8 +293,40 @@ internal fun UserBubble(
 }
 
 @Composable
-private fun UserBubbleText(words: String) {
-    Text(words, Modifier.padding(horizontal = 13.dp, vertical = 9.dp), style = BubbleText, color = MikaTheme.colors.ink)
+private fun UserBubbleText(words: String, source: String? = null) {
+    val padding = Modifier.padding(horizontal = 13.dp, vertical = 9.dp)
+    if (source == null) {
+        Text(words, padding, style = BubbleText, color = MikaTheme.colors.ink)
+        return
+    }
+    // 来源贴在文字最后一行的右下角(像聊天软件里的时间):放得下就和最后一行同一行、底线对齐,放不下另起一行靠右
+    val lastLine = remember { IntArray(1) }
+    androidx.compose.ui.layout.Layout(
+        content = {
+            Text(words, style = BubbleText, color = MikaTheme.colors.ink, onTextLayout = { r ->
+                lastLine[0] = if (r.lineCount == 0) 0 else kotlin.math.ceil(r.getLineRight(r.lineCount - 1)).toInt()
+            })
+            Text(source, style = MikaType.Micro, color = MikaTheme.colors.ink3, maxLines = 1)
+        },
+        modifier = padding,
+    ) { measurables, constraints ->
+        val text = measurables[0].measure(constraints.copy(minWidth = 0))
+        val tag = measurables[1].measure(androidx.compose.ui.unit.Constraints())
+        val gap = 8.dp.roundToPx()
+        val tail = lastLine[0] + gap + tag.width
+        val inline = !constraints.hasBoundedWidth || tail <= constraints.maxWidth
+        val width = maxOf(text.width, if (inline) tail else tag.width).coerceAtMost(if (constraints.hasBoundedWidth) constraints.maxWidth else Int.MAX_VALUE)
+        val textBase = text[androidx.compose.ui.layout.LastBaseline]
+        val tagBase = tag[androidx.compose.ui.layout.FirstBaseline]
+        val tagY = if (inline && textBase != androidx.compose.ui.layout.AlignmentLine.Unspecified && tagBase != androidx.compose.ui.layout.AlignmentLine.Unspecified) {
+            textBase - tagBase
+        } else if (inline) text.height - tag.height else text.height + 2.dp.roundToPx()
+        val height = maxOf(text.height, tagY + tag.height)
+        layout(width, height) {
+            text.placeRelative(0, 0)
+            tag.placeRelative(width - tag.width, tagY)
+        }
+    }
 }
 
 /** 长按抬起的那条消息:[color] 底、带阴影;太长时(最高半屏)只露开头,下面裁掉。 */
@@ -336,25 +352,12 @@ private fun DraftText(text: String, generating: Boolean) {
 
 /** 结束后插话收成的弱化小字:右对齐、比正文淡一点点,紧跟用户消息下面,和主回答区分主从。 */
 @Composable
-private fun SteerSupplement(text: String) {
+internal fun SteerSupplement(text: String) {
     Box(
         Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 6.dp),
         contentAlignment = Alignment.CenterEnd,
     ) {
         Text(text, Modifier.padding(horizontal = 4.dp), style = SupplementText, color = MikaTheme.colors.inkSoft)
-    }
-}
-
-/** 干活中插话作为「右侧插入的一步」:淡蓝胶囊、右对齐,和左边的模型步骤区分开。 */
-@Composable
-private fun SteerStepPill(text: String) {
-    val c = MikaTheme.colors
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.End) {
-        Text(
-            text,
-            Modifier.background(c.accentSoft, SteerPillShape).clip(SteerPillShape).padding(horizontal = 12.dp, vertical = 6.dp),
-            style = StepText, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
@@ -399,217 +402,13 @@ internal fun turnGapAbove(exchanges: List<Exchange>, i: Int): androidx.compose.u
     return if (i > 0 && ex.deskReply != null && ex.goal.isEmpty()) TurnGap - ReplyGap else 0.dp
 }
 
-// ---------- 进度 ----------
-
 /**
- * 进行中:一行状态(呼吸点 + 此刻的进展 + 用时),下面一条竖线步骤(做完的灰点、当前的蓝点;停下来等你时当前步是橙点)。
- * 在后台操作手机时最下面一行小字。
+ * 第 [i] 轮用户的话要在气泡里写「经 …」时那个 AI 的名字:每一句带来源的话都写,
+ * 让人一眼看出这一句是谁交来的(电脑、别的 AI 连着发几句也句句都标)。没有来源(在 Mika 里打的)为 null。
  */
-@Composable
-internal fun WorkBlock(
-    ex: Exchange, steers: List<String>, reduceMotion: Boolean, backgroundNote: Boolean,
-    openConversation: (String) -> Unit = {}, openRun: (String) -> Unit,
-) {
-    val c = MikaTheme.colors
-    val paused = ChatCopy.paused(ex.status)
-    val elapsed = rememberElapsed(ex.startedAt)
-    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 24.dp),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            BreathingDot(paused, reduceMotion)
-            Text(
-                ChatCopy.progressLine(ex),
-                // 等手机座位时点这一行去占着手机的那个对话
-                Modifier.weight(1f).then(ex.seatHolder?.let { id -> Modifier.clickable(role = Role.Button) { openConversation(id) } } ?: Modifier),
-                style = NowText, color = c.ink,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
-            if (elapsed != null) Text(ChatCopy.clock(elapsed), style = ClockText, color = c.ink3)
-        }
-        ex.goals?.let { GoalChecklistRow(it, ex.runId) }
-        if (ex.steps.isNotEmpty() || steers.isNotEmpty()) StepLine(ex.steps, ex.stepActions, steers, live = true, paused = paused)
-        // 跑的时候就能进运行过程(页面按秒接着长);结束后收进「做了 N 步 · 查看过程」那一行
-        ex.recordedRun?.let { id ->
-            Row(
-                Modifier.padding(top = 2.dp).clip(MikaShapes.Pill).clickable(role = Role.Button) { openRun(id) }
-                    .padding(horizontal = 4.dp, vertical = 4.dp).testTag("work-view-process"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.chat_view_process), style = DoneText, color = c.ink3)
-                DirectionalIcon(MikaIcons.Chevron, null, Modifier.size(12.dp), tint = c.ink3)
-            }
-        }
-        if (backgroundNote) {
-            Row(
-                Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(MikaIcons.Eye, null, Modifier.size(15.dp), tint = c.ink3)
-                Text(ChatCopy.BACKGROUND_NOTE, style = NoteText, color = c.ink3)
-            }
-        }
-    }
-}
-
-@Composable
-private fun GoalChecklistRow(goals: GoalChecklist, runId: String?) {
-    val c = MikaTheme.colors
-    var expanded by rememberSaveable(runId) { mutableStateOf(false) }
-    Column {
-        Row(
-            Modifier.clickable(role = Role.Button) { expanded = !expanded }.padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(StatusCopy.goals(goals), style = NoteText, color = c.ink2)
-            Icon(MikaIcons.Chevron, null, Modifier.size(16.dp).rotate(if (expanded) -90f else 90f), tint = c.ink3)
-        }
-        if (expanded) goals.items.forEachIndexed { i, goal ->
-            Text("${if (i + 1 in goals.confirmed) "✓" else "○"}  $goal", style = NoteText, color = c.ink2)
-        }
-    }
-}
-
-/** 从 [startedAt] 起的用时,每秒更新;不知道开始时刻(为 0)时为 null。 */
-@Composable
-private fun rememberElapsed(startedAt: Long): Long? {
-    if (startedAt <= 0L) return null
-    val now by produceState(System.currentTimeMillis(), startedAt) {
-        while (true) {
-            value = System.currentTimeMillis()
-            delay(1_000L - value % 1_000L)
-        }
-    }
-    return (now - startedAt).coerceAtLeast(0L)
-}
-
-private enum class Dot { Done, Current, Paused, Dim }
-
-/**
- * 竖线步骤。[live] 时最后一步按任务此刻的状态标蓝点或橙点;在跑时只列最近 [ChatCopy.VISIBLE_STEPS] 步,
- * 前面的收成一行,点开看全部。
- */
-@Composable
-private fun StepLine(steps: List<StepRow>, actions: Map<Int, List<StepAction>>, steers: List<String>, live: Boolean, paused: Boolean) {
-    val c = MikaTheme.colors
-    var all by rememberSaveable { mutableStateOf(!live) }
-    // 哪几步点开了:按这一屏里的序号记,列表变长也不乱
-    val expanded = remember { mutableStateMapOf<Int, Boolean>() }
-    // 步数多到值得收起来(超过这一屏列出的最近几步)时,才给「展开/收起」的开关
-    val collapsible = steps.size > ChatCopy.VISIBLE_STEPS
-    val hidden = if (all) 0 else (steps.size - ChatCopy.VISIBLE_STEPS).coerceAtLeast(0)
-    Column(
-        Modifier.padding(top = 6.dp).fillMaxWidth().drawBehind {
-            val x = StepRail.toPx()
-            drawLine(c.hair, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
-        },
-    ) {
-        // 顶部开关:折叠时「前面还有 N 步」,展开时「收起」,点一下来回切
-        if (collapsible) {
-            val label = if (all) stringResource(R.string.collapse) else ChatCopy.earlierSteps(hidden)
-            StepItem(label, "", Dot.Dim, current = false, link = true, onClick = { all = !all })
-        }
-        val visible = steps.drop(hidden)
-        visible.forEachIndexed { i, row ->
-            val key = hidden + i
-            val isLast = key == steps.lastIndex
-            // 用户插话:右侧一步,插在完成的步骤和当前步之间
-            if (isLast) steers.forEach { SteerStepPill(it) }
-            val dot = when {
-                live && isLast && paused -> Dot.Paused
-                live && isLast && row.state == StepState.Run -> Dot.Current
-                row.state == StepState.Dim -> Dot.Dim
-                else -> Dot.Done
-            }
-            val open = expanded[key] == true
-            val detail = actions[row.step].orEmpty()
-            StepItem(
-                row.text, row.subtitle, dot, current = dot == Dot.Current || dot == Dot.Paused,
-                actions = detail, open = open,
-                // 有具体动作才点得开:点开看这一步实际做了什么、对什么、结果如何
-                onClick = if (detail.isEmpty()) null else ({ expanded[key] = !open }),
-            )
-        }
-        // 还没有任何步骤时(刚把插话交给任务)只显示插话这一步
-        if (visible.isEmpty()) steers.forEach { SteerStepPill(it) }
-        // 底部「收起」:展开后步数一多,滑到最下面不用再爬回去也能收
-        if (all && collapsible) {
-            StepItem(stringResource(R.string.collapse), "", Dot.Dim, current = false, link = true, onClick = { all = false })
-        }
-    }
-}
-
-@Composable
-private fun StepItem(
-    text: String, subtitle: String, dot: Dot, current: Boolean, link: Boolean = false, onClick: (() -> Unit)? = null,
-    actions: List<StepAction> = emptyList(), open: Boolean = false,
-) {
-    val c = MikaTheme.colors
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Row(
-        Modifier.fillMaxWidth()
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(onClickLabel = stringResource(if (open) R.string.collapse else R.string.chat_expand_steps), onClick = onClick)
-                } else Modifier,
-            )
-            .heightIn(min = 28.dp).padding(vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.width(StepRail * 2), contentAlignment = Alignment.Center) { StepDot(dot) }
-        Spacer(Modifier.width(9.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text, style = if (current) StepCurrentText else StepText,
-                color = when {
-                    link -> c.accent
-                    current -> c.ink
-                    else -> c.ink2
-                },
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
-            if (subtitle.isNotEmpty()) Text(subtitle, style = MikaType.Hint, color = c.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            // 点开:这一步实际做的几件事,一件一行「做了什么 · 对什么 · 结果」,说法和运行过程页一样
-            if (open) actions.forEach { a ->
-                Text(
-                    ChatCopy.actionLine(a), Modifier.padding(top = 2.dp),
-                    style = MikaType.Hint, color = if (a.failed) c.bad else c.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        // 能点开的只有有动作的那些:右边一个小箭头,点开时朝下
-        if (actions.isNotEmpty()) DirectionalIcon(
-            MikaIcons.Chevron, null,
-            Modifier.padding(start = 6.dp).size(12.dp).graphicsLayer { rotationZ = if (open) if (rtl) -90f else 90f else 0f },
-            tint = c.ink3,
-        )
-    }
-}
-
-/** 步骤点:6dp 实心;当前步外面一圈 3dp 的淡色光环。 */
-@Composable
-private fun StepDot(dot: Dot) {
-    val c = MikaTheme.colors
-    val (fill, ring) = when (dot) {
-        Dot.Done -> c.ink3 to null
-        Dot.Dim -> c.hair to null
-        Dot.Current -> c.accent to c.accentSoft
-        Dot.Paused -> c.warnSolid to c.warnSoft
-    }
-    // 底色先盖住竖线,点才是干净的
-    val bg = c.bg
-    Box(
-        Modifier.size(12.dp).drawBehind {
-            val center = Offset(size.width / 2, size.height / 2)
-            if (ring != null) {
-                drawCircle(bg, 6.dp.toPx(), center)
-                drawCircle(ring, 6.dp.toPx(), center)
-            }
-            drawCircle(fill, 3.dp.toPx(), center)
-        },
-    )
+internal fun viaShown(exchanges: List<Exchange>, i: Int): String? {
+    val ex = exchanges.getOrNull(i) ?: return null
+    return ex.via?.takeIf { it.isNotBlank() && ex.goal.isNotEmpty() }
 }
 
 /** 转圈:淡色圆环,顶上一段实色。[spinning] 为假(关了动画、停下来等你)时停在原处。 */
@@ -626,21 +425,5 @@ internal fun Spinner(modifier: Modifier, spinning: Boolean, track: Color, head: 
                 Brush.sweepGradient(0f to Color.Transparent, 0.62f to Color.Transparent, 0.63f to head, 0.88f to head, 0.89f to Color.Transparent),
                 CircleShape,
             ),
-    )
-}
-
-/** 干活那行「活着」的信号:一颗呼吸的小点(淡→实、微微放大);停下来等你时变橙、静止。 */
-@Composable
-private fun BreathingDot(paused: Boolean, reduceMotion: Boolean) {
-    val c = MikaTheme.colors
-    val active = !paused && !reduceMotion
-    val breathe = if (active) rememberInfiniteTransition(label = "breathe").animateFloat(
-        0f, 1f, infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe",
-    ).value else 1f
-    val scale = if (active) 0.8f + 0.38f * breathe else 1f
-    val alpha = if (active) 0.28f + 0.72f * breathe else 1f
-    Box(
-        Modifier.padding(top = 5.dp).size(9.dp).graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }
-            .background(if (paused) c.warnSolid else c.accent, CircleShape),
     )
 }

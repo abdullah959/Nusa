@@ -12,7 +12,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -43,34 +42,22 @@ data class VoiceChoice(
     val protocol: TtsProtocol,
     val voice: String = "",
     val speed: Float = 1.0f,
-    val streaming: Boolean = false,
 )
 
 /**
  * 声音设置。默认允许朗读（用户点按钮才会合成），但不自动朗读、不给 speak 工具：
- * [enabled] 是总开关；[autoRead] 打开后完成的回答自动读；[speakTool] 打开后模型可以主动说一句；
- * [maxCharsPerSpeak] 是单次朗读的字数上限，防止误读整篇长文烧钱。
+ * [enabled] 是总开关；[autoRead] 打开后完成的回答自动读；[speakTool] 打开后模型可以主动说一句。
+ * 朗读不限字数（按句子分段读完），能流式的模型自动流式；生成的音频用户叫存就存，不另设开关。
  */
 data class VoiceSettingsState(
     val enabled: Boolean = true,
     val choice: VoiceChoice? = null,
-    /** 迁移后的音色/语速/流式使用偏好;模型选择在目录里,这里只留使用偏好。 */
+    /** 迁移后的音色/语速使用偏好;模型选择在目录里,这里只留使用偏好。 */
     val voice: String = "",
     val speed: Float = 1.0f,
-    val streaming: Boolean = false,
     val autoRead: Boolean = false,
     val speakTool: Boolean = false,
-    /** 允许把生成的音频存进手机音乐库;默认开。 */
-    val saveEnabled: Boolean = true,
-    /** 每次保存前是否问用户;默认不问。 */
-    val askBeforeSave: Boolean = false,
-    val maxCharsPerSpeak: Int = DEFAULT_MAX_CHARS,
-) {
-    companion object {
-        const val DEFAULT_MAX_CHARS = 2000
-        const val MAX_CHARS_LIMIT = 20_000
-    }
-}
+)
 
 class VoiceSettings(private val prefs: SharedPreferences) {
     interface Owner {
@@ -98,15 +85,11 @@ class VoiceSettings(private val prefs: SharedPreferences) {
     fun setEnabled(on: Boolean) = update { copy(enabled = on) }
 
     fun setChoice(choice: VoiceChoice?) = update {
-        val normalized = choice?.copy(
-            speed = normalizeVoiceSpeed(choice.speed),
-            streaming = choice.streaming && choice.protocol == TtsProtocol.OpenAiSpeech,
-        )
+        val normalized = choice?.copy(speed = normalizeVoiceSpeed(choice.speed))
         copy(
             choice = normalized,
             voice = normalized?.voice.orEmpty(),
             speed = normalized?.speed ?: 1f,
-            streaming = normalized?.streaming ?: false,
         )
     }
 
@@ -117,19 +100,9 @@ class VoiceSettings(private val prefs: SharedPreferences) {
         copy(speed = normalized, choice = choice?.copy(speed = normalized))
     }
 
-    fun setStreaming(on: Boolean) = update {
-        copy(streaming = on, choice = choice?.copy(streaming = on && choice.protocol == TtsProtocol.OpenAiSpeech))
-    }
-
     fun setAutoRead(on: Boolean) = update { copy(autoRead = on) }
 
     fun setSpeakTool(on: Boolean) = update { copy(speakTool = on) }
-
-    fun setSaveEnabled(on: Boolean) = update { copy(saveEnabled = on) }
-
-    fun setAskBeforeSave(on: Boolean) = update { copy(askBeforeSave = on) }
-
-    fun setMaxChars(n: Int) = update { copy(maxCharsPerSpeak = n.coerceIn(1, VoiceSettingsState.MAX_CHARS_LIMIT)) }
 
     /** 按当前协议给的能力。音色不限制（由服务商校验）；OpenAI 支持多种容器，Gemini 这里统一回到 WAV。 */
     fun capabilities(): TtsCapabilities? {
@@ -137,21 +110,18 @@ class VoiceSettings(private val prefs: SharedPreferences) {
         return capabilities(choice.protocol)
     }
 
-    /** 迁移后按目录模型的协议给能力;字数上限仍取这里的使用偏好。 */
+    /** 迁移后按目录模型的协议给能力;单次请求的字数用默认上限(朗读按句子分段,每段都在上限以内)。 */
     fun capabilities(protocol: TtsProtocol): TtsCapabilities = when (protocol) {
         TtsProtocol.OpenAiSpeech -> TtsCapabilities(
             voices = null,
-            maxChars = _state.value.maxCharsPerSpeak,
             formats = setOf("wav", "mp3", "opus", "aac", "flac", "pcm"),
         )
         TtsProtocol.GeminiTts -> TtsCapabilities(
             voices = null,
-            maxChars = _state.value.maxCharsPerSpeak,
             formats = setOf("wav"),
         )
         TtsProtocol.AndroidSystem -> TtsCapabilities(
             voices = null,
-            maxChars = _state.value.maxCharsPerSpeak,
             formats = setOf("wav"),
         )
     }
@@ -171,12 +141,8 @@ class VoiceSettings(private val prefs: SharedPreferences) {
         put("enabled", state.enabled)
         put("autoRead", state.autoRead)
         put("speakTool", state.speakTool)
-        put("saveEnabled", state.saveEnabled)
-        put("askBeforeSave", state.askBeforeSave)
-        put("maxCharsPerSpeak", state.maxCharsPerSpeak)
         put("voice", state.voice)
         put("speed", state.speed)
-        put("streaming", state.streaming)
         state.choice?.let { c ->
             put("providerId", c.providerId)
             put("model", c.model)
@@ -191,7 +157,6 @@ class VoiceSettings(private val prefs: SharedPreferences) {
         val protocol = TtsProtocol.of((obj["protocol"] as? JsonPrimitive)?.contentOrNull)
         val voice = (obj["voice"] as? JsonPrimitive)?.contentOrNull.orEmpty()
         val speed = normalizeVoiceSpeed((obj["speed"] as? JsonPrimitive)?.contentOrNull?.toFloatOrNull() ?: 1f)
-        val streaming = bool("streaming", false)
         val choice = if (providerId.isNullOrBlank() || model.isNullOrBlank() || protocol == null) null
         else VoiceChoice(
             providerId = providerId,
@@ -199,20 +164,14 @@ class VoiceSettings(private val prefs: SharedPreferences) {
             protocol = protocol,
             voice = voice,
             speed = speed,
-            streaming = protocol == TtsProtocol.OpenAiSpeech && streaming,
         )
         return VoiceSettingsState(
             enabled = bool("enabled", true),
             choice = choice,
             voice = voice,
             speed = speed,
-            streaming = streaming,
             autoRead = bool("autoRead", false),
             speakTool = bool("speakTool", false),
-            saveEnabled = bool("saveEnabled", true),
-            askBeforeSave = bool("askBeforeSave", false),
-            maxCharsPerSpeak = ((obj["maxCharsPerSpeak"] as? JsonPrimitive)?.intOrNull ?: VoiceSettingsState.DEFAULT_MAX_CHARS)
-                .coerceIn(1, VoiceSettingsState.MAX_CHARS_LIMIT),
         )
     }
 

@@ -87,7 +87,7 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
     private fun lockscreenPanel(service: ScreenAccessibility, focusedOnly: Boolean): Pair<AccessibilityNodeInfo, Int>? {
         val panels = keyguardRoots(service).roots.filter { !focusedOnly || it.focused }.flatMap { keyguardRoot ->
             keyguardRoot.root.findAccessibilityNodeInfosByViewId(NOTIFICATION_PANEL).orEmpty().filter { node ->
-                node.packageName?.toString() == SYSTEM_UI && node.viewIdResourceName == NOTIFICATION_PANEL &&
+                node.packageName?.toString() == SystemPackages.SYSTEM_UI && node.viewIdResourceName == NOTIFICATION_PANEL &&
                     (keyguardRoot.window == null || node.windowId == keyguardRoot.window.id) &&
                     node.isVisibleToUser && node.isEnabled
             }
@@ -200,7 +200,7 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
                     KeyguardRoot(runCatching { root.window }.getOrNull(), root)
                 }
             },
-            systemUi = { it.root.packageName?.toString() == SYSTEM_UI },
+            systemUi = { it.root.packageName?.toString() == SystemPackages.SYSTEM_UI },
         )
         val diagnostic = KeyguardDiagnostics.source(pick.source.tag, displayIds, legacyCount, activePackage)
         if (pick.source != KeyguardRoots.Source.Display) Log.i(TAG, "keyguard: $diagnostic")
@@ -307,8 +307,7 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
 
     private companion object {
         const val TAG = "MikaDeviceAccess"
-        const val SYSTEM_UI = "com.android.systemui"
-        const val NOTIFICATION_PANEL = "$SYSTEM_UI:id/notification_panel"
+        const val NOTIFICATION_PANEL = "${SystemPackages.SYSTEM_UI}:id/notification_panel"
         /** AOSP 锁屏面板对这两个动作都调 showPrimaryBouncer;优先上滚。 */
         val PANEL_ACTIONS = listOf(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id,
             AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD.id)

@@ -245,7 +245,7 @@ private fun PluginDetail(record: PluginRecord, registry: PluginRegistry, onBack:
 private fun installErrorText(e: Throwable): String {
     val code = (e as? PluginInstallException)?.code
     return when (code) {
-        PluginManifest.ERR_PERMISSIONS, PluginManifest.ERR_ONLY_SKILLS -> stringResource(R.string.plugins_unsupported_in_version)
+        PluginManifest.ERR_ONLY_SKILLS -> stringResource(R.string.plugins_unsupported_in_version)
         PluginManifest.ERR_MIN_APP_TOO_HIGH -> stringResource(R.string.plugins_error_too_new)
         PluginErrors.UNSAFE_PATH -> stringResource(R.string.plugins_error_unsafe)
         PluginErrors.TOO_LARGE -> stringResource(R.string.plugins_error_too_large)

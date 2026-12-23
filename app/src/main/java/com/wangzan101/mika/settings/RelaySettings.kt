@@ -13,8 +13,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
 
-/** [deviceAccess]:经网关来的请求能否唤醒、解锁手机、读锁屏状态。默认关,配对或重新配对都回到关。 */
-data class RelayConfig(val enabled: Boolean = false, val gateway: String? = null, val deviceAccess: Boolean = false) {
+/** 经网关来的请求能不能亮屏和解锁不在这里设:只看「手机操作 › 锁屏时」那一个开关。 */
+data class RelayConfig(val enabled: Boolean = false, val gateway: String? = null) {
     val paired get() = gateway != null
 }
 
@@ -30,26 +30,15 @@ class RelaySettings(private val dir: File, private val cipher: KeyCipher) {
         RelayPairing(string(o, "gateway"), string(o, "deviceToken"))
     }.getOrNull()
 
-    @Synchronized fun save(pairing: RelayPairing) { write(pairing, false, false) }
+    @Synchronized fun save(pairing: RelayPairing) { write(pairing, false) }
 
     @Synchronized fun setEnabled(on: Boolean) {
         try {
             val p = pairing()
             if (p == null) { check(!on) { "Pair the gateway first" }; clear(); return }
-            write(p, on, config.value.deviceAccess)
+            write(p, on)
         } catch (e: Exception) {
             if (!on) { mutable.value = RelayConfig(); file.delete() }
-            throw e
-        }
-    }
-
-    @Synchronized fun setDeviceAccess(on: Boolean) {
-        try {
-            val p = checkNotNull(pairing()) { "Pair the gateway first" }
-            write(p, config.value.enabled, on)
-        } catch (e: Exception) {
-            // 撤销时存不下也先在进程内关掉,不留下还能用的旧许可。
-            if (!on) mutable.value = mutable.value.copy(deviceAccess = false)
             throw e
         }
     }
@@ -62,8 +51,7 @@ class RelaySettings(private val dir: File, private val cipher: KeyCipher) {
     private fun config(o: JsonObject): RelayConfig {
         val gateway = RelayGateway.parse(string(o, "gateway")).toString()
         check(Regex("[A-Za-z0-9_-]{43}").matches(string(o, "deviceToken")))
-        return RelayConfig((o["enabled"] as? JsonPrimitive)?.booleanOrNull == true, gateway,
-            (o["deviceAccess"] as? JsonPrimitive)?.booleanOrNull == true)
+        return RelayConfig((o["enabled"] as? JsonPrimitive)?.booleanOrNull == true, gateway)
     }
 
     private fun read(): JsonObject? {
@@ -72,9 +60,9 @@ class RelaySettings(private val dir: File, private val cipher: KeyCipher) {
         return try { Json.parseToJsonElement(bytes.toString(Charsets.UTF_8)) as JsonObject } finally { bytes.fill(0) }
     }
 
-    private fun write(pairing: RelayPairing, enabled: Boolean, deviceAccess: Boolean) {
+    private fun write(pairing: RelayPairing, enabled: Boolean) {
         val o = buildJsonObject {
-            put("enabled", enabled); put("gateway", pairing.gateway); put("deviceAccess", deviceAccess)
+            put("enabled", enabled); put("gateway", pairing.gateway)
             put("deviceToken", pairing.deviceToken)
         }
         val next = config(o)

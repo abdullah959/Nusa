@@ -1,7 +1,7 @@
 package com.wangzan101.mika.capsule
 
+import com.wangzan101.mika.diag.MikaLog
 import android.graphics.Bitmap
-import android.util.Log
 import android.view.Gravity
 import android.widget.Toast
 import com.wangzan101.mika.MikaApp
@@ -67,7 +67,7 @@ internal suspend fun CapsuleController.runRegionCapture(snapshot: CardInputUi, i
         if (fresh != null) {
             conceal = fresh.conceal
             when (val shot = fresh.shot) {
-                is ScreenAccessibility.MainShot.Failed -> Log.w(TAG, "region screenshot failed: ${shot.code}")
+                is ScreenAccessibility.MainShot.Failed -> MikaLog.w(TAG, "region screenshot failed: ${shot.code}")
                 is ScreenAccessibility.MainShot.Secure -> {
                     pending = blockedScreen(fresh)
                     confirmed = true
@@ -175,7 +175,7 @@ private suspend fun readOcr(copy: Bitmap): List<VisibleTextLine>? = try {
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {
-    Log.w(TAG, "region text recognition failed", e)
+    MikaLog.w(TAG, "region text recognition failed", e)
     null
 }
 

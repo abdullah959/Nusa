@@ -1,8 +1,8 @@
 package com.wangzan101.mika.channel
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.Delivery
@@ -194,13 +194,13 @@ abstract class ChannelLinkRuntime(protected val context: Context) : ChannelRunti
             } catch (e: Exception) {
                 if (isRevoked(e)) {
                     // 凭证被撤销、作废:重试不会好。关掉接收、改成「需要重新绑定」、停掉保活服务
-                    Log.w(tag, "Credentials rejected: ${e.message}")
+                    MikaLog.w(tag, "Credentials rejected: ${e.message}")
                     saveEnabled(false)
                     setState(ChannelConnectionState.NeedsBinding)
                     context.stopService(Intent(context, service))
                     return
                 }
-                Log.w(tag, "Connection failed", e)
+                MikaLog.w(tag, "Connection failed", e)
                 onSessionFailure(e)
                 setState(ChannelConnectionState.Failed(failureMessage(e)))
                 delay(backoff.nextDelay())

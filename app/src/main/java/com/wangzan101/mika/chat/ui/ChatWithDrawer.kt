@@ -99,6 +99,8 @@ fun ChatWithDrawer(
     onBrowser: () -> Unit = {},
     onTeach: () -> Unit = {},
     onCalls: () -> Unit = {},
+    onConnectAi: () -> Unit = {},
+    onChannels: () -> Unit = {},
     onSettings: () -> Unit,
     onAbout: () -> Unit = {},
     /** 有新版:侧栏顶部设置左边出「更新」按钮。 */
@@ -360,8 +362,6 @@ fun ChatWithDrawer(
                     if (busy) ChatCopy.subtitle(last, last?.let(vm::livePlace))?.first.orEmpty() else deskLine.orEmpty(),
                 )
                 // 搜索候选:标题换成侧栏里显示的样子(去掉附件行、网页说明),和行上看到的一致;再按归档状态筛。
-                // 有没有可搜的对话看全部,不看当前筛选——筛到空的时候搜索框和筛选条还得留着,不然退不回来
-                val searchable = remember(all, deleted) { all.any { it.id !in deleted } }
                 val candidates = remember(all, deleted, searchFilter) { drawerSearchCandidates(all, deleted, searchFilter) }
                 val engine = search
                 LaunchedEffect(open, query, revision, candidates, engine) {
@@ -405,8 +405,10 @@ fun ChatWithDrawer(
                     )
                 }
                 // 删掉的对话当场不列,不等后台删完
-                val sections = remember(all, current, others, runningByShown, deleted, projects) {
+                val pendingReplyTitles by vm.pendingReplyTitles.collectAsState()
+                val sections = remember(all, current, others, runningByShown, deleted, projects, pendingReplyTitles) {
                     drawerSections(all.filter { it.id !in deleted }, current, others.filter { it !in deleted }, vm::runningGoal, System.currentTimeMillis(), projects = projects,
+                        pendingReplyTitles = pendingReplyTitles.filterKeys { it !in deleted },
                         otherSubtitle = { id -> deskWorkLine(id, runningByShown, vm::runningGoal) })
                 }
                 // 归档视图里的行:按归档时间倒序,最近收起来的在前;副标题写清所属项目和归档了多久
@@ -451,10 +453,12 @@ fun ChatWithDrawer(
                     onBrowser = { leave(onBrowser) },
                     onTeach = { leave(onTeach) },
                     onCalls = { leave(onCalls) },
+                    onConnectAi = { leave(onConnectAi) },
+                    onChannels = { leave(onChannels) },
                     query = query,
                     onQueryChange = { query = it },
                     search = searchView,
-                    canSearch = searchable || selectionSearch != null,
+                    canSearch = search != null,
                     searchFilter = searchFilter,
                     onSearchFilterChange = { searchFilter = it },
                     onNew = { close { vm.newConversation(); onRegularChat() } },

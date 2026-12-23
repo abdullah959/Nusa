@@ -1,11 +1,11 @@
 package com.wangzan101.mika.miniapp
 
+import com.wangzan101.mika.diag.MikaLog
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
-import android.util.Log
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -110,7 +110,7 @@ object MiniAppWebSetup {
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                 // 不处理的话整个 App 跟着退出
-                Log.w(TAG, "render process of $appId gone (crashed=${detail.didCrash()})")
+                MikaLog.w(TAG, "render process of $appId gone (crashed=${detail.didCrash()})")
                 onRenderGone()
                 return true
             }
@@ -137,7 +137,7 @@ object MiniAppWebSetup {
         try {
             web.context.startActivity(view)
         } catch (_: ActivityNotFoundException) {
-            Log.w(TAG, "no browser for an external link")
+            MikaLog.w(TAG, "no browser for an external link")
         }
     }
 

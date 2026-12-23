@@ -47,7 +47,8 @@ internal val DrawerRowOuter = 12.dp
 internal val DrawerRowInner = DrawerEdge - DrawerRowOuter
 // 行内空白要明显小于段与段之间,一段才读成一块
 internal val DrawerRowHeight = 36.dp
-internal val DrawerNavRowHeight = 40.dp
+// 功能区比对话行更紧凑:上紧下松,一眼分得开
+internal val DrawerNavRowHeight = 32.dp
 internal val DrawerSectionTop = 24.dp
 internal val DrawerBottomHeight = 48.dp
 /** 项目里的对话整行往右缩这么多,标题正好对齐项目名;「暂无对话」也对齐到这条线。 */

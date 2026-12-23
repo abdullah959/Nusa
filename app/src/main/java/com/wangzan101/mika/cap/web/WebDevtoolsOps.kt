@@ -1,6 +1,6 @@
 package com.wangzan101.mika.cap.web
 
-import android.util.Log
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.core.cap.web.cdp.CdpGeometry
 import com.wangzan101.mika.core.cap.web.cdp.CdpSession
 import com.wangzan101.mika.core.cap.web.cdp.CdpTimeoutException
@@ -171,12 +171,12 @@ internal suspend fun WebScreen.cdp(tab: WebTab, what: String, block: suspend Inp
         is InputOutcome.Done -> true
         is InputOutcome.NotSent -> {
             stuckIfTimedOut(tab, s, o.error)
-            Log.w(TAG, "devtools $what not sent, using native input", o.error)
+            MikaLog.w(TAG, "devtools $what not sent, using native input", o.error)
             false
         }
         is InputOutcome.Uncertain -> {
             stuckIfTimedOut(tab, s, o.error)
-            Log.w(TAG, "devtools $what failed after sending input; not retrying", o.error)
+            MikaLog.w(TAG, "devtools $what failed after sending input; not retrying", o.error)
             throw InputUncertain()
         }
     }

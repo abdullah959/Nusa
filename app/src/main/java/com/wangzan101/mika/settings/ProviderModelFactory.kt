@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings
 
+import com.wangzan101.mika.core.model.ProviderRequestHeaders
 import com.wangzan101.mika.core.agent.GroupPool
 import com.wangzan101.mika.core.agent.PoolMember
 import com.wangzan101.mika.core.agent.RetryingChatModel
@@ -31,7 +32,7 @@ import com.wangzan101.mika.settings.ProviderStore.Companion.get
 // 服务商存储:按用途、配置与模型组造出可调用的模型及备用链
 /**
  * 这个用途实际用的配置;没选、不用时为 null。看图标记按当下推出来,不看存着的列表数据有没有写:
- * 看图这一路总是 true(用户选了它来看图);别的用途按 [ModelOptions.seesImages]——用户在这个模型上说过的为准,
+ * 单独选作看图模型时总是 true;组成员和别的用途按 [ModelOptions.seesImages]——用户在这个模型上说过的为准,
  * 没说过而看图也用这条配置(选了同一个模型,或「用主模型」)的,同样算能看,截图直接附给它,不必另调一次看图。
  */
 fun ProviderStore.configFor(role: ModelRole): ProviderConfig? = configFor(role, _roles.value)
@@ -41,10 +42,10 @@ internal fun ProviderStore.configFor(role: ModelRole, choices: RoleChoices): Pro
     // 组按「排在最前的启用成员」给界面一个代表;真正的路由在 primaryModelFor 里按成员走
     val id = choices.resolveConfig(role)
         ?: choices.resolveGroup(role)?.let(::group)?.enabledMembers?.firstOrNull()?.configId ?: return null
-    val cfg = _configs.value.firstOrNull { it.id == id } ?: return null
-    val sees = role == ModelRole.Vision || ModelOptions.seesImages(cfg.capabilities.vision,
-        provider(cfg.providerId)?.visionOverrides?.get(cfg.model), usedForVision = choices.resolveConfig(ModelRole.Vision) == cfg.id)
-    return if (sees == cfg.capabilities.vision) cfg else cfg.copy(capabilities = cfg.capabilities.copy(vision = sees))
+    val cfg = configById(id) ?: return null
+    val visionConfigId = choices.resolveConfig(ModelRole.Vision)
+    return cfg.withEffectiveVision(provider(cfg.providerId), visionConfigId,
+        forceVision = role == ModelRole.Vision && visionConfigId != null)
 }
 
 /** 一个覆盖此刻是否仍能当主模型；失效覆盖保留在对话旁文件里，仅解析时退回全局。 */
@@ -101,7 +102,7 @@ fun ProviderStore.modelFor(
     mainEffort: String? = null,
 ): ChatModel? {
     val primary = primaryModelFor(role, session, mainOverride, mainEffort) ?: return null
-    return RetryingChatModel(listOf(primary) + fallbackChain(role, session, mainOverride, mainEffort).first)
+    return RetryingChatModel(listOf(primary) + fallbackChain(role, session, mainOverride, mainEffort))
 }
 
 /**
@@ -125,7 +126,7 @@ fun ProviderStore.primaryModelFor(
     }
     val cfg = configFor(role, choices) ?: return null
     val effort = choices.reasoningEffort(role)?.takeIf { ReasoningOptions.of(cfg, listedOf(cfg))?.levels?.contains(it) == true }
-    return meteredWith(cfg, role, session, UsagePurpose.of(role), ::checkDailyBudget,
+    return meteredWith(cfg, role, session, UsagePurpose.of(role), {},
         effortOverride = effort, useRoleEffort = false)
 }
 
@@ -152,11 +153,13 @@ internal fun ProviderStore.groupModelFor(
     session: ModelSession,
     choices: RoleChoices = _roles.value,
 ): ChatModel? {
+    val visionConfigId = choices.resolveConfig(ModelRole.Vision)
     val members = group.members.filter { it.enabled }.mapNotNull { m ->
-        val cfg = _configs.value.firstOrNull { it.id == m.configId } ?: return@mapNotNull null
-        val p = provider(cfg.providerId) ?: return@mapNotNull null
+        val raw = configById(m.configId) ?: return@mapNotNull null
+        val p = provider(raw.providerId) ?: return@mapNotNull null
+        val cfg = raw.withEffectiveVision(p, visionConfigId)
         val effort = memberReasoningEffort(cfg, p, m.reasoningEffort ?: choices.reasoningEffort(role))
-        val model = meteredWith(cfg, role, session, UsagePurpose.of(role), ::checkDailyBudget,
+        val model = meteredWith(cfg, role, session, UsagePurpose.of(role), {},
             effortOverride = effort, useRoleEffort = false)
         PoolMember(
             key = MemberKey(p.id, cfg.model), model = model, priority = m.priority,
@@ -181,11 +184,13 @@ internal fun ProviderStore.memberReasoningEffort(cfg: ProviderConfig, p: Provide
 /** [configId] 这条配置本身(不按用途推看图标记);不存在为 null。 */
 fun ProviderStore.configById(configId: String): ProviderConfig? = _configs.value.firstOrNull { it.id == configId }
 
-/** 这条配置当指定角色用时的样子: 看图标记按角色规矩推导。 */
-internal fun ProviderStore.asRole(cfg: ProviderConfig, role: ModelRole): ProviderConfig {
-    val sees = role == ModelRole.Vision || ModelOptions.seesImages(cfg.capabilities.vision,
-        provider(cfg.providerId)?.visionOverrides?.get(cfg.model), usedForVision = _roles.value.resolve(ModelRole.Vision) == cfg.id)
-    return if (sees == cfg.capabilities.vision) cfg else cfg.copy(capabilities = cfg.capabilities.copy(vision = sees))
+/** 只有直接承担看图请求的单模型强制看图。选组时仍逐个判断成员,以便路由跳过不能看图的模型。 */
+internal fun ProviderConfig.withEffectiveVision(
+    provider: Provider?, visionConfigId: String? = null, forceVision: Boolean = false,
+): ProviderConfig {
+    val sees = forceVision || ModelOptions.seesImages(capabilities.vision,
+        provider?.visionOverrides?.get(model), usedForVision = visionConfigId == id)
+    return if (sees == capabilities.vision) this else copy(capabilities = capabilities.copy(vision = sees))
 }
 
 /**
@@ -204,7 +209,7 @@ fun ProviderStore.modelForRoleConfig(
     val source = UsageSource(raw.providerId, p?.name ?: raw.name, raw.model, UsagePurpose.of(role))
     val listed = listedOf(raw)
     val settings = p?.contextSettings?.get(raw.model)
-    val adjusted = asRole(raw, role)
+    val adjusted = raw.withEffectiveVision(p, _roles.value.resolveConfig(ModelRole.Vision), forceVision = role == ModelRole.Vision)
     val configured = if (settings == null) adjusted.copy(capabilities = adjusted.capabilities.copy(
         compactionEveryRounds = TEMP_COMPACTION_EVERY_ROUNDS,
     )) else adjusted.copy(capabilities = adjusted.capabilities.copy(
@@ -213,22 +218,17 @@ fun ProviderStore.modelForRoleConfig(
         compactionEveryRounds = TEMP_COMPACTION_EVERY_ROUNDS,
     ))
     val effort = roleEffort?.takeIf { ReasoningOptions.of(configured, listed)?.levels?.contains(it) == true }
-    return modelFactory(configured, apiKey(raw.id), listed?.endpoint, ClientSetup(
-        headers(p?.sessionHeader, session), reasoningEffort = effort, thinkingTypes = listed?.thinkingTypes,
+    val key = apiKey(raw.id)
+    return modelFactory(configured, key, listed?.endpoint, ClientSetup(
+        headers(p?.sessionHeader, session, p?.id), reasoningEffort = effort, thinkingTypes = listed?.thinkingTypes,
         readTimeoutSeconds = settings?.readTimeoutSeconds,
         serviceTier = p?.requestedServiceTier(raw.model, listed?.endpoint),
-    )).metered(source, usage, beforeCall = ::checkDailyBudget)
+        promptCacheKey = session.id,
+    )).metered(source, usage)
 }
 
 /**
- * 按配置 id 建一个当主模型用的模型(备援链用,见 [RoleChoices.mainFallbacks]):计量、每日预算检查都和主模型同一条路,
- * 用量记在主模型名下。配置不存在为 null。
- */
-fun ProviderStore.modelForConfig(configId: String, session: ModelSession = ModelSession.fresh()): ChatModel? =
-    modelForRoleConfig(ModelRole.Main, configId, session)
-
-/**
- * 按指定角色的备援链顺序返回备援模型及其服务商 ID，供故障转移判断预算归属。
+ * 按指定角色的备援链顺序返回备援模型。
  * 配置没了、建不出的位子跳过,链短一点照样能跑。
  */
 fun ProviderStore.fallbackChain(
@@ -237,59 +237,55 @@ fun ProviderStore.fallbackChain(
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
     effortCap: ((String?) -> String?)? = null,
-): Pair<List<ChatModel>, List<String?>> {
+): List<ChatModel> {
     val models = ArrayList<ChatModel>()
-    val providerIds = ArrayList<String>()
     val choices = effectiveRoles(mainOverride, mainEffort, effortCap)
     val rolePrimaryId = choices.resolve(role)
     for (id in choices.fallbacks(role)) {
         if (id == rolePrimaryId) continue
-        val cfg = configById(id) ?: continue
         val m = modelForRoleConfig(role, id, session, choices.reasoningEffort(role)) ?: continue
         models += m
-        providerIds += cfg.providerId
     }
-    return models to providerIds
+    return models
 }
 
-/**
- * 按 [RoleChoices.mainFallbacks] 的顺序返回备援模型及其服务商 ID，供故障转移判断预算归属。
- */
+/** 按 [RoleChoices.mainFallbacks] 的顺序返回备援模型。 */
 fun ProviderStore.mainFallbackChain(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
-): Pair<List<ChatModel>, List<String?>> = fallbackChain(ModelRole.Main, session, mainOverride, mainEffort)
+): List<ChatModel> = fallbackChain(ModelRole.Main, session, mainOverride, mainEffort)
 
 /** 视觉模型备援链；SameAsMain 按本次有效主模型排除主配置自身。 */
 fun ProviderStore.visionFallbackChain(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
-): List<ChatModel> = fallbackChain(ModelRole.Vision, session, mainOverride, mainEffort).first
+): List<ChatModel> = fallbackChain(ModelRole.Vision, session, mainOverride, mainEffort)
 
 /** 轻量模型备援链；SameAsMain 按本次有效主模型排除主配置自身。 */
 fun ProviderStore.lightFallbackChain(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
-): List<ChatModel> = fallbackChain(ModelRole.Light, session, mainOverride, mainEffort).first
+): List<ChatModel> = fallbackChain(ModelRole.Light, session, mainOverride, mainEffort)
 
 fun ProviderStore.mainProviderId(mainOverride: ModelChoice? = null): String? =
     configFor(ModelRole.Main, effectiveRoles(mainOverride))?.providerId
 
-/** 每次实际请求前重查配置和账本；达到预算时不发请求，也不记一笔虚假调用。 */
-internal fun ProviderStore.checkDailyBudget(source: UsageSource) {
-    val p = provider(source.providerId) ?: return
-    val limit = p.dailyTokenBudget ?: return
-    val used = dailyUsage(source.providerId)
-    if (used >= limit) throw ModelError.DailyBudgetExceeded(p.name, limit, used, providerId = source.providerId)
+internal fun ProviderStore.headers(
+    sessionHeader: String?, session: ModelSession, providerId: String? = null,
+): Map<String, String> {
+    val defaults = ClientHeaders.of(userAgent, sessionHeader, session)
+    val provider = providerId?.let(::provider) ?: return defaults
+    val custom = ProviderHttpHeaders.templates(
+        providerHeaders(provider.id), allowApiKey = provider.kind in ProviderConfig.Kind.withApiKey,
+    )
+    return if (custom.isEmpty()) defaults else ProviderRequestHeaders(provider.baseUrl, defaults, custom)
 }
 
-internal fun ProviderStore.headers(sessionHeader: String?, session: ModelSession) = ClientHeaders.of(userAgent, sessionHeader, session)
-
-/** 不属于任何对话的请求(如语音转写)给这家带的头:客户端标识,声明了会话头的用新的会话号。 */
-fun ProviderStore.clientHeaders(p: Provider): Map<String, String> = headers(p.sessionHeader, ModelSession.fresh())
+/** Keep templates intact until the request has selected one key from the pool. */
+fun ProviderStore.clientHeaders(p: Provider): Map<String, String> = headers(p.sessionHeader, ModelSession.fresh(), p.id)
 
 /** 模型单独指定了接口的,按它的协议选适配器、用它的地址;否则按配置的接口类型和地址。Key 都用服务商的。 */
 /**
@@ -326,6 +322,7 @@ private fun ProviderStore.adapter(cfg: ProviderConfig, apiKey: String?, endpoint
                 reasoningEffort = setup.reasoningEffort,
                 keySupplier = pool?.nextKey,
                 keyLedger = pool?.keyLedger,
+                promptCacheKey = setup.promptCacheKey,
             )
         ProviderConfig.Kind.Anthropic -> AnthropicModel(
             baseUrl, apiKey.orEmpty(), cfg.model, caps, http,
@@ -345,12 +342,12 @@ private fun ProviderStore.adapter(cfg: ProviderConfig, apiKey: String?, endpoint
             ResponsesModel(baseUrl, BearerToken.fixed(apiKey), cfg.model, caps, http, headers = setup.headers,
                 reasoningEffort = setup.reasoningEffort, serviceTier = setup.serviceTier,
                 keySupplier = pool?.nextKey,
-                keyLedger = pool?.keyLedger)
+                keyLedger = pool?.keyLedger, promptCacheKey = setup.promptCacheKey)
         ProviderConfig.Kind.ChatGpt ->
             ResponsesModel(baseUrl, tokensFor(cfg.providerId), cfg.model, caps, http, chatGptPlan = true, headers = setup.headers,
-                reasoningEffort = setup.reasoningEffort, serviceTier = setup.serviceTier)
+                reasoningEffort = setup.reasoningEffort, serviceTier = setup.serviceTier, promptCacheKey = setup.promptCacheKey)
         ProviderConfig.Kind.Xai ->
             ResponsesModel(baseUrl, accountTokensFor(cfg.providerId), cfg.model, caps, http, headers = setup.headers,
-                reasoningEffort = setup.reasoningEffort, accountLogin = XAI_ACCOUNT)
+                reasoningEffort = setup.reasoningEffort, accountLogin = XAI_ACCOUNT, promptCacheKey = setup.promptCacheKey)
     }
 }

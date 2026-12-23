@@ -41,16 +41,40 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
     private val projectStore = vm.projectStore
     private val workspaceResolver = vm.workspaceResolver
 
-    /** 长按消息选了「引用」:引的内容放到输入框上方,随下一句话发出去(新任务、插话、回答都带)。空的不引。 */
-    fun quote(from: QuoteMessage.From, text: String) {
+    /** 滑动消息或长按选「引用」:引的内容追加进输入框上方的待发列表,随下一句话发出去。空的不引。 */
+    fun quote(from: QuoteMessage.From, text: String) = addAnnotated(from, text)
+
+    /** 选文字「引用并批注」:把选中的一段和批注追加进待发列表;空文本不追加。 */
+    fun addAnnotated(from: QuoteMessage.From, text: String, note: String = "") {
         val t = text.trim()
-        if (t.isNotEmpty()) {
-            session.draftConversation()
-            _ui.update { it.copy(quote = QuoteMessage.Quote(from, t)) }
+        if (t.isEmpty()) return
+        session.draftConversation()
+        _ui.update { it.copy(quote = it.quote.append(from, t, note.trim())) }
+    }
+
+    fun removeQuote(index: Int) {
+        _ui.update { ui ->
+            val q = ui.quote ?: return@update ui
+            val items = q.items.filterIndexed { i, _ -> i != index }
+            ui.copy(quote = if (items.isEmpty()) null else q.copy(items = items))
+        }
+    }
+
+    /** 批注框每敲一个字都调一次:[note] 原样存——输入时就去首尾空白的话,受控的输入框会把刚敲的空格当场删掉;拼进消息时才去(见 [QuoteMessage.compose])。 */
+    fun updateNote(index: Int, note: String) {
+        _ui.update { ui ->
+            val q = ui.quote ?: return@update ui
+            if (index !in q.items.indices) return@update ui
+            ui.copy(quote = q.copy(items = q.items.mapIndexed { i, it -> if (i == index) it.withNote(note) else it }))
         }
     }
 
     fun clearQuote() = _ui.update { it.copy(quote = null) }
+
+    /** 追加一段;引的和已有列表不是同一条消息(来源不同)时,整张列表换成新来源的这一段。 */
+    private fun QuoteMessage.Quotes?.append(from: QuoteMessage.From, text: String, note: String): QuoteMessage.Quotes =
+        if (this == null || this.from != from) QuoteMessage.Quotes(from, listOf(QuoteMessage.AnnotatedQuote(text, note)))
+        else copy(items = items + QuoteMessage.AnnotatedQuote(text, note))
 
     /**
      * 发送输入框里的话;有引用时引用写在话的前面(见 [QuoteMessage]),发出去后清掉。返回 false 表示没发出去(条件不满足)。
@@ -84,8 +108,12 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         return Prerequisites.Check(check.problems.filterNot { it == Problem.NoModel })
     }
 
+    /** 引用写在话的前面;没有引用或列表为空时就是原话。 */
+    private fun composeGoal(quotes: QuoteMessage.Quotes?, words: String): String =
+        if (quotes == null || quotes.items.isEmpty()) words else QuoteMessage.compose(quotes, words)
+
     private fun route(words: String, ui: ChatUi, check: Prerequisites.Check): Routed {
-        val goal = QuoteMessage.compose(ui.quote, words)
+        val goal = composeGoal(ui.quote, words)
         val desk = vm.deskFor(ui.conversationId)
         // 通话里在等主人回话:这句就是回话,交给通话(它会记进这个对话);带着附件也先交给通话,附件留在输入框
         if (words.isNotEmpty() && ui.conversationId?.let { vm.ownerAnswer(it, goal) } == true) return Routed.Sent
@@ -359,8 +387,8 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         val item = ui.queued.firstOrNull { it.id == id } ?: return null
         if (!editableSteer(item.text)) return null
         if (!cancelQueued(id)) return null
-        val parsed = QuoteMessage.parse(item.text)
-        _ui.update { it.copy(input = parsed.words, quote = parsed.quote) }
+        val parsed = QuoteMessage.parseQuotes(item.text)
+        _ui.update { it.copy(input = parsed.words, quote = parsed.quotes) }
         return parsed.words
     }
 
@@ -381,8 +409,8 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         if (ui.input.isNotBlank() || ui.quote != null || ui.attachments.isNotEmpty() || ui.importing) return null
         val note = ui.exchanges.getOrNull(liveIndex)?.steers?.firstOrNull { it.id == messageId } ?: return null
         if (!editableSteer(note.text) || !withdrawSteer(messageId)) return null
-        val parsed = QuoteMessage.parse(note.text)
-        _ui.update { it.copy(input = parsed.words, quote = parsed.quote) }
+        val parsed = QuoteMessage.parseQuotes(note.text)
+        _ui.update { it.copy(input = parsed.words, quote = parsed.quotes) }
         return parsed.words
     }
 
@@ -411,7 +439,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
             is ExchangeStatus.Cancelled -> st.summary != null
             else -> false
         } || ex.deskReply?.isNotBlank() == true || ex.deskTasks.isNotEmpty()
-        val preview = parts.words.ifBlank { parts.quote?.text.orEmpty() }.trim()
+        val preview = parts.words.ifBlank { parts.quote?.items?.firstOrNull()?.text.orEmpty() }.trim()
         val editing = EditingMessage(
             turnIndex = turnIndex,
             originalGoal = ex.goal,

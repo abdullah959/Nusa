@@ -9,7 +9,6 @@ import android.webkit.MimeTypeMap
 import com.wangzan101.mika.cap.sandbox.AttachmentFailure
 import com.wangzan101.mika.cap.sandbox.AttachmentFailureReason
 import com.wangzan101.mika.cap.sandbox.Attachments
-import com.wangzan101.mika.settings.FeatureFlags
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -86,7 +85,7 @@ class SharedDraftImporter(private val context: Context, private val store: Share
                 return SingleOutcome.Failed(AttachmentFailure(Attachments.safeName(fallbackLabel), AttachmentFailureReason.IO_ERROR))
             }
             val resolver = context.contentResolver
-            val maxBytes = FeatureFlags.get(context).attachmentMaxBytes()
+            val maxBytes = Attachments.MAX_BYTES
             val providerType = runCatching { resolver.getType(uri) }.getOrNull()?.substringBefore(';')?.trim()?.lowercase()
             var display: String? = null
             var declaredSize = -1L

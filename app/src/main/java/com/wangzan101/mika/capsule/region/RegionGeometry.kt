@@ -21,13 +21,6 @@ internal data class PxRect(val l: Int, val t: Int, val r: Int, val b: Int) {
     fun contains(other: PxRect, tolerance: Int = 0): Boolean =
         other.l >= l - tolerance && other.t >= t - tolerance && other.r <= r + tolerance && other.b <= b + tolerance
 
-    fun intersects(other: PxRect, tolerance: Int = 0): Boolean {
-        val a = inflate(tolerance)
-        return a.l < other.r && other.l < a.r && a.t < other.b && other.t < a.b
-    }
-
-    fun inflate(p: Int) = PxRect(l - p, t - p, r + p, b + p)
-
     fun intersect(other: PxRect): PxRect? {
         val nl = max(l, other.l)
         val nt = max(t, other.t)
@@ -50,9 +43,6 @@ internal data class FrameMap(
     val originX: Float,
     val originY: Float,
 ) {
-    val contentW: Float get() = bitmapW * scale
-    val contentH: Float get() = bitmapH * scale
-
     /** 点在画面外(黑边)时为 null。 */
     fun viewToBitmap(x: Float, y: Float): Pair<Float, Float>? {
         if (scale <= 0f) return null

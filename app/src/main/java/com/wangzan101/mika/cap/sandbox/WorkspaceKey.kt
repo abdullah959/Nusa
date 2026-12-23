@@ -1,7 +1,5 @@
 package com.wangzan101.mika.cap.sandbox
 
-import com.wangzan101.mika.chat.ProjectStore
-
 /**
  * 沙箱工作区标识:要么归属单条对话([Conversation]),要么归属整个项目([Project])。
  *
@@ -18,7 +16,7 @@ sealed interface WorkspaceKey {
 
     data class Project(val id: String) : WorkspaceKey {
         init {
-            require(ProjectStore.isValidId(id)) { "invalid project workspace id: $id" }
+            require(isValidProjectId(id)) { "invalid project workspace id: $id" }
         }
 
         override val wire: String get() = "$PROJECT_PREFIX$id"
@@ -26,11 +24,15 @@ sealed interface WorkspaceKey {
 
     companion object {
         private const val PROJECT_PREFIX = "p:"
+        private val PROJECT_ID = Regex("[A-Za-z0-9_-]{1,64}")
+
+        /** 项目编号的写法:只用字母、数字、`-`、`_`,不超过 64 个字;同时是项目工作区的目录名,不含 `:` 和路径分隔符。 */
+        fun isValidProjectId(id: String?): Boolean = id != null && PROJECT_ID.matches(id)
 
         fun parse(wire: String): WorkspaceKey =
             if (wire.startsWith(PROJECT_PREFIX)) {
                 val id = wire.removePrefix(PROJECT_PREFIX)
-                if (ProjectStore.isValidId(id)) Project(id) else Conversation(wire)
+                if (isValidProjectId(id)) Project(id) else Conversation(wire)
             } else {
                 Conversation(wire)
             }

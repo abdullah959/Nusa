@@ -2,7 +2,6 @@ package com.wangzan101.mika.chat.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.InteractionSource
@@ -12,13 +11,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -33,12 +30,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.R
-import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import dev.chrisbanes.haze.HazeState
@@ -50,8 +47,8 @@ private val PillShape = RoundedCornerShape(percent = 50)
 
 /**
  * 侧栏最底下的一条:搜索框和新对话两块玻璃,悬在对话列表上面,对话从下面滚过时透过玻璃模糊可见。
- * 正在搜索([searching])时键盘在下面,换成普通浅灰底的搜索框,右边是「取消」。
- * 还没有对话([canSearch] 为假)时只留新对话,靠右。
+ * 正在搜索([searching])时键盘在下面,右边从「设置」换成「取消」,搜索框还是同一块玻璃,不换灰底。
+ * 没有搜索索引([canSearch] 为假)时只留新对话,靠右。
  */
 @Composable
 internal fun DrawerBottomBar(
@@ -62,14 +59,13 @@ internal fun DrawerBottomBar(
     onQueryChange: (String) -> Unit,
     onFocusChange: (Boolean) -> Unit,
     onCancel: () -> Unit,
-    onNew: () -> Unit,
+    settingsDot: Boolean,
+    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val c = MikaTheme.colors
     Row(
         modifier.fillMaxWidth()
-            .then(if (searching) Modifier.background(c.bg) else Modifier)
-            // 搜索框和新对话的外沿和当前对话的浅灰底一样宽
+            // 搜索框和设置的外沿和当前对话的浅灰底一样宽
             .padding(start = DrawerRowOuter, end = DrawerRowOuter, top = 8.dp, bottom = 12.dp)
             .testTag("drawer-bottom"),
         verticalAlignment = Alignment.CenterVertically,
@@ -79,28 +75,34 @@ internal fun DrawerBottomBar(
             val source = remember { MutableInteractionSource() }
             DrawerSearchField(
                 query, onQueryChange,
-                Modifier.weight(1f).then(
-                    if (searching) Modifier.clip(PillShape).background(c.fill) else Modifier.glass(haze, PillShape, source),
-                ),
+                Modifier.weight(1f).glass(haze, PillShape, source),
                 onFocusChange = onFocusChange,
                 interactionSource = source,
             )
         }
         if (searching) {
-            TextButton(onClick = onCancel, modifier = Modifier.testTag("drawer-search-cancel")) {
-                Text(stringResource(R.string.cancel), style = MikaType.Body, color = c.ink)
-            }
+            DrawerSearchCancel(haze, onCancel)
         } else {
-            val source = remember { MutableInteractionSource() }
-            Box(
-                Modifier.size(DrawerBottomHeight).glass(haze, CircleShape, source)
-                    .clickable(source, indication = null, role = Role.Button, onClickLabel = stringResource(R.string.chat_new), onClick = onNew)
-                    .testTag("drawer-new"),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(MikaIcons.New, stringResource(R.string.chat_new), Modifier.size(20.dp), tint = c.ink)
-            }
+            // 设置在右下角:用得最少,但习惯在底部找它
+            SettingsButton(haze, dot = settingsDot, onClick = onSettings)
         }
+    }
+}
+
+/** 搜索状态右侧的「取消」:和搜索框同材质的玻璃胶囊,里面是字,点一下退出搜索。 */
+@Composable
+private fun DrawerSearchCancel(haze: HazeState, onClick: () -> Unit) {
+    val c = MikaTheme.colors
+    val label = stringResource(R.string.cancel)
+    val source = remember { MutableInteractionSource() }
+    Box(
+        Modifier.height(DrawerBottomHeight).glass(haze, PillShape, source)
+            .clickable(source, indication = null, role = Role.Button, onClickLabel = label, onClick = onClick)
+            .padding(horizontal = 18.dp)
+            .testTag("drawer-search-cancel"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, style = MikaType.Body.copy(fontWeight = FontWeight.Medium), color = c.ink, maxLines = 1)
     }
 }
 
@@ -160,10 +162,8 @@ internal fun Modifier.glass(haze: HazeState, shape: Shape, interaction: Interact
                     shape,
                 )
             } else {
-                // 里面一道上沿高光(有东西滚到后面时看得见),外面一圈上下一样深的细线
-                Modifier
-                    .border(1.5.dp, Brush.verticalGradient(0f to Color.White.copy(alpha = 0.9f), 0.35f to Color.Transparent), shape)
-                    .border(0.75.dp, Color.Black.copy(alpha = 0.075f), shape)
+                // 一圈均匀的浅灰细线,在白底上分界;和 Glass.kt 的浅色玻璃描边一致
+                Modifier.border(0.5.dp, Color.Black.copy(alpha = 0.12f), shape)
             },
         )
 }

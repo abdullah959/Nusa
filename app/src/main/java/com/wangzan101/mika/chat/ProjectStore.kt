@@ -1,6 +1,7 @@
 package com.wangzan101.mika.chat
 
 import android.content.Context
+import com.wangzan101.mika.cap.sandbox.WorkspaceKey
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -116,8 +117,6 @@ class ProjectStore(
 
     companion object {
         const val MAX_NAME = 80
-        private val ID = Regex("[A-Za-z0-9_-]{1,64}")
-
-        fun isValidId(id: String?): Boolean = id != null && ID.matches(id)
+        fun isValidId(id: String?): Boolean = WorkspaceKey.isValidProjectId(id)
     }
 }

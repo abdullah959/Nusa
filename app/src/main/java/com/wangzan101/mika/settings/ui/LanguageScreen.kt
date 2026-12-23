@@ -229,6 +229,8 @@ fun languageLabel(l: AppLanguage): String = stringResource(
         AppLanguage.System -> R.string.language_system
         AppLanguage.SimplifiedChinese -> R.string.language_simplified_chinese
         AppLanguage.TraditionalChinese -> R.string.language_traditional_chinese
+        AppLanguage.Uyghur -> R.string.language_uyghur
+        AppLanguage.UyghurLatin -> R.string.language_uyghur_latin
         AppLanguage.Arabic -> R.string.language_arabic
         AppLanguage.Persian -> R.string.language_persian
         AppLanguage.English -> R.string.language_english

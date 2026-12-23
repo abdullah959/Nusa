@@ -37,30 +37,32 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 
-/** 服务商:每家一行(写明在给哪些用途干活),加「添加服务商」;没有服务商或点了添加时,表单就摊在这里。 */
+/**
+ * 上手时的服务商一组。还没有服务商:「添加服务商」目录直接摊在这里,点一家进它的填 Key 页;
+ * 接好以后:每家一行(写明在给哪些用途干活),加「添加服务商」(打开目录)。
+ */
 @Composable
 internal fun ProvidersSection(ui: ModelSetupUi, actions: ModelSetupActions) {
     val c = MikaTheme.colors
-    if (ui.providers.isNotEmpty()) {
-        GroupCard {
-            ui.providers.forEachIndexed { i, p ->
-                val line = if (ui.signedOut(p)) ModelsCopy.CHATGPT_SIGNED_OUT else ModelsCopy.providerLine(p, ui.listing[p.id], ui.rolesOf(p))
-                // 有用着却没试通过的模型、或跳过测试存下且已经在用:这一行就提醒「没测试通过」
-                val warning = ModelsCopy.UNVERIFIED.takeIf {
-                    ui.unverified(p).isNotEmpty() || (ui.untested(p) && ui.rolesOf(p).isNotEmpty())
-                }
-                ProviderRow(p, line, first = i == 0, warning = warning) { actions.openProvider(p.id) }
+    if (ui.providers.isEmpty()) {
+        actions.directory?.let { VendorDirectoryContent(AddedVendors(ui.providers, null, null), VendorFilter.All, it) }
+        return
+    }
+    GroupCard {
+        ui.providers.forEachIndexed { i, p ->
+            val line = if (ui.signedOut(p)) ModelsCopy.CHATGPT_SIGNED_OUT else ModelsCopy.providerLine(p, ui)
+            // 有用着却没试通过的模型、或跳过测试存下且已经在用:这一行就提醒「没测试通过」
+            val warning = ModelsCopy.UNVERIFIED.takeIf {
+                ui.unverified(p).isNotEmpty() || (ui.untested(p) && ui.rolesOf(p).isNotEmpty())
             }
-            if (!ui.showForm) {
-                ListRow(
-                    MikaIcons.Plus, ModelsCopy.ADD_PROVIDER, titleColor = c.ink, tone = TileTone.Accent,
-                    onClick = actions.openForm,
-                )
-            }
+            ProviderRow(p, line, first = i == 0, warning = warning) { actions.openProvider(p.id) }
         }
+        ListRow(
+            MikaIcons.Plus, ModelsCopy.ADD_PROVIDER, titleColor = c.ink, tone = TileTone.Accent,
+            onClick = { actions.openDirectory(VendorFilter.Chat) }, modifier = Modifier.testTag("vendor-add"),
+        )
     }
     ProbeNote(ui, actions)
-    if (ui.providers.isEmpty()) AddProviderForm(ui, actions)
     FooterNote(ModelsCopy.KEY_NOTE)
 }
 

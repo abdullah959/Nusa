@@ -114,13 +114,14 @@ internal class AppPaceSaver(
 }
 
 /**
- * 设置 › 任务运行 › 操作节奏 › 按应用设置:列出手机上装着的 App(图标、名字、档位),点一行选
+ * 设置 › 手机操作 › 操作节奏:上面是所有 App 的全局三档,下面按应用设置:列出手机上装着的 App(图标、名字、档位),点一行选
  * 跟随全局 / 快 / 标准 / 像人。单独设置过的在上面一组;内置 careful App 装了的话第一次打开时已是「像人」
  * (见 [FeatureFlags.appPaceOverrides])。分组按进来时定,改了不当场挪位置。
  */
 @Composable
 fun AppPaceScreen(
     global: OperatingPace,
+    onGlobal: (OperatingPace) -> Unit,
     flags: FeatureFlags,
     onBack: () -> Unit,
     loadApps: (suspend () -> List<Pair<String, String>>)? = null,
@@ -170,9 +171,21 @@ fun AppPaceScreen(
     val globalName = paceName(global)
     val followName = stringResource(R.string.settings_pace_follow_global)
 
-    LazyPage(stringResource(R.string.settings_pace_per_app), onBack, state) {
+    LazyPage(stringResource(R.string.settings_pace), onBack, state) {
+        // 上面是所有 App 的全局档,下面按应用单独设;没单独设的跟着全局
+        label("global") { stringResource(R.string.settings_pace_all_apps) }
+        card("global") {
+            OperatingPace.entries.forEach { p ->
+                row(p.name) { first ->
+                    RadioRow(paceLabel(p), selected = p == global, onClick = { onGlobal(p) }, subtitle = paceDetail(p), first = first,
+                        modifier = Modifier.testTag("pace-global-${p.name.lowercase(Locale.ROOT)}"))
+                }
+            }
+        }
+        label("per-app") { stringResource(R.string.settings_pace_per_app) }
         item(key = "search", contentType = 3) {
             Column {
+            Text(stringResource(R.string.settings_pace_per_app_sub), Modifier.padding(start = 4.dp, bottom = 8.dp), style = MikaType.Caption, color = MikaTheme.colors.ink3)
             SearchField(
                 search, { search = it }, stringResource(R.string.settings_pace_per_app_search),
                 Modifier.testTag("app-pace-search"),
@@ -289,12 +302,31 @@ private fun AppPaceEditDialog(
     )
 }
 
-/** 档位的名字;「快」不带主页上那个「(默认)」,这一页里默认是「跟随全局」。 */
+/** 档位的短名字(「快」不带「(默认)」);手机操作页那一行右边和单个 App 的档位都用它。 */
 @Composable
-private fun paceName(p: OperatingPace): String = stringResource(
+internal fun paceName(p: OperatingPace): String = stringResource(
     when (p) {
         OperatingPace.FAST -> R.string.settings_pace_fast_short
         OperatingPace.STANDARD -> R.string.settings_pace_standard
         OperatingPace.HUMAN -> R.string.settings_pace_human
+    },
+)
+
+/** 全局档位的名字和说明(「快」带「(默认)」)。 */
+@Composable
+private fun paceLabel(p: OperatingPace): String = stringResource(
+    when (p) {
+        OperatingPace.FAST -> R.string.settings_pace_fast
+        OperatingPace.STANDARD -> R.string.settings_pace_standard
+        OperatingPace.HUMAN -> R.string.settings_pace_human
+    },
+)
+
+@Composable
+private fun paceDetail(p: OperatingPace): String = stringResource(
+    when (p) {
+        OperatingPace.FAST -> R.string.settings_pace_fast_detail
+        OperatingPace.STANDARD -> R.string.settings_pace_standard_detail
+        OperatingPace.HUMAN -> R.string.settings_pace_human_detail
     },
 )

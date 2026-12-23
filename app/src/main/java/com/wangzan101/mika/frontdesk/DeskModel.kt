@@ -90,31 +90,25 @@ internal fun resolveDeskModelList(
     val ownEffort = store.effectiveRoles(effortCap = effortCap).reasoningEffort(ModelRole.Main)
     return when (selections.think) {
         ThinkModel.Own -> {
-            val primaryId = selections.thinkOwnConfigId ?: return emptyList()
-            val primary = store.modelForRoleConfig(ModelRole.Main, primaryId, session, ownEffort) ?: return emptyList()
-            if (!useChain) return listOf(primary)
-            val backups = selections.thinkOwnFallbacks
-                .asSequence()
-                .filter { it != primaryId }
-                .distinct()
-                .mapNotNull { store.modelForRoleConfig(ModelRole.Main, it, session, ownEffort) }
-                .toList()
-            listOf(primary) + backups
+            // 旧目录的主选可能已经被删,和失效备援一样跳过。
+            val backups = if (useChain) selections.thinkOwnFallbacks else emptyList()
+            val ids = listOfNotNull(selections.thinkOwnConfigId) + backups
+            ids.distinct().mapNotNull { store.modelForRoleConfig(ModelRole.Main, it, session, ownEffort) }
         }
         ThinkModel.Main -> {
             val primary = store.primaryModelFor(ModelRole.Main, session, mainOverride, mainEffort, effortCap) ?: return emptyList()
             if (!useChain) return listOf(primary)
-            listOf(primary) + store.fallbackChain(ModelRole.Main, session, mainOverride, mainEffort, effortCap).first
+            listOf(primary) + store.fallbackChain(ModelRole.Main, session, mainOverride, mainEffort, effortCap)
         }
         ThinkModel.Light -> {
             val light = store.primaryModelFor(ModelRole.Light, session, mainOverride, mainEffort, effortCap)
             if (light != null) {
                 if (!useChain) return listOf(light)
-                listOf(light) + store.fallbackChain(ModelRole.Light, session, mainOverride, mainEffort, effortCap).first
+                listOf(light) + store.fallbackChain(ModelRole.Light, session, mainOverride, mainEffort, effortCap)
             } else {
                 val main = store.primaryModelFor(ModelRole.Main, session, mainOverride, mainEffort, effortCap) ?: return emptyList()
                 if (!useChain) return listOf(main)
-                listOf(main) + store.fallbackChain(ModelRole.Main, session, mainOverride, mainEffort, effortCap).first
+                listOf(main) + store.fallbackChain(ModelRole.Main, session, mainOverride, mainEffort, effortCap)
             }
         }
     }

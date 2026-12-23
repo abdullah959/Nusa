@@ -38,7 +38,6 @@ import com.wangzan101.mika.core.proactive.TriageNote
 import com.wangzan101.mika.core.proactive.TriageTarget
 import com.wangzan101.mika.core.proactive.TriageVerdict
 import com.wangzan101.mika.core.model.usage.ProactiveBudget
-import com.wangzan101.mika.settings.ui.tokenBudgetNumber
 import com.wangzan101.mika.ui.components.EmptyNote
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
@@ -251,3 +250,6 @@ private fun verdictLabel(v: TriageVerdict, hint: String?): String {
     }
     return listOfNotNull(decision, hint, why.takeIf { it.isNotBlank() }).joinToString(" · ")
 }
+
+/** 显示完整数字，避免紧凑格式把预算四舍五入成另一个值。 */
+private fun tokenBudgetNumber(value: Long): String = java.text.NumberFormat.getIntegerInstance().format(value)

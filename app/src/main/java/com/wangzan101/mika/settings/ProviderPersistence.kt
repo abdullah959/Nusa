@@ -12,7 +12,6 @@ import com.wangzan101.mika.core.model.ModelProtocol
 import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.core.model.OpenAiServiceTier
 import com.wangzan101.mika.core.model.PromptCaching
-import com.wangzan101.mika.core.model.usage.TokenBudgetLimits
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -189,7 +188,6 @@ internal fun ProviderStore.providerOf(o: JsonObject) = Provider(
     // 旧版本存下的没有这一项:按地址对得上的预设补上(读入后写回文件时记进去)
     sessionHeader = o["sessionHeader"]?.jsonPrimitive?.content ?: ProviderPresets.forBaseUrl(o.str("baseUrl"))?.sessionHeader,
     signIn = o["signIn"]?.jsonPrimitive?.content,
-    dailyTokenBudget = o.positiveLong("dailyTokenBudget")?.takeIf(TokenBudgetLimits::valid),
     serviceTiers = (o["serviceTiers"] as? JsonObject).orEmpty().mapNotNull { (model, raw) ->
         val value = (raw as? JsonPrimitive)?.contentOrNull
         OpenAiServiceTier.entries.firstOrNull { it.requestValue == value }?.let { model to it }
@@ -231,6 +229,8 @@ internal fun ProviderStore.providerOf(o: JsonObject) = Provider(
             },
             unsupportedApis = m["unsupportedApis"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
             protocols = m["protocols"]?.jsonArray?.mapNotNull { ModelProtocol.of(it.jsonPrimitive.content) }?.takeIf { it.isNotEmpty() },
+            imageOutput = m["imageOutput"]?.jsonPrimitive?.booleanOrNull,
+            videoOutput = m["videoOutput"]?.jsonPrimitive?.booleanOrNull,
         )
     },
 )
@@ -329,7 +329,6 @@ internal fun ProviderStore.configJson(
                     p.sessionHeader?.let { put("sessionHeader", it) }
                     p.signIn?.let { put("signIn", it) }
                     p.nickname?.let { put("nickname", it) }
-                    p.dailyTokenBudget?.let { put("dailyTokenBudget", it) }
                     if (p.serviceTiers.isNotEmpty()) putJsonObject("serviceTiers") {
                         for ((model, tier) in p.serviceTiers) put(model, tier.requestValue)
                     }
@@ -368,6 +367,8 @@ internal fun ProviderStore.configJson(
                                     }
                                     if (m.unsupportedApis.isNotEmpty()) putJsonArray("unsupportedApis") { m.unsupportedApis.forEach { add(it) } }
                                     m.protocols?.takeIf { it.isNotEmpty() }?.let { ps -> putJsonArray("protocols") { ps.forEach { add(it.wire) } } }
+                                    m.imageOutput?.let { put("imageOutput", it) }
+                                    m.videoOutput?.let { put("videoOutput", it) }
                                 }
                             }
                         }

@@ -46,10 +46,12 @@ internal fun LazyListScope.deskExchange(
     index: Int, ex: Exchange, conversationId: String?, reduceMotion: Boolean, highlightKey: String?,
     gapAbove: androidx.compose.ui.unit.Dp, vm: ChatViewModel,
     cards: List<com.wangzan101.mika.core.frontdesk.DeskTaskView> = emptyList(), onTaskDetail: (String) -> Unit = {},
+    via: String? = null,
 ) {
     if (ex.goal.isNotEmpty()) item("u$index") {
         JumpHighlight(highlightKey == "u$index", reduceMotion) {
-            UserBubble(ex.goal, conversationId, key = "u$index", edited = ex.edited, editHistory = ex.editHistory, turnIndex = index)
+            UserBubble(ex.goal, conversationId, key = "u$index", edited = ex.edited, editHistory = ex.editHistory, turnIndex = index,
+                source = via?.let { stringResource(R.string.chat_source_via, it) })
         }
     }
     item("r$index") {
@@ -58,9 +60,9 @@ internal fun LazyListScope.deskExchange(
     deskTaskCards(cards, highlightKey, reduceMotion, vm, onTaskDetail)
     // 汇报那一行带着后台任务导出的文件(存到「下载/Mika」的),和任务卡片下面一样出文件卡片
     // 汇报那一行带着后台任务建的、写进的小应用：和任务卡片下面一样出小应用卡片和「已记进… · 撤销」
-    // 汇报那一行带着后台任务这一轮生成的图和视频(记在汇报那一轮里):和普通一轮一样出照片格子、视频卡片;
-    // 文件在任务子会话的工作区里,按它去读;回话正文里已经引用了的(上面已画出)不再画一遍
+    // 汇报里的图和音视频从任务子会话的工作区读。正文里已引用的图和视频不再画一遍。
     val owner = ex.deskRef ?: conversationId
+    if (ex.audios.isNotEmpty()) item("au$index") { GeneratedAudioCards(ex.audios, vm, owner) }
     val photos = ex.deskPhotos
     val videos = ex.deskVideos
     if (photos.isNotEmpty()) item("p$index") {
@@ -77,7 +79,7 @@ internal fun LazyListScope.deskExchange(
  * 前台回的话:浅灰块,短的贴字宽、长的铺满;在想时块里三个点加「在想」,边说边长(末尾带光标);
  * 说完后回话里引用的 `/workspace/...` 图和文件(画的图、做的表)排在块下面,和任务卡片的回答一样;
  * 汇报那一轮(没有用户的话)是后台任务的结果原文,文件在那个任务子会话的工作区里,按它去读。
- * 没说出话就收尾的那一轮(只派了单)整行不画。
+ * 没说出话就收尾的那一轮(只派了单)整行不画;没回成的在下面写一句,再写原因([deskFailureReason])。
  */
 @Composable
 private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduceMotion: Boolean, gapAbove: androidx.compose.ui.unit.Dp) {
@@ -106,12 +108,9 @@ private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduce
                 scope.launch { if (!AttachFiles.openSent(context, id, item.path)) Toast.makeText(context, AttachCopy.GONE, Toast.LENGTH_SHORT).show() }
             }
         }
-        (ex.status as? ExchangeStatus.Failed)?.let { failed ->
-            // Show the real failure reason; only fall back to the generic line when there is none.
-            Text(
-                failed.reason.trim().ifEmpty { stringResource(R.string.desk_reply_failed) },
-                Modifier.padding(top = 2.dp), style = MikaType.Caption, color = c.ink2,
-            )
+        if (ex.status is ExchangeStatus.Failed) {
+            Text(stringResource(R.string.desk_reply_failed), Modifier.padding(top = 2.dp), style = MikaType.Caption, color = c.ink3)
+            deskFailureReason(ex)?.let { Text(it, Modifier.padding(top = 2.dp), style = MikaType.Caption, color = c.ink3) }
         }
     }
 }

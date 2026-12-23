@@ -99,6 +99,8 @@ internal fun readClipboardText(context: Context): String? {
 @Composable
 internal fun ChatPlusSheet(
     selected: List<PendingAttachment>,
+    /** 设备支持运行环境、能附图片和文件;不支持时第一块只留剪贴板,下面一句说明,也没有「手机文件」。 */
+    canAttach: Boolean = true,
     /** 第二块第一行「换模型」:右边写当前用的模型;没配模型时这一行不出现。 */
     mainModel: MainModelUi = MainModelUi(),
     onMainModel: () -> Unit = {},
@@ -112,7 +114,6 @@ internal fun ChatPlusSheet(
     onPaste: () -> Unit,
     /** 只有空着的时候才能开始示范;任务在跑时为 null,这一行不出现。 */
     onTeach: (() -> Unit)?,
-    onChecklists: () -> Unit,
     tasks: List<RecommendedTask>,
     onPickTask: (RecommendedTask) -> Unit,
     onPickSkill: (PlusSkill) -> Unit,
@@ -153,15 +154,23 @@ internal fun ChatPlusSheet(
                         // 第一块:往这条消息里放东西。四个按钮和最近照片放在同一张白卡片里
                         MikaCard {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp)) {
-                                QuickButton(MikaIcons.PhotoCamera, AttachCopy.CAMERA, "plus-camera", attach.camera)
-                                QuickButton(MikaIcons.Photo, AttachCopy.ALBUM, "plus-album") { view = PlusView.Photos }
-                                QuickButton(MikaIcons.Paperclip, AttachCopy.FILES, "plus-files", attach.files)
+                                if (canAttach) {
+                                    QuickButton(MikaIcons.PhotoCamera, AttachCopy.CAMERA, "plus-camera", attach.camera)
+                                    QuickButton(MikaIcons.Photo, AttachCopy.ALBUM, "plus-album") { view = PlusView.Photos }
+                                    QuickButton(MikaIcons.Paperclip, AttachCopy.FILES, "plus-files", attach.files)
+                                }
                                 QuickButton(MikaIcons.Copy, stringResource(R.string.plus_clipboard), "plus-clipboard", onPaste)
                             }
                             val recent = attach.recent.orEmpty()
-                            if (attach.access != PhotoAccess.None && recent.isNotEmpty()) {
+                            if (canAttach && attach.access != PhotoAccess.None && recent.isNotEmpty()) {
                                 PlusRecentRow(recent, selected, attach.toggle, onMore = { view = PlusView.Photos })
                             }
+                        }
+                        if (!canAttach) {
+                            Text(
+                                stringResource(R.string.plus_no_attach), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("plus-no-attach"),
+                                style = MikaType.Caption, color = c.ink3,
+                            )
                         }
                         Spacer(Modifier.height(12.dp))
                         // 第二块:这一轮怎么做、存下来的拿来再用。和设置页一样的列表
@@ -205,7 +214,7 @@ internal fun ChatPlusSheet(
                                 onClick = { view = PlusView.Tasks }, tag = "plus-reuse",
                                 trailing = { RowChevron() },
                             )
-                            attach.deviceFiles?.let { open ->
+                            attach.deviceFiles?.takeIf { canAttach }?.let { open ->
                                 PlusRow(MikaIcons.Folder, stringResource(R.string.device_browser_title), null, onClick = open, trailing = { RowChevron() })
                             }
                         }
@@ -228,7 +237,6 @@ internal fun ChatPlusSheet(
                     PlusView.Tasks -> PlusReusePage(
                         tasks = tasks,
                         onPick = onPickTask,
-                        onChecklists = onChecklists,
                         onBack = { view = PlusView.Main },
                     )
                 }
@@ -434,12 +442,11 @@ private fun PlusSkillsPage(skills: List<PlusSkill>?, onPick: (PlusSkill) -> Unit
     }
 }
 
-/** 「常用任务」的二级页:上面是常用任务(点一条填进输入框,不自动发),最下面一行去已存清单。 */
+/** 「常用任务」的二级页:常用任务列表,点一条填进输入框,不自动发。 */
 @Composable
 private fun PlusReusePage(
     tasks: List<RecommendedTask>,
     onPick: (RecommendedTask) -> Unit,
-    onChecklists: () -> Unit,
     onBack: () -> Unit,
 ) {
     val c = MikaTheme.colors
@@ -457,10 +464,6 @@ private fun PlusReusePage(
                     PlusRow(MikaIcons.Star, task.title, com.wangzan101.mika.task.ui.promptPreview(task.prompt), first = i == 0, onClick = { onPick(task) })
                 }
             }
-        }
-        Spacer(Modifier.height(16.dp))
-        MikaCard {
-            PlusRow(MikaIcons.ListChecks, stringResource(R.string.checklists_title), stringResource(R.string.checklists_sub), first = true, onClick = onChecklists, trailing = { RowChevron() })
         }
         Spacer(Modifier.height(16.dp))
     }

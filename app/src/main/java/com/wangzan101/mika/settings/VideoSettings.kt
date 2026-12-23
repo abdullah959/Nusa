@@ -126,7 +126,8 @@ class VideoSettings(private val prefs: SharedPreferences, cipher: KeyCipher? = n
 
     companion object {
         private const val KEY = "video_settings"
-        private const val KEYS_KEY = "video_service_keys"
+        /** 「服务 id → Key 密文」的 JSON，备份按 [com.wangzan101.mika.backup.BackupPrefs] 的登记逐项解密、重加密。 */
+        internal const val KEYS_KEY = "video_service_keys"
 
         fun get(context: Context) = VideoSettings(
             context.applicationContext.getSharedPreferences(FeatureFlags.PREFS, Context.MODE_PRIVATE),

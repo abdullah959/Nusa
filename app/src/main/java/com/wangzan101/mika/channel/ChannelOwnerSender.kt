@@ -85,13 +85,21 @@ fun pushToOwnerChannel(context: Context, key: String, text: String, preferred: C
     val app = context.applicationContext as MikaApp
     app.appScope.launch {
         runCatching {
-            val targets = app.channels.ownerTargets(ChannelActivity.lastActive(app))
-            val peer = preferred?.let { p -> targets.firstOrNull { it.channelId == p.channelId } } ?: targets.firstOrNull()
-                ?: return@launch
-            val channel = app.channels.channelFor(peer.channelId) ?: return@launch
-            app.outbox.deliver(channel, peer, Delivery.Notice("owner-push:$key:${peer.channelId}", peer.threadId, text))
+            val peer = app.ownerNoticePeer(preferred) ?: return@launch
+            app.channels.sendOwnerNotice(app.outbox, key, text, peer)
         }
     }
+}
+
+internal fun MikaApp.ownerNoticePeer(preferred: ChannelPeer?): ChannelPeer? {
+    val targets = channels.ownerTargets(ChannelActivity.lastActive(this))
+    return preferred?.let { p -> targets.firstOrNull { it.channelId == p.channelId } } ?: targets.firstOrNull()
+}
+
+internal suspend fun RemoteChannels.sendOwnerNotice(outbox: Outbox, key: String, text: String, peer: ChannelPeer): DeliveryState {
+    val runtime = runtimeFor(peer.channelId) ?: return DeliveryState.Failed
+    if (runtime.ownerDeliveryPeer() != peer) return DeliveryState.Failed
+    return outbox.deliver(runtime.channel, peer, Delivery.Notice("owner-push:$key:${peer.channelId}", peer.threadId, text)).state
 }
 
 private fun sha256(text: String): String = MessageDigest.getInstance("SHA-256")

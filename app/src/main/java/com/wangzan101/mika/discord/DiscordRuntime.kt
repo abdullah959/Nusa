@@ -1,44 +1,30 @@
 package com.wangzan101.mika.discord
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
-import android.content.Intent
-import android.util.Log
-import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
-import com.wangzan101.mika.channel.ChannelConnectionState
-import com.wangzan101.mika.channel.ChannelNetworkWatch
 import com.wangzan101.mika.channel.ChannelLinkRuntime
-import com.wangzan101.mika.channel.channelTaskGateway
-import com.wangzan101.mika.channel.startChannelService
 import com.wangzan101.mika.core.cap.discord.DiscordApi
 import com.wangzan101.mika.core.cap.discord.DiscordAuthException
 import com.wangzan101.mika.core.cap.discord.DiscordBotIdentity
 import com.wangzan101.mika.core.cap.discord.DiscordGateway
 import com.wangzan101.mika.core.cap.discord.DiscordMessage
+import com.wangzan101.mika.core.run.ChannelPairing
 import com.wangzan101.mika.core.net.NetProxy
 import com.wangzan101.mika.core.run.ChannelPeer
-import com.wangzan101.mika.core.run.Delivery
-import com.wangzan101.mika.core.run.MemoryOwnerIdentity
 import com.wangzan101.mika.i18n.tr
-import com.wangzan101.mika.settings.FeatureFlags
+import com.wangzan101.mika.cap.sandbox.Attachments
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
-import java.security.SecureRandom
 import java.util.concurrent.TimeUnit
-import kotlin.math.min
 
 data class DiscordPairingSession(
     val code: String,
@@ -69,15 +55,14 @@ class DiscordRuntime(
     override val channel = DiscordChannel(
         api = api,
         store = store,
-        images = androidDiscordImages(context, api) { FeatureFlags.get(context).attachmentMaxBytes() },
-        imageDownloadLimit = { FeatureFlags.get(context).attachmentMaxBytes() },
+        images = androidDiscordImages(context, api) { Attachments.MAX_BYTES },
+        imageDownloadLimit = { Attachments.MAX_BYTES },
         imageFailureText = { tr(R.string.discord_image_download_failed) },
         activeAsk = ::activeAsk,
         reportImageFailure = ::reportNotice,
     )
 
     val account: StateFlow<DiscordAccount?> = store.account
-    val unlockAllowed: StateFlow<Boolean> = store.unlockAllowed
 
     override val service = DiscordService::class.java
     override val remoteUnlock = true
@@ -94,8 +79,6 @@ class DiscordRuntime(
     override fun clearBinding() = store.clear()
     override fun isRevoked(e: Exception) = e is DiscordAuthException
 
-    fun setUnlockAllowed(allowed: Boolean) = store.setUnlockAllowed(allowed)
-
     /** 网关续接信息,每次重新开始监听时清空。 */
     @Volatile private var resume = DiscordGateway.ResumeState()
     override fun onMonitorStart() { resume = DiscordGateway.ResumeState() }
@@ -111,7 +94,7 @@ class DiscordRuntime(
                     channel.replayPending()
                     // 补收离线期间的消息;补不到不挡实时收件
                     try { channel.catchUp() } catch (e: CancellationException) { throw e }
-                    catch (e: Exception) { Log.w(tag, "Discord catch-up failed", e) }
+                    catch (e: Exception) { MikaLog.w(tag, "Discord catch-up failed", e) }
                 }
                 is DiscordGateway.Event.Message -> channel.handleIncoming(event.message)
             }
@@ -123,9 +106,7 @@ class DiscordRuntime(
     }
 
     fun generatePairingSession(identity: DiscordBotIdentity): DiscordPairingSession {
-        val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-        val rnd = SecureRandom()
-        val code = buildString(6) { repeat(6) { append(alphabet[rnd.nextInt(alphabet.length)]) } }
+        val code = ChannelPairing.generate()
         return DiscordPairingSession(
             code = code,
             inviteUrl = DiscordApi.botInviteUrl(identity.application.id),
@@ -147,7 +128,7 @@ class DiscordRuntime(
         val paired = CompletableDeferred<DiscordMessage>()
         val listener = launch {
             pairingSessions(token) { message ->
-                if (DiscordApi.extractPairCode(message.content, code)) paired.complete(message)
+                if (ChannelPairing.matches(message.content, code)) paired.complete(message)
             }
         }
         val message = paired.await()

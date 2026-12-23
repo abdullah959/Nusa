@@ -59,11 +59,8 @@ object ModelsCopy {
     val KIND: String get() = tr(R.string.model_kind)
     val BASE_URL: String get() = tr(R.string.models_url)
     const val API_KEY = "API Key"
-    val KEY_SAVED: String get() = tr(R.string.models_key_saved)
-    val KEY_NONE: String get() = tr(R.string.models_key_none)
     val CHANGE: String get() = tr(R.string.models_change)
     val CHANGE_KEY: String get() = tr(R.string.models_change_key)
-    val NEW_KEY_HINT: String get() = tr(R.string.models_new_key_hint)
     val SAVE: String get() = tr(R.string.save)
     val MODELS: String get() = tr(R.string.models_models)
     val MODELS_NOTE: String get() = tr(R.string.models_models_note)
@@ -196,8 +193,6 @@ object ModelsCopy {
 
     // ---------- 用账号登录(xAI、OpenRouter;ChatGPT 的在上面) ----------
 
-    val SIGN_IN_GROUP: String get() = tr(R.string.signin_group)
-    val KEY_GROUP: String get() = tr(R.string.signin_key_group)
     val SIGN_IN_RUNNING: String get() = tr(R.string.signin_running)
     val SIGN_IN_USE_KEY: String get() = tr(R.string.signin_use_key)
     val SIGN_IN_BUSY: String get() = tr(R.string.signin_busy)
@@ -324,8 +319,7 @@ object ModelsCopy {
         ModelRole.Light -> tr(R.string.role_light_hint)
     }
 
-    /** 第四个用途「语音转文字」不在 [ModelRole] 里(它不是对话模型),卡片的名字、图标、右边两行在这里。 */
-    val SPEECH_LABEL: String get() = "${tr(R.string.role_speech)} · ${tr(R.string.role_speech_what)}"
+    /** 第四个用途「语音转文字」不在 [ModelRole] 里(它不是对话模型),卡片的图标、右边两行在这里。 */
     val SPEECH_ICON: ImageVector get() = MikaIcons.Mic
 
     fun speechLine(ui: ModelSetupUi): RoleLine {
@@ -361,8 +355,7 @@ object ModelsCopy {
         return RoleLine(UNSET, tr(R.string.role_voice_what), unset = true)
     }
 
-    /** 图片模型的入口说明和图标。 */
-    val IMAGE_LABEL: String get() = "${tr(R.string.role_image)} · ${tr(R.string.role_image_what)}"
+    /** 图片模型入口的图标。 */
     val IMAGE_ICON: ImageVector get() = MikaIcons.Photo
 
     /** 图片、视频模型一行右边的值:用的模型名;没选「未设置」。 */
@@ -406,10 +399,16 @@ object ModelsCopy {
     fun deleteTitle(name: String) = tr(R.string.models_delete_title, name)
 
     /** 删除前说清会影响哪些用途、哪些语音模型。 */
-    fun deleteBody(roles: List<ModelRole>, voiceModels: List<VoiceModelRef> = emptyList()) =
-        tr(R.string.models_delete_body) +
-            if (roles.isEmpty()) tr(R.string.models_delete_unused) else tr(R.string.models_delete_used, roleNames(roles)) +
-            if (voiceModels.isEmpty()) "" else tr(R.string.models_delete_voice, voiceModelNames(voiceModels))
+    fun deleteBody(roles: List<ModelRole>, voiceModels: List<VoiceModelRef> = emptyList(), usedForThink: Boolean = false) = buildString {
+        append(tr(R.string.models_delete_body))
+        if (roles.isEmpty() && !usedForThink && voiceModels.isEmpty()) append(tr(R.string.models_delete_unused))
+        if (roles.isNotEmpty()) append(tr(R.string.models_delete_used, roleNames(roles)))
+        if (usedForThink) {
+            val path = listOf(tr(R.string.voice_hub_call_mode), tr(R.string.call_mode_think), tr(R.string.call_think_source_own))
+            append("\n").append(tr(R.string.models_used_by, path.joinToString(" › ")))
+        }
+        if (voiceModels.isNotEmpty()) append("\n").append(tr(R.string.models_delete_voice, voiceModelNames(voiceModels)))
+    }
 
     private fun voiceModelNames(refs: List<VoiceModelRef>) =
         refs.map { it.modelId }.distinct().joinToString(tr(R.string.list_sep))
@@ -443,7 +442,11 @@ object ModelsCopy {
     }
 
     /** 服务商一行的说明:已连接 · N 个模型 · 哪些用途在用;刷新失败时说明。 */
-    fun providerLine(p: Provider, state: ListState?, roles: List<ModelRole>): String =
-        if (state is ListState.Failed) LIST_FAILED
-        else listOfNotNull(CONNECTED, modelCount(p), roles.takeIf { it.isNotEmpty() }?.let { tr(R.string.models_used_by, roleNames(it)) }).joinToString(" · ")
+    fun providerLine(p: Provider, ui: ModelSetupUi): String {
+        if (ui.listing[p.id] is ListState.Failed) return LIST_FAILED
+        val uses = ui.rolesOf(p).mapTo(mutableListOf(), ::roleName)
+        if (ui.usedForThink(p.id)) uses.add(tr(R.string.call_mode_think))
+        val usage = uses.takeIf { it.isNotEmpty() }?.let { tr(R.string.models_used_by, it.joinToString(tr(R.string.list_sep))) }
+        return listOfNotNull(CONNECTED, modelCount(p), usage).joinToString(" · ")
+    }
 }

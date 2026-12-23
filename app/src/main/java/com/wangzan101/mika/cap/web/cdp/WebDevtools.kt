@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.web.cdp
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.icu.util.ULocale
 import android.os.Process
@@ -208,7 +209,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
             link.identityScript = null
         } else if (link.identityScript == null) {
             link.identityScript = runCatching { WebViewCompat.addDocumentStartJavaScript(link.tab.view, DesktopProfile.identityScript(), setOf("*")) }
-                .onFailure { Log.w(TAG, "identity script on tab ${link.tab.id}: ${it.message}") }.getOrNull()
+                .onFailure { MikaLog.w(TAG, "identity script on tab ${link.tab.id}: ${it.message}") }.getOrNull()
         }
     }
 
@@ -217,7 +218,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         val s = link.session?.takeIf { !it.closed.value } ?: return
         scope.launch {
             link.lock.withLock {
-                if (link.session === s && !link.mobile) runCatching { configure(link, s) }.onFailure { Log.w(TAG, "re-fit tab ${link.tab.id}: ${it.message}") }
+                if (link.session === s && !link.mobile) runCatching { configure(link, s) }.onFailure { MikaLog.w(TAG, "re-fit tab ${link.tab.id}: ${it.message}") }
             }
         }
     }
@@ -376,7 +377,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "attach tab ${tab.id}: ${e.message}")
+            MikaLog.w(TAG, "attach tab ${tab.id}: ${e.message}")
             null
         }
         if (s == null) {
@@ -391,7 +392,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         // 新会话上没有仿真(断开时 WebView 已撤销)
         link.metricsSet = false
         link.sessionScriptId = null
-        runCatching { configure(link, s) }.onFailure { Log.w(TAG, "emulation on tab ${tab.id}: ${it.message}") }
+        runCatching { configure(link, s) }.onFailure { MikaLog.w(TAG, "emulation on tab ${tab.id}: ${it.message}") }
         if (!link.everAttached && link.loadedBeforeAttach && (!link.mobile || link.acceptLanguage != null)) {
             // 页面在仿真设好之前就加载了(弹出的标签、第一页没等到会话等):按桌面版或选定的语言重新加载一次。
             // WebView 设置里没有语言这一项,只有仿真能换请求头,所以手机版选定了语言时也要重载
@@ -483,7 +484,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
             link.session = null
             // 每次断线各重连一次;连不上这个标签降级,过一阵再试
             delay(RECONNECT_BACKOFF_MS)
-            if (attach(link) == null) Log.w(TAG, "tab ${tab.id} lost its devtools session and could not reconnect: degraded")
+            if (attach(link) == null) MikaLog.w(TAG, "tab ${tab.id} lost its devtools session and could not reconnect: degraded")
         }
     }
 
@@ -513,7 +514,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
             }
             s.close()
         }
-        Log.w(TAG, "no devtools target carries tab ${tab.id}'s marker (${candidates.size} candidates)")
+        MikaLog.w(TAG, "no devtools target carries tab ${tab.id}'s marker (${candidates.size} candidates)")
         return null
     }
 
@@ -524,7 +525,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "devtools connect via ${p.route}: ${e.message}")
+            MikaLog.w(TAG, "devtools connect via ${p.route}: ${e.message}")
             null
         }
 

@@ -55,8 +55,8 @@ import com.wangzan101.mika.chat.ui.ScreenCopy
 import com.wangzan101.mika.chat.ui.UserMessage
 import com.wangzan101.mika.task.jumpTarget
 import com.wangzan101.mika.ui.components.ScrollToBottomButton
-import com.wangzan101.mika.ui.components.glassSource
-import com.wangzan101.mika.ui.components.rememberGlassBackdrop
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import com.wangzan101.mika.ui.components.scrollListToBottom
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaShapes
@@ -160,7 +160,7 @@ internal fun FooterLinks(actions: CardActions, primary: Pair<String, () -> Unit>
 @Composable
 internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: CardActions, footer: (@Composable () -> Unit)? = null) {
     val c = MikaTheme.colors
-    val backdrop = rememberGlassBackdrop()
+    val haze = remember { HazeState() }
     val density = LocalDensity.current
     val reduceMotion = MikaTheme.reduceMotion
     val scope = rememberCoroutineScope()
@@ -204,7 +204,7 @@ internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: Ca
         actions.loadEarlier()
     }
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.testTag("capsule-thread").fillMaxSize().glassSource(backdrop), state = state) {
+        LazyColumn(Modifier.testTag("capsule-thread").fillMaxSize().hazeSource(haze), state = state) {
             items(thread.items, key = { it.key }) { item ->
                 when (item) {
                     // 带着屏幕的那句:缩略图和「你此刻的屏幕 · App · 时刻」,附言另起一个气泡
@@ -255,7 +255,7 @@ internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: Ca
                 }
             },
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 6.dp),
-            backdrop = backdrop,
+            haze = haze,
             reduceMotion = reduceMotion,
             buttonSize = KeySize,
             iconSize = 18.dp,

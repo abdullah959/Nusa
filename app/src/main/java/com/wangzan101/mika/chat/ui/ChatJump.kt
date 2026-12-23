@@ -11,8 +11,8 @@ sealed interface ChatTarget {
     /** 这一轮的文件卡片。 */
     data class Files(val turnIndex: Int) : ChatTarget
 
-    /** 这一轮的结果卡片。 */
-    data class Status(val turnIndex: Int) : ChatTarget
+    /** 这一轮的结果卡片。前台汇报有轮次编号时按编号找，生成中的回复可能排在它前面。 */
+    data class Status(val turnIndex: Int, val runId: String? = null) : ChatTarget
 
     /** 一通语音通话开头那行(从通话页的「通话记录」跳过来)。 */
     data class Call(val callId: String) : ChatTarget

@@ -25,7 +25,6 @@ data class ModelOption(
 ) {
     /** 供参考的能力标记;用户选模型时不按它们过滤。 */
     val canBeMain: Boolean get() = capabilities.toolCalls
-    val canSee: Boolean get() = capabilities.vision
 }
 
 object ModelOptions {

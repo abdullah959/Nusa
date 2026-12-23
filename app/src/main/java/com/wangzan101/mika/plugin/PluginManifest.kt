@@ -68,7 +68,6 @@ data class PluginManifest(
         const val ERR_KIND = "unsupported_kind"
         const val ERR_MIN_APP = "invalid_min_app"
         const val ERR_MIN_APP_TOO_HIGH = "app_too_old"
-        const val ERR_PERMISSIONS = "permissions_unsupported"
         const val ERR_ONLY_SKILLS = "only_skills_supported"
         const val ERR_SCRIPT_NOT_SH = "script_not_sh"
         const val ERR_INVALID_PERMISSION = "invalid_permission"

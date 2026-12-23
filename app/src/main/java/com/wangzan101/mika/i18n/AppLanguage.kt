@@ -13,7 +13,7 @@ import java.util.Locale
 
 /**
  * App 界面的语言:跟随系统,或者选定下面的一种。资源里英文是默认(`values/`),简体中文在 `values-zh/`、繁体中文在 `values-b+zh+Hant/`,
- * 阿拉伯语在 `values-ar/`,其他语言各在 `values-<语言>/`(印尼语沿用安卓的旧代码 `values-in/`)。安卓按语言和文字体系挑资源,
+ * 维吾尔语按文字分两份:阿拉伯字母在 `values-ug/`、拉丁字母(ULY)在 `values-b+ug+Latn/`,阿拉伯语在 `values-ar/`,其他语言各在 `values-<语言>/`(印尼语沿用安卓的旧代码 `values-in/`)。安卓按语言和文字体系挑资源,
  * 所以「跟随系统」时系统语言有译文就显示它,没有就显示英文;某种语言缺了哪条,那条也显示英文。
  *
  * 安卓 13 起由系统的「应用语言」管(LocaleManager):系统记住选择、套到整个进程、重建界面,
@@ -24,6 +24,8 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
     System(null, null),
     SimplifiedChinese("zh-Hans", "zh-CN"),
     TraditionalChinese("zh-Hant", "zh-TW"),
+    Uyghur("ug", "ug-CN"),
+    UyghurLatin("ug-Latn", "ug-CN"),
     Arabic("ar", "ar-MA"),
     Persian("fa", "fa-IR"),
     English("en", "en-US"),
@@ -84,11 +86,21 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
             return fromTag(Locale.getDefault().toLanguageTag())
         }
 
+        /**
+         * 电话、语音简报等「说话」场景用的语言标签:选定语言时给选定语言的标签;
+         * 跟随系统时直接给系统当前语言(而不是像 [resolved] 那样映射到有界面的那 15 种),
+         * 这样希伯来语等界面没有译文、但模型能说的语言也照说,不再落回英语。
+         */
+        fun spokenTag(language: AppLanguage, system: Locale = Locale.getDefault()): String =
+            if (language != System) language.tag ?: English.tag!!
+            else system.toLanguageTag().takeIf { it.isNotBlank() } ?: English.tag!!
+
         /** 语言标签对应哪一项:见 [fromTag];标签里没写文字体系时,按 ICU 的常见写法补出来。 */
         fun fromTag(tag: String?): AppLanguage = fromTag(tag) { ULocale.addLikelySubtags(ULocale.forLanguageTag(it)).script }
 
         /**
          * 中文按文字体系分:写的或 [likelyScript] 补出的是 Hant 就是繁體中文,别的中文是简体中文;
+         * 维吾尔语按文字体系分:写了 Latn 是拉丁维文,别的是阿拉伯维文;
          * 其他语言按语言代码对上一项(地区不管),对不上的是英文。以前选「中文」存下的 zh-Hans 仍是简体中文。
          */
         internal fun fromTag(tag: String?, likelyScript: (String) -> String): AppLanguage {
@@ -96,6 +108,8 @@ enum class AppLanguage(val tag: String?, val speechTag: String?) {
             val l = Locale.forLanguageTag(tag)
             val code = modernCode(l.language)
             if (code == "zh") return if (l.script.ifEmpty { likelyScript(tag) } == "Hant") TraditionalChinese else SimplifiedChinese
+            // 维吾尔语只有明写 Latn 才是拉丁字母,别的都是阿拉伯字母
+            if (code == "ug") return if (l.script == "Latn") UyghurLatin else Uyghur
             return entries.firstOrNull { it.tag != null && it.language == code } ?: English
         }
 

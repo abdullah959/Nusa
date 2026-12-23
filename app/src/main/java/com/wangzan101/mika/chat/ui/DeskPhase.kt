@@ -12,12 +12,15 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 internal data class DeskPhaseStyle(val label: String, val fg: Color, val bg: Color, val dot: Color)
 
 @Composable
-internal fun deskPhaseStyle(view: DeskTaskView): DeskPhaseStyle {
+internal fun deskPhaseStyle(view: DeskTaskView): DeskPhaseStyle = deskPhaseStyle(view.state, view.position)
+
+@Composable
+internal fun deskPhaseStyle(phase: DeskTaskPhase, position: Int? = null): DeskPhaseStyle {
     val c = MikaTheme.colors
-    return when (view.state) {
+    return when (phase) {
         DeskTaskPhase.Running -> DeskPhaseStyle(stringResource(R.string.desk_phase_running), c.accent, c.accentSoft, c.accent)
         DeskTaskPhase.Queued -> DeskPhaseStyle(
-            view.position?.let { stringResource(R.string.desk_phase_queued_at, it) } ?: stringResource(R.string.desk_phase_queued),
+            position?.let { stringResource(R.string.desk_phase_queued_at, it) } ?: stringResource(R.string.desk_phase_queued),
             c.ink2, c.fill, c.ink3,
         )
         DeskTaskPhase.NeedsYou -> DeskPhaseStyle(stringResource(R.string.desk_phase_needs_you), c.warn, c.warnSoft, c.warn)

@@ -56,7 +56,11 @@ import kotlinx.coroutines.withContext
  * 任务里一直可以问通知;敏感类推断不做;每日上限由 Mika 定;诊断在开发者选项([ProactiveDiagScreen])。
  */
 @Composable
-fun ProactiveScreen(onBack: () -> Unit) {
+fun ProactiveScreen(
+    onBack: () -> Unit,
+    /** 没有通知使用权时跳到设置 › 权限那一行;为空时就地授权(内置助手或系统页)。 */
+    onOpenPermission: ((String) -> Unit)? = null,
+) {
     val context = LocalContext.current
     val app = context.applicationContext as MikaApp
     val runtime = app.proactive
@@ -97,7 +101,8 @@ fun ProactiveScreen(onBack: () -> Unit) {
         Unit
     }
     val grant: () -> Unit = {
-        if (!helperUsable) openSystemAccess()
+        if (onOpenPermission != null) onOpenPermission(com.wangzan101.mika.settings.ui.SettingsFocusKey.PERM_NOTIFICATION_ACCESS)
+        else if (!helperUsable) openSystemAccess()
         else {
             granting = true
             uiScope.launch {
@@ -149,7 +154,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
                 !authorized -> ListRow(null, stringResource(R.string.proactive_unauthorized), onClick = if (granting) null else grant) {
                     if (granting) CircularProgressIndicator(Modifier.size(20.dp).testTag("proactive-helper-grant-busy"), strokeWidth = 2.dp)
                     else MikaButton(
-                        stringResource(R.string.proactive_grant), onClick = grant,
+                        stringResource(if (onOpenPermission != null) R.string.perm_go else R.string.proactive_grant), onClick = grant,
                         kind = ButtonKind.Tonal, size = ButtonSize.Small, modifier = Modifier.testTag("proactive-grant"),
                     )
                 }

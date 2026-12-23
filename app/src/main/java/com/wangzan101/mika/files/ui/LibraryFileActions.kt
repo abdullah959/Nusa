@@ -8,7 +8,7 @@ import androidx.core.content.FileProvider
 import com.wangzan101.mika.R
 import com.wangzan101.mika.cap.sandbox.SandboxDirs
 import com.wangzan101.mika.chat.AttachFilesProvider
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.chat.SharedDraftCopy
 import com.wangzan101.mika.chat.WorkspaceResolver
 import com.wangzan101.mika.core.cap.sandbox.ShareRules
@@ -95,7 +95,7 @@ object LibraryFileActions {
                 }
                 is LibraryFileHandle.Exported -> {
                     val uri = Uri.parse(source.file.uri)
-                    require(uri.scheme == "content" && uri.authority == "media")
+                    require(uri.scheme == "content" && (uri.authority == "media" || com.wangzan101.mika.chat.KeptFiles.isKept(context, uri)))
                     requireNotNull(context.contentResolver.openInputStream(uri)).use { it.read() }
                 }
             }
@@ -340,7 +340,7 @@ object LibraryFileActions {
                     }
                     is LibraryFileHandle.Exported -> {
                         val uri = Uri.parse(source.file.uri)
-                        require(uri.scheme == "content" && uri.authority == "media")
+                        require(uri.scheme == "content" && (uri.authority == "media" || com.wangzan101.mika.chat.KeptFiles.isKept(context, uri)))
                         requireNotNull(context.contentResolver.openInputStream(uri)).use { input ->
                             SharedDraftCopy.copy(input, tmp, file) { dir.usableSpace }
                         }
