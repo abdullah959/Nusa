@@ -3,6 +3,8 @@
     <string name="confirm_note">Para harcayan her şey her seferinde onayınızı gerektirir.</string>
     <string name="confirm_pay">Öde</string>
     <string name="confirm_delete">Sil</string>
+    <string name="confirm_clear_app_data">%1$s uygulamasının tüm verilerini temizle</string>
+    <string name="confirm_uninstall_app">%1$s uygulamasını kaldır</string>
     <string name="confirm_order">Sipariş ver</string>
     <string name="confirm_submit">Gönder</string>
     <string name="confirm_other">Diğer eylem</string>

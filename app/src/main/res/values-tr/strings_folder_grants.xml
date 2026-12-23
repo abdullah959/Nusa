@@ -2,5 +2,4 @@
 <resources>
     <string name="folder_grant_writable">Oku ve yaz</string>
     <string name="folder_grant_error">Klasöre erişilemedi. Okunabilir bir klasör seçip tekrar deneyin.</string>
-    <string name="tool_list_folder_files">Yetkili klasörlere göz at</string>
 </resources>

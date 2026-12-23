@@ -5,8 +5,7 @@
     <string name="voice_hub_tts">返信の読み上げ</string>
     <string name="voice_hub_realtime">音声通話</string>
     <string name="voice_hub_services">音声サービス</string>
-    <string name="voice_hub_services_sub">%1$d 件利用可能</string>
-    <string name="voice_hub_footer">それぞれの役割を選びます。音声サービスは、これらの選択肢の元になるアカウントです。</string>
+    <string name="voice_hub_footer">それぞれの役割を選びます。音声のアカウントは「プロバイダー」で追加します。</string>
     <string name="voice_hub_setup">設定する</string>
     <string name="voice_hub_off">オフ</string>
     <string name="voice_hub_none">未選択</string>
@@ -82,7 +81,6 @@
     <string name="calls_audio_lead">通話中に Nusa がどう聞き、どう話すか。端末によって異なるので、この端末で動く方式を選んでください。</string>
     <string name="calls_audio_direct_note">Nusa が通話音声を直接再生・録音します。ほとんどの端末で使えます。</string>
     <string name="calls_audio_redirect_note">スピーカーとマイク経由で通話音声を中継します。相手に Nusa の声が届かないときに試してください。</string>
-    <string name="voice_stt_footer">端末内蔵の認識は無料です。オンラインの選択肢は音声サービスから来ます。選ぶ前に一言話して試せます。</string>
     <string name="voice_audition">%1$s を試聴</string>
     <string name="voice_fallback_footer_stt">音声入力がレート制限された、サービスが過負荷、または時間内に応答がない場合、Nusa は同じ録音を順番に次のモデルへ送ります。話し終えてから文字起こしするモデルだけがバックアップになれます。</string>
     <string name="voice_fallback_footer_tts">読み上げがレート制限された、サービスが過負荷、または時間内に応答がない場合、Nusa は再生が始まる前に順番に次のモデルを試します。バックアップはそれぞれのデフォルトの声を使います。</string>
@@ -94,4 +92,10 @@
     <string name="voice_service_delete_confirm">削除</string>
     <string name="voice_service_delete_cancel">キャンセル</string>
     <string name="voice_service_deleted">「%1$s」を削除しました</string>
+    <string name="voice_this_phone">この端末</string>
+    <string name="voice_system_stt">システムの音声認識</string>
+    <string name="voice_trait_offline">オフライン</string>
+    <string name="voice_trait_paid">従量課金</string>
+    <string name="voice_try_listening">聞いています…</string>
+    <string name="voice_heard">聞き取り：「%1$s」</string>
 </resources>

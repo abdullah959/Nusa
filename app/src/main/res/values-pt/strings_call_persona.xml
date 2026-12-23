@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="call_persona_title">Persona nas chamadas</string>
-    <string name="call_persona_off">Desativada</string>
+    <string name="call_persona_none_sub">Nusa fala do jeito de sempre</string>
+    <string name="call_persona_none">Sem persona</string>
     <string name="call_persona_intro">Em chamadas em chinês, a Nusa pode falar com a persona que você escolher e usar os dados pessoais que você permitir. Só é usada em chamadas em chinês; chamadas em outros idiomas não mudam.</string>
     <string name="call_persona_honest">Se perguntarem a sério se é um robô, a Nusa diz com sinceridade que é uma IA.</string>
-    <string name="call_persona_enable">Falar com uma persona</string>
-    <string name="call_persona_scripted">Preparar falas</string>
-    <string name="call_persona_scripted_sub">Em chamadas de saída padrão com uma tarefa, a Nusa escreve o motivo e as respostas prováveis enquanto disca, e o serviço de decisão escolhe uma para tocar na hora. Requer o serviço de decisão configurado.</string>
-    <string name="call_persona_focus">Foco no assunto</string>
-    <string name="call_persona_focus_sub">Em chamadas padrão, só responde ao que é claramente dito à Nusa sobre esta chamada, não a pessoas falando por perto nem à TV.</string>
     <string name="call_persona_owner_name">Como chamar você</string>
     <string name="call_persona_owner_name_empty">Não definido</string>
     <string name="call_persona_owner_name_note">Como a Nusa se refere a você nas chamadas, por exemplo seu sobrenome com um tratamento. {owner} nos cartões é trocado por isso.</string>
     <string name="call_persona_cards">Cartões de persona</string>
-    <string name="call_persona_in_use">Em uso</string>
-    <string name="call_persona_use">Usar este cartão</string>
     <string name="call_persona_card_add">Novo cartão</string>
     <string name="call_persona_card_edit">Editar cartão</string>
     <string name="call_persona_card_delete">Excluir</string>

@@ -58,6 +58,7 @@
     <string name="voice_catalog_protocol_tts_chat_completions_audio">Chat Completions 음성</string>
     <string name="voice_catalog_protocol_realtime_volc_duplex">Volc 듀플렉스</string>
     <string name="voice_catalog_protocol_realtime_openai_realtime">OpenAI 실시간</string>
+    <string name="voice_catalog_protocol_realtime_gemini_live">Gemini 라이브</string>
     <string name="voice_catalog_tts_sample">안녕하세요, 음성 테스트입니다.</string>
     <string name="voice_catalog_provider_id_placeholder">예: openai-main</string>
     <string name="voice_catalog_account_owned_placeholder">예: Volc 실시간 음성</string>

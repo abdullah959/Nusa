@@ -58,6 +58,7 @@
     <string name="voice_catalog_protocol_tts_chat_completions_audio">Chat Completions 音声</string>
     <string name="voice_catalog_protocol_realtime_volc_duplex">Volc 双方向</string>
     <string name="voice_catalog_protocol_realtime_openai_realtime">OpenAI リアルタイム</string>
+    <string name="voice_catalog_protocol_realtime_gemini_live">Gemini ライブ</string>
     <string name="voice_catalog_tts_sample">こんにちは、これは音声テストです。</string>
     <string name="voice_catalog_provider_id_placeholder">例：openai-main</string>
     <string name="voice_catalog_account_owned_placeholder">例：Volc リアルタイム音声</string>

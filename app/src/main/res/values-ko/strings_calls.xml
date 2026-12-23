@@ -12,7 +12,6 @@
     <string name="calls_sim">발신에 사용할 SIM</string>
     <string name="calls_default">기본값</string>
     <string name="calls_key_missing">설정되지 않음</string>
-    <string name="calls_profile">인사말과 통화 목적</string>
     <string name="calls_auto_answer">수신 전화 자동으로 받기</string>
     <string name="calls_all_incoming">모든 수신 전화 받기</string>
     <string name="calls_all_note">목록에 없는 번호와 발신 번호가 표시되지 않는 전화도 포함됩니다</string>
@@ -33,8 +32,7 @@
     <string name="calls_save">저장</string>
     <string name="calls_cancel">취소</string>
     <string name="calls_greeting">첫인사</string>
-    <string name="calls_instructions">통화 목적 및 지시</string>
-    <string name="calls_duration">최대 AI 응대 시간(0 = 무제한, 15~600초)</string>
+    <string name="calls_greeting_empty">인사말 없이 상대가 먼저 말하기를 기다림</string>
     <string name="calls_speaker">음성 ID</string>
     <string name="calls_audio_route">통화 오디오 경로</string>
     <string name="calls_tool_state">통화 상태</string>
@@ -88,6 +86,9 @@
     <string name="calls_history_search">번호, 결과 또는 대화 검색</string>
     <string name="calls_history_write_failed">이 전화에 통화 기록을 저장하지 못했습니다. 최근 변경 사항이 남지 않을 수 있습니다.</string>
     <string name="calls_instructions_entry">AI에게 지시사항 전달</string>
+    <string name="calls_notes_moved_situation">모든 전화</string>
+    <string name="calls_notes_moved_title">통화 안내</string>
+    <string name="calls_instructions_count">%1$d개</string>
     <string name="calls_live_transcript">실시간 대화 기록</string>
     <string name="calls_live_waiting">대화를 기다리는 중…</string>
     <string name="calls_cancel_ai_answer">AI 받기 취소</string>
@@ -110,7 +111,7 @@
     <string name="calls_notification_connected">AI가 연결되었습니다. 언제든 직접 이어받을 수 있습니다.</string>
     <string name="calls_only_types">선택한 유형의 전화만 받기</string>
     <string name="calls_pick_types">전화 유형을 하나 이상 선택하세요</string>
-    <string name="calls_type_note">Mika가 접근성 기능으로 전화 앱에 표시된 라벨과 번호를 수신 전화와 대조합니다. 확인되지 않으면 직접 받을 수 있습니다.</string>
+    <string name="calls_type_note">Nusa가 접근성 기능으로 전화 앱에 표시된 라벨과 번호를 수신 전화와 대조합니다. 확인되지 않으면 직접 받을 수 있습니다.</string>
     <string name="calls_type_accessibility">접근성 설정 열기</string>
     <string name="calls_type_takeout">음식 배달</string>
     <string name="calls_type_parcel">택배</string>
@@ -124,17 +125,18 @@
     <string name="calls_type_business">기업 및 고객 센터</string>
     <string name="calls_type_transport">택시 및 차량 호출</string>
     <string name="calls_only_strangers">연락처에 없는 번호만</string>
-    <string name="calls_strangers_note">Mika에 연락처 읽기 권한을 허용하세요. 저장되지 않은 번호로 확인된 경우에만 AI가 받습니다. 발신 번호가 숨겨져 있거나 확인할 수 없으면 직접 받으세요.</string>
+    <string name="calls_strangers_note">Nusa에 연락처 읽기 권한을 허용하세요. 저장되지 않은 번호로 확인된 경우에만 AI가 받습니다. 발신 번호가 숨겨져 있거나 확인할 수 없으면 직접 받으세요.</string>
     <string name="calls_show_dialpad">다이얼패드 표시</string>
     <string name="calls_hide_dialpad">다이얼패드 숨기기</string>
     <string name="calls_delete_digit">삭제</string>
     <string name="calls_clear_draft">초안 지우기</string>
     <string name="calls_reset_history_filters">필터 초기화</string>
-    <string name="calls_default_greeting">안녕하세요, AI 전화 비서 Mika입니다. 전해드릴 말씀이 있을까요?</string>
-    <string name="calls_task_greeting">안녕하세요, AI 전화 비서 Mika입니다. 지금 통화 가능하실까요?</string>
+    <string name="calls_default_greeting">안녕하세요, AI 전화 비서 Nusa입니다. 전해드릴 말씀이 있을까요?</string>
+    <string name="calls_task_greeting">안녕하세요, AI 전화 비서 Nusa입니다. 지금 통화 가능하실까요?</string>
     <string name="calls_closing_line">시간이 다 되어 이만 마무리하겠습니다. 안녕히 계세요.</string>
     <string name="calls_audio_probe_ready">오디오 경로가 준비되었습니다</string>
     <string name="calls_audio_probe_unavailable">내장 도우미가 통화 오디오를 감지하지 못했습니다</string>
+    <string name="calls_audio_needs_shell">통화 오디오는 shell로 실행되어야 하는데 도우미가 root로 실행 중입니다. Shizuku를 root 대신 무선 디버깅으로 시작하거나, Nusa에서 「연결 방식」을 「무선 디버깅」으로 바꾸세요.</string>
     <string name="calls_history_summary_updated">요약이 업데이트되었습니다</string>
     <string name="calls_voice_briefing_left_foreground">포그라운드를 벗어나 전화를 걸지 않았습니다</string>
     <string name="calls_voice_briefing_greeting">이 전화로 처리할 일을 말씀해 주세요. 듣고 있어요.</string>
@@ -155,7 +157,7 @@
     <string name="calls_audio_conflict_hint_xiaomi">Xiaomi, Redmi, POCO 휴대폰: 전화 앱 설정에서 자동 통화 녹음과 AI 통화 도우미(Xiao Ai 통화)를 끄세요.</string>
     <string name="calls_voice_openai_key">OpenAI API 키</string>
     <string name="calls_audio_check_title">양쪽 모두 소리가 들렸나요?</string>
-    <string name="calls_audio_check_text">방금 AI 통화에서 Mika와 상대방이 서로의 소리를 들었나요? 통화 기록에서 확인할 수 있습니다.</string>
+    <string name="calls_audio_check_text">방금 AI 통화에서 Nusa와 상대방이 서로의 소리를 들었나요? 통화 기록에서 확인할 수 있습니다.</string>
     <string name="calls_audio_check_ok">정상</string>
     <string name="calls_audio_check_bad">비정상</string>
     <string name="calls_audio_check_off">자동 응답을 껐습니다. \'%1$s\'에서 다른 방식을 고른 뒤 다시 켜세요.</string>

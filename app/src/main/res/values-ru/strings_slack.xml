@@ -42,8 +42,6 @@
     <string name="slack_workspace_label">Workspace</string>
     <string name="slack_owner_label">Владелец</string>
     <string name="slack_receive_title">Принимать сообщения Slack</string>
-    <string name="slack_unlock_title">Удалённая разблокировка экрана</string>
-    <string name="slack_unlock_subtitle">Выключено по умолчанию. Если экран заблокирован при сообщении в Slack, Nusa сможет разблокировать его сохранённым PIN-кодом или паролем.</string>
     <string name="slack_actions_section">Действия</string>
     <string name="slack_send_test">Отправить тестовое сообщение</string>
     <string name="slack_sending_test">Отправка…</string>

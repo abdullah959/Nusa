@@ -12,7 +12,6 @@
     <string name="calls_sim">SIM para chamadas de saída</string>
     <string name="calls_default">Padrão</string>
     <string name="calls_key_missing">Não configurado</string>
-    <string name="calls_profile">Saudação e objetivo da chamada</string>
     <string name="calls_auto_answer">Atender chamadas recebidas automaticamente</string>
     <string name="calls_all_incoming">Incluir todos os números de origem</string>
     <string name="calls_all_note">Inclui números fora da lista e chamadas de números ocultos</string>
@@ -33,8 +32,7 @@
     <string name="calls_save">Salvar</string>
     <string name="calls_cancel">Cancelar</string>
     <string name="calls_greeting">Saudação</string>
-    <string name="calls_instructions">Objetivo e instruções</string>
-    <string name="calls_duration">Tempo máximo da IA (0 = sem limite, 15–600 segundos)</string>
+    <string name="calls_greeting_empty">Sem saudação; espera a outra pessoa falar</string>
     <string name="calls_speaker">ID de voz da plataforma de voz selecionada</string>
     <string name="calls_audio_route">Rota de áudio da chamada</string>
     <string name="calls_tool_state">Estado da chamada</string>
@@ -88,6 +86,9 @@
     <string name="calls_history_search">Buscar número, resultado ou transcrição</string>
     <string name="calls_history_write_failed">Não foi possível salvar o histórico neste telefone. Alterações recentes podem não ser mantidas.</string>
     <string name="calls_instructions_entry">Instruções para a IA</string>
+    <string name="calls_notes_moved_situation">Todas as chamadas</string>
+    <string name="calls_notes_moved_title">Notas da chamada</string>
+    <string name="calls_instructions_count">%1$d ativas</string>
     <string name="calls_live_transcript">Transcrição ao vivo</string>
     <string name="calls_live_waiting">Aguardando a conversa…</string>
     <string name="calls_cancel_ai_answer">Cancelar atendimento com IA</string>
@@ -135,6 +136,7 @@
     <string name="calls_closing_line">Nosso tempo está quase acabando, vamos encerrar por aqui. Tchau.</string>
     <string name="calls_audio_probe_ready">O caminho de áudio está pronto</string>
     <string name="calls_audio_probe_unavailable">O assistente integrado não conseguiu detectar o áudio da chamada</string>
+    <string name="calls_audio_needs_shell">O áudio de chamadas precisa rodar como shell, mas o assistente está rodando como root. Inicie o Shizuku pela depuração sem fio em vez de root, ou no Nusa mude Conexão para Depuração sem fio.</string>
     <string name="calls_history_summary_updated">Resumo atualizado</string>
     <string name="calls_voice_briefing_left_foreground">Saiu do primeiro plano, chamada não realizada</string>
     <string name="calls_voice_briefing_greeting">Diga para que é esta ligação, estou ouvindo.</string>

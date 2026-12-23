@@ -6,7 +6,6 @@
     <string name="trigger_not_started">スケジュールされたタスクが開始されませんでした</string>
     <string name="trigger_interrupted_body">スケジュールされたタスクが中断され、結果を確認できません。まず実際に何が起きたかを確認してください。Nusa が自動でやり直すことはありません。</string>
     <string name="trigger_unconfirmed">スケジュールされたタスクの結果を確認してください</string>
-    <string name="trigger_unlock_failed">スケジュールされたタスクでスマートフォンのスリープ解除またはロック解除ができませんでした。次回の実行前に手動でロックを解除するか、「設定 › パソコンと接続」で「リモートでのスリープ解除とロック解除を許可」と保存済みの画面ロックの認証情報を確認してください。</string>
     <string name="trigger_alarm_title">スケジュールされたタスクには「アラームとリマインダー」の権限が必要です</string>
     <string name="trigger_alarm_body">権限がないと、スケジュールされたタスクが遅れたり、実行されなかったりすることがあります。ここをタップしてオンにしてください。</string>
     <string name="op_failed">問題が発生しました</string>
@@ -93,13 +92,8 @@
     <string name="plans_timezone">タイムゾーン</string>
     <string name="plans_timezone_search">都市・地域・GMTオフセットを検索</string>
     <string name="plans_timezone_empty">一致するタイムゾーンがありません</string>
-    <string name="plans_screen_off_title">画面オフ時の実行</string>
-    <string name="plans_screen_off_row">画面オフでも時間どおりに実行</string>
-    <string name="plans_screen_off_all_set">準備できています</string>
-    <string name="plans_screen_off_ready">プランで必要なときにスマホを起動してロックを解除します</string>
-    <string name="plans_screen_off_needs_setup">先に画面ロックの PIN またはパスワードを保存してください</string>
-    <string name="plans_screen_off_blocked">ロック解除に失敗したため停止しました。タップして保存済みの PIN またはパスワードを確認してください</string>
-    <string name="plans_screen_off_disabled">スマホ操作はロック解除まで待ちます</string>
+    <string name="plans_screen_off_title">画面オフ・ロック中</string>
+    <string name="plans_screen_off_row">画面オフ時に時間どおり動かない可能性があります</string>
     <string name="plans_next_in">%1$s に実行（あと %2$s）</string>
     <string name="plans_time_past_hint">選択した時刻は過去です</string>
     <string name="plans_use_tomorrow">明日にする</string>
@@ -107,24 +101,44 @@
     <string name="plans_when_idle_sub">他のタスクを実行中なら待機します</string>
     <string name="plans_quick_in">%1$s後</string>
     <string name="plans_screen_off_alarm">正確なアラーム</string>
-    <string name="plans_screen_off_battery">バッテリー使用</string>
-    <string name="plans_screen_off_battery_unrestricted">制限なし</string>
     <string name="plans_screen_off_battery_optimized">最適化</string>
     <string name="plans_screen_off_battery_restricted">制限</string>
-    <string name="plans_screen_off_battery_restricted_sub">プランが時間どおりに実行されない場合があります。タップしてバックグラウンドでの使用を許可してください。</string>
-    <string name="plans_screen_off_unlock">スマホ操作のロック解除</string>
-    <string name="plans_screen_off_fix">対応する</string>
     <string name="plans_screen_off_foot">リマインダー、ウェブ、サンドボックスの操作は画面オフのままロック解除せずに実行されます。パターンロックは自動で解除できません。</string>
-    <string name="plans_screen_off_open_failed">この設定画面を開けませんでした。システムの設定で Nusa を開いてください。</string>
     <string name="plans_preauth_call_title">1 つの番号への発信を許可</string>
     <string name="plans_preauth_call_sub">このタスクが電話するとき、もう確認しません。この番号だけです。</string>
     <string name="plans_preauth_call_number">承認済み番号</string>
     <string name="plans_preauth_call_number_hint">例: +1 202 555 0123</string>
     <string name="plans_preauth_call_foot">予定の実行時に自動発信できるのはこの番号のみです。他の番号には引き続き確認が必要です。</string>
     <string name="plans_preauth_call_invalid">電話番号を入力してください（7～15 桁の数字、先頭に + 可）</string>
-    <string name="plans_screen_off_unsupported">この端末はロック中に自動実行できません（Android 13 未満）。スマホの手順はロック解除まで待ちます</string>
-    <string name="plans_screen_off_unsupported_value">非対応</string>
     <plurals name="plans_screen_off_pending">
         <item quantity="other">%1$d 件の対応が必要</item>
     </plurals>
+    <string name="settings_permissions">権限</string>
+    <string name="perm_intro">Nusa が動くためにオンにしておくシステム権限です。内蔵ヘルパーが接続中なら、オンにできるものは Nusa が自分でオンにします。</string>
+    <string name="perm_group_work">Nusa の動作に必要</string>
+    <string name="perm_group_features">機能で使うとき</string>
+    <string name="perm_a11y_sub">画面を見てタップし、このスマホを操作</string>
+    <string name="perm_notifications">通知</string>
+    <string name="perm_notifications_sub">タスクの進行状況と結果を表示</string>
+    <string name="perm_battery">バッテリー制限なし</string>
+    <string name="perm_battery_sub">画面オフ後も作業を続ける</string>
+    <string name="perm_alarm_sub">スケジュールしたタスクを時間どおりに開始</string>
+    <string name="perm_listener">通知へのアクセス</string>
+    <string name="perm_listener_sub">通知を読む</string>
+    <string name="perm_phone">電話</string>
+    <string name="perm_phone_sub">AI 電話が電話に出たりかけたりする</string>
+    <string name="perm_contacts">連絡先</string>
+    <string name="perm_contacts_sub">AI 電話が相手を見分ける</string>
+    <string name="perm_unused">未使用</string>
+    <string name="perm_unused_foot">「未使用」は、それを使う機能がオフという意味で、不足には数えません。その機能をオンにするときにオンにしてください。</string>
+    <string name="perm_all_on">すべてオン</string>
+    <string name="perm_go">オンにする</string>
+    <plurals name="perm_missing">
+        <item quantity="other">%1$d 件の対応が必要</item>
+    </plurals>
+    <plurals name="perm_screen_off_hint">
+        <item quantity="other">画面オフ時に止まるかも：権限 %1$d 件がオフ</item>
+    </plurals>
+    <string name="reminder_notifications_off">リマインダーの通知がオフです。連携したメッセージサービスがない場合はチャットにのみ表示されます。タップして通知設定を開きます。</string>
+    <string name="reminder_not_delivered">リマインダーが届きませんでした。通知設定と連携サービスを確認してください。</string>
 </resources>

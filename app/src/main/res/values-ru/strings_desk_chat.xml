@@ -27,7 +27,6 @@
     <string name="chat_menu_tasks">Задачи этого чата</string>
     <string name="desk_tasks_empty">В этом чате пока не было задач.</string>
     <string name="desk_card_earlier">Ранее шагов: %1$d</string>
-    <string name="desk_card_steps">Шагов: %1$d</string>
     <string name="desk_card_detail">Ход работы ›</string>
     <string name="desk_pill_many">В работе: %1$d</string>
     <string name="desk_pill_waiting">· ждут вас: %1$d</string>

@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ok_yes">ОК</string>
-    <string name="no_thanks">Нет, спасибо</string>
     <string name="undo">Отменить</string>
     <string name="take_a_look">Посмотреть</string>
     <string name="restore">Восстановить</string>
     <string name="memory_about_you">О вас</string>
     <string name="memory_preferences">Предпочтения</string>
     <string name="memory_procedures">Инструкции</string>
-    <string name="memory_fact">Факты</string>
     <string name="search">Поиск</string>
     <string name="memory_unreadable">Прежнюю память прочитать не удалось: она отложена в сторону, и Nusa начинает с чистого листа.</string>
     <string name="memory_memory">Память</string>
@@ -56,4 +54,5 @@
     <string name="skills_imported">Импортирован</string>
     <string name="skill_builtin_name">Встроенный навык с таким названием уже есть. Переименуйте и попробуйте снова.</string>
     <string name="skill_draft_pending">Черновик с таким названием уже ждёт проверки. Сначала разберитесь с ним.</string>
+    <string name="skills_teach_sub">Сделайте один раз на телефоне — Nusa выучит это как навык</string>
 </resources>

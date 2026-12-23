@@ -7,7 +7,6 @@
     <string name="messaging_channels_none_connected">Bağlı değil</string>
     <string name="messaging_wechat_subtitle">Nusa’yı özel WeChat sohbetinizden kontrol edin</string>
     <string name="messaging_telegram_subtitle">Nusa’yı özel Telegram bot DM’i ile kontrol edin</string>
-    <string name="channel_unlock_failed">%1$s görevi telefonu uyandıramadı veya kilidini açamadı. Manuel açın ya da Nusa\'nın %1$s ayarlarında uyandırma ve kilit açma iznini, ayrıca Ayarlar › Bilgisayara bağlan\'da uzaktan kilit açma iznini ve kayıtlı kimliği kontrol edin.</string>
     <string name="channel_unsupported_message">Bu tür mesajlar henüz desteklenmiyor. Lütfen metin veya görsel gönderin.</string>
     <string name="channel_confirm_ask">Nusa önce onayını istiyor: %1$s\nDevam etmek için 1 yaz; başka bir yanıt ya da yanıt vermemek hayır demektir.</string>
 </resources>

@@ -42,8 +42,6 @@
     <string name="slack_workspace_label">Çalışma Alanı</string>
     <string name="slack_owner_label">Eşleştirilen sahip</string>
     <string name="slack_receive_title">Slack mesajlarını al</string>
-    <string name="slack_unlock_title">Uzaktan ekran kilidi açma</string>
-    <string name="slack_unlock_subtitle">Varsayılan olarak kapalıdır. Slack’te Nusa’ya DM attığınızda telefonunuz kilitliyse, kayıtlı PIN veya şifrenizle ekranı açmasına izin verir.</string>
     <string name="slack_actions_section">İşlemler</string>
     <string name="slack_send_test">Test mesajı gönder</string>
     <string name="slack_sending_test">Gönderiliyor…</string>

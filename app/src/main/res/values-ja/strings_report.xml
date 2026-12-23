@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="report_title">タスクレポート</string>
-    <string name="report_entry_hint">結果 · 詳細 · スクリーンショット</string>
     <string name="report_no_answer">このタスクの最終回答は保存されていません。</string>
     <string name="report_screens">主な画面</string>
     <string name="report_view_step">ステップ %1$d · 再生を開く</string>

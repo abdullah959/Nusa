@@ -74,7 +74,6 @@
     <string name="screens_hide_preview">Canlı ekranı gizle</string>
     <string name="screens_waiting">Bekleniyor</string>
     <string name="screens_needs_you">Size ihtiyaç duyuyor</string>
-    <string name="task_trigger_time_limit">Zamanlanmış görev %1$d dakikadan uzun sürdü, bu yüzden durdu.</string>
     <string name="trigger_failed_streak">Zamanlanmış görev art arda %1$d kez başarısız oldu</string>
     <string name="trigger_failed_streak_hint">Bu planı Zamanlanmış görevler sayfasından duraklatabilir veya değiştirebilirsiniz.</string>
     <string name="chip_thinking">Düşünüyor</string>

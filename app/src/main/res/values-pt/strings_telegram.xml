@@ -43,9 +43,6 @@
 
     <string name="telegram_connection">Conexão</string>
     <string name="telegram_receive">Receber mensagens do Telegram</string>
-    <string name="telegram_allow_unlock">Permitir desbloqueio remoto</string>
-    <string name="telegram_allow_unlock_sub">Desativado por padrão. Se o celular estiver bloqueado quando você mandar mensagem no Telegram, permite acordar e desbloquear a tela com seu PIN ou senha salvos.</string>
-    <string name="telegram_allow_unlock_foot">Salve um PIN ou senha de tela em %1$s › %2$s › %3$s antes de ativar o desbloqueio remoto.</string>
     <string name="telegram_bot_label">Bot</string>
     <string name="telegram_owner_label">Dono pareado</string>
     <string name="telegram_test_send">Enviar teste</string>
@@ -61,7 +58,7 @@
     <string name="telegram_cap_text">Tarefas de texto e respostas</string>
     <string name="telegram_cap_images">Enviar e receber imagens</string>
     <string name="telegram_cap_long_replies">Dividir respostas longas (4096+ caracteres)</string>
-    <string name="telegram_cap_phone">Automação do celular e desbloqueio remoto</string>
+    <string name="telegram_cap_phone">Tarefas remotas no celular</string>
     <string name="telegram_footer">Chats privados: aqui só sua conta pareada do Telegram pode falar com a Nusa. Grupos e outras pessoas são ignorados, a menos que você ligue Servidores e grupos.</string>
 
     <string name="telegram_notif_title">Nusa Telegram ativo</string>

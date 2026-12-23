@@ -16,7 +16,7 @@
     <string name="hide">Ocultar</string>
     <string name="show">Mostrar</string>
     <string name="model_setup_title">Configurar um modelo</string>
-    <string name="model_setup_lead">O Nusa pensa com o seu próprio serviço de modelos. Conecte primeiro um provedor e depois escolha um modelo para cada função.</string>
+    <string name="model_setup_lead">O Nusa pensa com o seu próprio serviço de modelos. Conecte primeiro um provedor; depois de conectado, o modelo principal é escolhido automaticamente.</string>
     <string name="model_setup_onboarding_note">Só o modelo principal é obrigatório; o modelo de visão pode esperar.</string>
     <string name="model_kind">Tipo de API</string>
     <string name="model_base_url">URL base</string>
@@ -31,7 +31,6 @@
     <string name="model_key_website">Obter uma chave de API</string>
     <string name="model_test_save">Testar e salvar</string>
     <string name="model_testing">Testando…</string>
-    <string name="model_test_catalog_note">O Nusa busca e salva a lista de modelos do provedor. Se ainda não houver modelo principal, pede ao modelo recomendado que chame uma ferramenta de teste uma vez e só o define como principal se funcionar.</string>
     <string name="next">Próximo</string>
     <string name="model_failed">Falha na conexão: %1$s</string>
     <string name="model_list_fail_auth">A chave de API é inválida ou não tem permissão</string>

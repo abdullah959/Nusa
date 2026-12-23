@@ -2,5 +2,4 @@
 <resources>
     <string name="folder_grant_writable">읽기 및 쓰기 가능</string>
     <string name="folder_grant_error">폴더에 접근할 수 없습니다. 읽을 수 있는 폴더를 다시 선택해 주세요.</string>
-    <string name="tool_list_folder_files">허용된 폴더 보기</string>
 </resources>

@@ -46,10 +46,10 @@
     <string name="selfcheck_advice_a11y_off">Специальные возможности выключены. Включите их для Nusa в разделе «Настройки» › «Управление телефоном».</string>
     <string name="selfcheck_advice_a11y_restart">Специальные возможности включены, но не работают. Выключите и снова включите их для Nusa в системных настройках.</string>
     <string name="selfcheck_advice_notifications">Уведомления заблокированы, поэтому вы не увидите ход задач и сообщения «Нужны вы».</string>
-    <string name="selfcheck_advice_battery">Расход батареи ограничен, поэтому Nusa может быть остановлена в фоне. Это можно снять в разделе «Восстановление и ремонт».</string>
+    <string name="selfcheck_advice_battery">Расход батареи ограничен, поэтому Nusa может быть остановлена в фоне. Это можно снять в разделе «Настройки» › «Разрешения».</string>
     <string name="selfcheck_advice_setup">Встроенный помощник не работает. Завершите настройку в разделе «Настройки» › «Управление телефоном» и запустите проверку снова.</string>
     <string name="selfcheck_advice_display">Не удалось создать виртуальный экран Nusa. Подключите помощника заново и повторите попытку; если не помогло, сообщите об этом.</string>
-    <string name="selfcheck_advice_root_helper">Помощник Nusa работает от root, а Android не разрешает root создавать виртуальные экраны. Запустите Shizuku через беспроводную отладку, а не через root, или в Nusa выберите «Транспорт Shell» → «Беспроводная отладка».</string>
+    <string name="selfcheck_advice_root_helper">Помощник Nusa работает от root, а Android не разрешает root создавать виртуальные экраны. Запустите Shizuku через беспроводную отладку, а не через root, или в Nusa выберите «Подключение» → «Беспроводная отладка».</string>
     <string name="selfcheck_advice_focus">У виртуального экрана Nusa нет собственного фокуса, поэтому ваш экран может ненадолго терять фокус ввода, пока Nusa работает. Всё остальное работает.</string>
     <string name="selfcheck_advice_launch">Страница не открылась на виртуальном экране Nusa. Сообщите об этом.</string>
     <string name="selfcheck_advice_on_main">Системные настройки открылись на вашем экране, а не на виртуальном экране Nusa. Сообщите об этом.</string>
@@ -64,7 +64,7 @@
     <string name="selfcheck_advice_web">Встроенный браузер не смог прочитать локальную тестовую страницу или нажать на ней. Сообщите об этом.</string>
     <string name="selfcheck_advice_sandbox_unsupported">Песочница доступна только на 64-разрядных телефонах ARM.</string>
     <string name="selfcheck_advice_sandbox_not_prepared">Песочница ещё не подготовлена. Она готовится при первом использовании в задаче; после этого запустите проверку снова.</string>
-    <string name="selfcheck_advice_sandbox_failed">Команды песочницы дали не тот результат. Можно сбросить среду в разделе «Файлы и среда вычислений» и повторить.</string>
+    <string name="selfcheck_advice_sandbox_failed">Команды песочницы дали не тот результат. Можно сбросить среду в разделе «Среда выполнения» и повторить.</string>
     <string name="selfcheck_advice_timeout">Эта проверка заняла слишком много времени. Запустите её снова; если время опять истечёт, сообщите об этом.</string>
     <string name="selfcheck_advice_error">При этой проверке произошла ошибка. Сообщите о ней.</string>
     <string name="selfcheck_advice_out_of_time">Время проверки совместимости истекло до этого шага.</string>
@@ -79,8 +79,9 @@
     <string name="selfcheck_target_row">Строка %1$d</string>
 
     <string name="selfcheck_screen_off_start">Проверка с выключенным экраном</string>
-    <string name="selfcheck_screen_off_wait">Нажмите кнопку питания, чтобы выключить экран и заблокировать телефон в течение 45 секунд. Вернитесь сюда после проверки, чтобы увидеть результат.</string>
+    <string name="selfcheck_screen_off_wait">Выключите экран в течение 45 секунд. Если настроена защищённая блокировка, дождитесь блокировки телефона. После проверки вернитесь сюда за результатом.</string>
     <string name="selfcheck_screen_off_interrupted">Во время проверки экран включился, телефон был разблокирован или началась другая задача.</string>
+    <string name="selfcheck_screen_off_no_lock">Экран выключен (защищённая блокировка не настроена)</string>
     <string name="selfcheck_screen_off_lock">Экран выключен, телефон заблокирован</string>
     <string name="selfcheck_screen_off_capture">Снимок виртуального дисплея</string>
     <string name="selfcheck_screen_off_no_app_window">Спецвозможности не сообщили об окне приложения на виртуальном дисплее</string>

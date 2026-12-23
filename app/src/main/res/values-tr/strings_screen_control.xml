@@ -6,6 +6,8 @@
     <string name="screen_control_failed">Kontrol kullanılamıyor veya ekran değişti. Lütfen tekrar deneyin.</string>
     <string name="screen_control_resume">Nusa devam etsin</string>
     <string name="screen_control_start">Kontrolü devral</string>
+    <string name="pip_control_hint">Nusa kontrol ediyor · Kendiniz dokunup kaydırmak için kontrolü devralın</string>
+    <string name="pip_control_active">Kontrol sizde · Çalıştırmak için ekrana dokunun</string>
     <string name="screen_control_text">Odaklanılan alana girilecek metin</string>
     <string name="screen_control_send_text">Metin gir</string>
     <string name="screen_resize_panes">Bölmeleri yeniden boyutlandır</string>

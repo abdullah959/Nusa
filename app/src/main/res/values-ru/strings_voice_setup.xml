@@ -5,8 +5,7 @@
     <string name="voice_hub_tts">Читать ответы вслух</string>
     <string name="voice_hub_realtime">Голосовой звонок</string>
     <string name="voice_hub_services">Голосовые сервисы</string>
-    <string name="voice_hub_services_sub">Доступно: %1$d</string>
-    <string name="voice_hub_footer">Выберите, кто выполняет каждую задачу. Голосовые сервисы — это аккаунты, из которых берутся варианты.</string>
+    <string name="voice_hub_footer">Выберите, кто выполняет каждую задачу. Голосовые аккаунты добавляются в разделе «Провайдеры».</string>
     <string name="voice_hub_setup">Настроить</string>
     <string name="voice_hub_off">Выключено</string>
     <string name="voice_hub_none">Не выбрано</string>
@@ -82,7 +81,6 @@
     <string name="calls_audio_lead">Как Nusa слышит и говорит во время звонка. Телефоны отличаются, поэтому выберите способ, который работает на этом.</string>
     <string name="calls_audio_direct_note">Nusa напрямую воспроизводит и записывает звук звонка. Работает на большинстве телефонов.</string>
     <string name="calls_audio_redirect_note">Звук звонка идёт через динамик и микрофон. Попробуйте, если собеседник не слышит Nusa.</string>
-    <string name="voice_stt_footer">Встроенное распознавание телефона бесплатно. Онлайн-варианты берутся из ваших голосовых сервисов; скажите фразу, чтобы проверить перед выбором.</string>
     <string name="voice_audition">Прослушать %1$s</string>
     <string name="voice_fallback_footer_stt">Если голосовой ввод упёрся в лимит, сервис перегружен или не отвечает вовремя, Nusa по порядку отправляет ту же запись следующей модели. Резервными могут быть только модели, которые распознают речь после того, как вы закончили говорить.</string>
     <string name="voice_fallback_footer_tts">Если чтение вслух упёрлось в лимит, сервис перегружен или не отвечает вовремя, Nusa по порядку пробует следующую модель до начала воспроизведения. Резервные модели используют свой голос по умолчанию.</string>
@@ -94,4 +92,10 @@
     <string name="voice_service_delete_confirm">Удалить</string>
     <string name="voice_service_delete_cancel">Отмена</string>
     <string name="voice_service_deleted">«%1$s» удалена</string>
+    <string name="voice_this_phone">Этот телефон</string>
+    <string name="voice_system_stt">Системное распознавание</string>
+    <string name="voice_trait_offline">Без интернета</string>
+    <string name="voice_trait_paid">Оплата по использованию</string>
+    <string name="voice_try_listening">Слушаю…</string>
+    <string name="voice_heard">Услышано: «%1$s»</string>
 </resources>

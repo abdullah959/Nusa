@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="report_title">Görev raporu</string>
-    <string name="report_entry_hint">Sonuçlar · Ayrıntılar · Ekran görüntüleri</string>
     <string name="report_no_answer">Bu görev için son yanıt kaydedilmedi.</string>
     <string name="report_screens">Önemli ekran görüntüleri</string>
     <string name="report_view_step">Adım %1$d · Tekrarı aç</string>

@@ -32,11 +32,11 @@
     <string name="recommendations_title_required">Bir başlık girin</string>
     <string name="recommendations_prompt_required">Bir istem girin</string>
     <string name="recommendations_too_long">Başlık veya istem çok uzun</string>
-    <string name="recommendations_too_many">En fazla %1$d kayıtlı görev kaydedebilirsiniz</string>
+    <string name="recommendations_too_many">En fazla %1$d görev kaydedebilirsiniz</string>
     <string name="recommendations_unreadable">Kayıtlı görevler okunamadı, bu yüzden henüz değiştirilemiyor.</string>
     <string name="recommendations_reset">Temizle ve baştan başla</string>
     <string name="recommendations_reset_body">Okunamayan dosya boş bir listeyle değiştirilecek.</string>
-    <string name="recommendations_footer">Yeni bir sohbette, istemini girişe koymak için bir göreve dokunun. Otomatik gönderilmez.</string>
+    <string name="recommendations_footer">Bir göreve dokunun; yeni bir sohbet açılır ve görev giriş alanına yazılır, hazır olunca gönderirsiniz. Değiştirmek, silmek veya sıralamak için Düzenle\'ye dokunun.</string>
     <string name="share_draft_replace_body">Bu paylaşılan içerik mevcut taslağınızın yerini alacak.</string>
     <string name="chat_working_on">%1$s içinde çalışıyor</string>
     <string name="chat_working">Çalışıyor</string>
@@ -45,11 +45,6 @@
     <string name="chat_waiting_for_you">Sizi bekliyor</string>
     <string name="chat_paused">Duraklatıldı</string>
     <string name="chat_queued">Sıraya alındı</string>
-    <plurals name="chat_earlier_steps">
-        <item quantity="one">%1$d önceki adım</item>
-        <item quantity="other">%1$d önceki adım</item>
-    </plurals>
-    <string name="chat_background_note">Arka planda çalışıyor — telefonunuzu kullanmaya devam edin. Büyütmek için küçük görünüme dokunun.</string>
     <string name="chat_placeholder_busy">Ayrıntı ekleyin veya değiştirin…</string>
     <string name="chat_placeholder_answer">Nusa\'nın sorusunu yanıtlayın</string>
     <string name="chat_placeholder_more">Bir şey daha söyleyin…</string>
@@ -59,19 +54,11 @@
     <string name="chat_menu">Menü</string>
     <string name="personal_history_title">Kişisel Asistan</string>
     <string name="chat_new">Yeni sohbet</string>
-    <string name="chat_expand_steps">Adımları göster</string>
     <string name="chat_view_process">Nasıl gittiğini gör</string>
     <string name="chat_unlock_body">Telefonunuz kilitli. Kilidi açtığınızda Nusa devam eder.</string>
-    <string name="chat_input_body">%1$s\nBir seçeneğe dokunun veya aşağıya yazın. %2$s</string>
     <string name="chat_refuse">Reddet</string>
     <string name="chat_allow_once">Bu kez izin ver</string>
     <string name="chat_continue">Devam et</string>
-    <string name="chat_not_done">Bitmedi</string>
-    <string name="chat_stopped">Durduruldu.</string>
-    <string name="chat_resume_checkpoint">Kontrol noktasından devam et</string>
-    <string name="chat_restart_task">Baştan başla</string>
-    <string name="chat_resume_request">Kontrol noktasından devam et: %1$s</string>
-    <string name="chat_restart_request">Baştan yeniden başla: %1$s</string>
     <string name="chat_open">Aç</string>
     <string name="chat_stop">Durdur</string>
     <string name="chat_send">Gönder</string>
@@ -184,10 +171,6 @@
     <string name="step_declined_not_requested">Yazılmadı: bu mesaj Nusa\'dan hatırlamasını istemedi</string>
     <string name="step_number">Adım %1$d</string>
     <string name="source_label">Kaynak</string>
-    <plurals name="screenshots">
-        <item quantity="one">%1$d ekran görüntüsü</item>
-        <item quantity="other">%1$d ekran görüntüsü</item>
-    </plurals>
     <string name="attach_add">Ek ekle</string>
     <string name="attach_blocked_running">Bir görev çalışırken ek eklenemez — önce eklemek için sıra moduna geçin</string>
     <string name="attach_camera">Kamera</string>
@@ -252,6 +235,8 @@
     <string name="chat_retry_failed">%1$s: kopyalanamadı</string>
     <string name="chat_select_hint">Metni seçmek için basılı tutun</string>
     <string name="chat_quote_remove">Alıntıyı kaldır</string>
+    <string name="chat_quote_note_hint">Not ekle</string>
+    <string name="chat_quote_select">Alıntıla ve not ekle</string>
     <string name="chat_quoting_mika">Nusa alıntılanıyor: %1$s</string>
     <string name="chat_quoting_you">Siz alıntılanıyorsunuz: %1$s</string>
     <string name="chat_edit_message">Mesajı düzenle</string>
@@ -262,14 +247,13 @@
     <string name="pip_back">Sanal ekranda geri</string>
     <string name="pip_reopen">Ekranı göster</string>
     <string name="pip_closed_needs_you">Size ihtiyaç duyuyor</string>
-    <string name="pip_closed_hint">Bu görev için kapatıldı. Sağ alttaki \“Ekranı göster\”e dokunun veya yan menüden \“Arka plan ekranları\”nı açın.</string>
+    <string name="pip_closed_hint">Bu görev için kapatıldı. Sağ alttaki \“Ekranı göster\”e dokunun.</string>
     <string name="chat_conversation_tokens">Bu sohbet: %1$s</string>
     <string name="chat_conversation_tokens_partial">Bu sohbet: en az %1$s</string>
     <string name="chat_current_model">Güncel model</string>
     <string name="chat_usage_view_details">Token kullanımını görüntüle</string>
     <string name="chat_task_cost_estimate">Tahmini %1$s</string>
     <string name="chat_task_cost_partial">%1$s (kısmi)</string>
-    <string name="chat_task_cost_unavailable">Maliyet kullanılamıyor</string>
     <string name="follow_up_steer">Yönlendir</string>
     <string name="follow_up_queue">Sıraya al</string>
     <string name="follow_up_queue_hint">Mevcut görev bittikten sonra başlar</string>
@@ -297,7 +281,6 @@
     <string name="chat_example_schedule_title">Günlük bir hatırlatıcı kur</string>
     <string name="chat_example_pdf">Gönderdiğiniz PDF\'i kısa bir özete dönüştürün.</string>
     <string name="chat_example_schedule">Her sabah 8\'de hava durumunu kontrol etmemi hatırlat.</string>
-    <string name="chat_empty_value">Bir cümle söyle, Nusa halletsin</string>
     <string name="saved_task_save">Görev olarak kaydet</string>
     <string name="task_field_add">Her seferinde doldurulacak boşluk</string>
     <string name="task_field_hint">Örneğin "şehir": bu görevi her kullandığınızda önce ne yazılacağı sorulur.</string>
@@ -309,6 +292,11 @@
     <string name="chat_audio">Ses</string>
     <string name="chat_audio_play">Oynat</string>
     <string name="chat_audio_stop">Durdur</string>
+    <string name="chat_auto_read">Bu sohbette otomatik okuma</string>
+    <string name="chat_auto_read_default">Varsayılanı kullan</string>
+    <string name="chat_auto_read_on">Açık</string>
+    <string name="chat_auto_read_off">Kapalı</string>
+    <string name="chat_stop_reading">Okumayı durdur</string>
     <string name="plus_clipboard">Pano</string>
     <string name="plus_sub_teach">Bir kez göster, Nusa öğrensin</string>
     <string name="plus_skills_empty">Henüz kişisel beceri yok. Nusa\'nın tamamlanan görevlerden öğrendiği beceriler burada görünür.</string>
@@ -326,12 +314,8 @@
     <string name="chat_idea_screenshot">En son ekran görüntümü bul</string>
     <string name="chat_idea_meeting">Yarın saat 15.00\'e bir toplantı ekle</string>
     <!-- 空对话推广卡上的一句话说明;完整提示词点了才填进输入框 -->
-    <string name="chat_example_github_star_blurb">Açık kaynak Nusa projesini destekle</string>
-    <string name="chat_example_follow_blurb">Geliştiriciyi takip et, sohbete katıl</string>
-    <string name="chat_example_group_summary_blurb">Bugünün okunmamışlarını tek satırda özetle</string>
     <string name="chat_example_share_title">Nusa\'yı bir arkadaşınla paylaş</string>
-    <string name="chat_example_share_blurb">İşine yarayacak birine öner</string>
-    <string name="chat_example_share">Mika proje bağlantısını https://github.com/wangzan101/mika bir arkadaşınla paylaş ve telefonu onun yerine kullanabildiğini söyle.</string>
+    <string name="chat_example_share">Nusa proje bağlantısını https://github.com/wangzan101/mika bir arkadaşınla paylaş ve telefonu onun yerine kullanabildiğini söyle.</string>
     <string name="chat_video">Video</string>
     <string name="chat_video_play">Oynat</string>
     <string name="chat_editing_message">Mesaj düzenleniyor</string>
@@ -348,4 +332,9 @@
     <string name="recommendations_edit_list">Düzenle</string>
     <string name="drawer_nav_drag_hint">Sıralamak için basılı tut</string>
     <string name="drawer_update">Güncelle</string>
+    <string name="plus_no_attach">Bu telefon fotoğraf ve dosya gönderemez: Nusa\'nın dosyalar için kullandığı çalışma zamanı yalnızca 64 bit ARM telefonları destekler.</string>
+    <string name="chat_source_mcp">Bilgisayardan</string>
+    <string name="chat_source_via">%1$s üzerinden</string>
+    <string name="chat_source_channel">Kanaldan</string>
+    <string name="chat_source_trigger">Zamanlanmış görev</string>
 </resources>

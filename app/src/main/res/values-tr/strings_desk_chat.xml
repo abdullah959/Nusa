@@ -27,7 +27,6 @@
     <string name="chat_menu_tasks">Bu sohbetteki görevler</string>
     <string name="desk_tasks_empty">Bu sohbette henüz görev verilmedi.</string>
     <string name="desk_card_earlier">%1$d önceki adım</string>
-    <string name="desk_card_steps">%1$d adım</string>
     <string name="desk_card_detail">Süreci gör ›</string>
     <string name="desk_pill_many">%1$d devam ediyor</string>
     <string name="desk_pill_waiting">· %1$d sizi bekliyor</string>

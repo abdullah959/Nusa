@@ -22,7 +22,7 @@
     <string name="discord_open_bot_dm">봇 DM 열기</string>
     <string name="discord_waiting_pair">페어링 DM을 기다리는 중…</string>
     <string name="discord_change_token">다른 토큰 사용</string>
-    <string name="discord_pair_confirmed_reply">Mika와 페어링되었습니다! 이제 이 DM으로 작업과 이미지를 보낼 수 있습니다.</string>
+    <string name="discord_pair_confirmed_reply">Nusa와 페어링되었습니다! 이제 이 DM으로 작업과 이미지를 보낼 수 있습니다.</string>
     <string name="discord_pair_success">Discord 봇 페어링 완료</string>
     <string name="discord_status_connected">연결됨</string>
     <string name="discord_status_connected_detail">%1$s(으)로 비공개 DM을 수신 중입니다.</string>
@@ -37,8 +37,6 @@
     <string name="discord_bot_label">봇</string>
     <string name="discord_owner_label">페어링된 소유자</string>
     <string name="discord_receive_title">Discord 메시지 수신</string>
-    <string name="discord_unlock_title">원격 화면 잠금 해제</string>
-    <string name="discord_unlock_subtitle">기본값은 꺼짐입니다. Discord DM으로 요청했을 때 화면이 잠겨 있으면 저장된 PIN 또는 비밀번호로 잠금을 해제합니다.</string>
     <string name="discord_actions_section">작업</string>
     <string name="discord_send_test">테스트 메시지 보내기</string>
     <string name="discord_sending_test">전송 중…</string>
@@ -74,11 +72,11 @@
     <string name="discord_cap_long_replies">긴 답장 (자동 분할)</string>
     <string name="discord_cap_phone">원격 휴대폰 작업</string>
     <string name="discord_supported">지원됨</string>
-    <string name="discord_footer">비공개 DM: 여기서는 페어링된 내 Discord 계정만 Mika와 대화할 수 있습니다. 「서버 및 그룹」을 켜지 않으면 서버 채널과 다른 사람은 무시됩니다. 봇 토큰은 휴대폰에 안전하게 저장됩니다.</string>
+    <string name="discord_footer">비공개 DM: 여기서는 페어링된 내 Discord 계정만 Nusa와 대화할 수 있습니다. 「서버 및 그룹」을 켜지 않으면 서버 채널과 다른 사람은 무시됩니다. 봇 토큰은 휴대폰에 안전하게 저장됩니다.</string>
     <string name="discord_group_step1_title">1. 봇을 서버에 추가</string>
     <string name="discord_group_step1_sub">아직 없다면 페어링할 때 쓴 「봇 추가」 링크로 그 서버를 고릅니다.</string>
     <string name="discord_group_step2_title">2. 채널을 보고 글을 쓸 수 있게 하기</string>
     <string name="discord_group_step2_sub">대부분의 서버는 기본으로 돼요. 안 되면 채널 설정 → 권한에서 바꾸세요.</string>
     <string name="discord_group_step3_title">3. 채널에서 봇 멘션</string>
-    <string name="discord_group_step3_sub">그 채널에서 「@봇이름 + 할 일」을 보냅니다. Mika는 채널에서 답합니다.</string>
+    <string name="discord_group_step3_sub">그 채널에서 「@봇이름 + 할 일」을 보냅니다. Nusa는 채널에서 답합니다.</string>
 </resources>

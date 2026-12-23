@@ -16,7 +16,7 @@
     <string name="hide">非表示</string>
     <string name="show">表示</string>
     <string name="model_setup_title">モデルを設定</string>
-    <string name="model_setup_lead">Nusa は、あなたが用意したモデルのサービスで考えます。まずプロバイダーを接続してから、仕事ごとにモデルを選びます。</string>
+    <string name="model_setup_lead">Nusa は、あなたが用意したモデルのサービスで考えます。まずプロバイダーを接続してください。接続するとメインモデルが自動で選ばれます。</string>
     <string name="model_setup_onboarding_note">必須なのはメインモデルだけです。ビジョンモデルはあとで大丈夫です。</string>
     <string name="model_kind">API の種類</string>
     <string name="model_base_url">ベース URL</string>
@@ -31,7 +31,6 @@
     <string name="model_key_website">APIキーを取得</string>
     <string name="model_test_save">テストして保存</string>
     <string name="model_testing">テスト中…</string>
-    <string name="model_test_catalog_note">このプロバイダーのモデル一覧を取得して保存します。メインモデルがまだない場合は、おすすめのモデルにテスト用ツールを一度呼び出させ、成功したときだけメインモデルに設定します。</string>
     <string name="next">次へ</string>
     <string name="model_failed">接続に失敗しました: %1$s</string>
     <string name="model_list_fail_auth">API キーが無効か、権限がありません</string>

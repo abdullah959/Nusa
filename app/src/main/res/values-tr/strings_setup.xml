@@ -16,7 +16,7 @@
     <string name="hide">Gizle</string>
     <string name="show">Göster</string>
     <string name="model_setup_title">Bir model kurun</string>
-    <string name="model_setup_lead">Nusa, kendi model hizmetinizle düşünür. Önce bir sağlayıcı bağlayın, sonra her iş için bir model seçin.</string>
+    <string name="model_setup_lead">Nusa, kendi model hizmetinizle düşünür. Önce bir sağlayıcı bağlayın; bağlandığında ana model otomatik seçilir.</string>
     <string name="model_setup_onboarding_note">Yalnızca ana model gerekir; görüntü modeli bekleyebilir.</string>
     <string name="model_kind">API türü</string>
     <string name="model_base_url">Temel URL</string>
@@ -31,7 +31,6 @@
     <string name="model_key_website">API anahtarı al</string>
     <string name="model_test_save">Test et ve kaydet</string>
     <string name="model_testing">Test ediliyor…</string>
-    <string name="model_test_catalog_note">Nusa sağlayıcının model listesini alıp kaydeder. Henüz ana model yoksa önerilen modelden bir test aracını bir kez çağırmasını ister ve yalnızca başarılı olursa onu ana model yapar.</string>
     <string name="next">İleri</string>
     <string name="model_failed">Bağlantı başarısız: %1$s</string>
     <string name="model_list_fail_auth">API anahtarı geçersiz veya yetkisi yok</string>

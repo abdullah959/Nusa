@@ -42,8 +42,6 @@
     <string name="slack_workspace_label">ワークスペース</string>
     <string name="slack_owner_label">ペアリング済みオーナー</string>
     <string name="slack_receive_title">Slack メッセージを受信</string>
-    <string name="slack_unlock_title">リモート画面ロック解除</string>
-    <string name="slack_unlock_subtitle">初期設定ではオフです。Slack DM から依頼した時に画面がロックされていれば、保存済みの PIN・パスワードでロック解除します。</string>
     <string name="slack_actions_section">操作</string>
     <string name="slack_send_test">テストメッセージを送信</string>
     <string name="slack_sending_test">送信中…</string>

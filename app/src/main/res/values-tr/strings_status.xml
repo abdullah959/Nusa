@@ -11,26 +11,14 @@
     <string name="payment_address">Adres: %1$s</string>
     <string name="state_on">Açık</string>
     <string name="state_off">Kapalı</string>
-    <string name="state_not_running">Çalışmıyor</string>
     <string name="stop_summarizing">Yapılanlar toparlanıyor…</string>
-    <string name="notifications_title">Bildirimler</string>
     <string name="channel_progress">Görev ilerlemesi</string>
     <string name="channel_computer">Bilgisayar bağlantısı</string>
-    <string name="notif_normal">Normal</string>
     <plurals name="notif_lowered">
         <item quantity="one">%1$d üstte açılmayacak</item>
         <item quantity="other">%1$d üstte açılmayacak</item>
     </plurals>
     <string name="state_turned_off">Kapalı</string>
-    <string name="notif_heads_up">Üstte açılır</string>
-    <string name="notif_quiet">Yalnızca gölgede</string>
-    <string name="notif_app_on">Nusa bildirim gönderebilir</string>
-    <string name="notif_app_off">Nusa bildirim gönderemiyor, bu yüzden ilerleme veya uyarıları göremezsiniz</string>
-    <string name="notif_attention_when">Devralmanız, onaylamanız veya yanıtlamanız gerektiğinde</string>
-    <string name="notif_result_when">Bir görev bittiğinde</string>
-    <string name="notif_progress_when">Bir görev çalışırken, her zaman gölgede</string>
-    <string name="notif_footer">Sistem ayarlarını açmak için bir öğeye dokun; açılır bildirimleri ve sesi orada değiştirebilirsin.</string>
-    <string name="notif_not_popping">Açılır bildirim olarak gösterilmiyor, kaçırması kolay. Açmak için dokunun</string>
     <string name="channel_result">Görev sonuçları</string>
     <string name="heads_up_action">Aç</string>
     <string name="heads_up_title">\“%1$s\” bildirimleri üstte açılmayacak</string>

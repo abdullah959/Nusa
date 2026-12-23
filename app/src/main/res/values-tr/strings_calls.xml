@@ -12,7 +12,6 @@
     <string name="calls_sim">Giden SIM</string>
     <string name="calls_default">Varsayılan</string>
     <string name="calls_key_missing">Yapılandırılmadı</string>
-    <string name="calls_profile">Arama yapılandırması</string>
     <string name="calls_auto_answer">Gelen aramaları otomatik yanıtla</string>
     <string name="calls_all_incoming">Tüm gelen numaraları dahil et</string>
     <string name="calls_all_note">Liste dışındaki numaraları ve bilinmeyen arayanları içerir</string>
@@ -33,8 +32,7 @@
     <string name="calls_save">Kaydet</string>
     <string name="calls_cancel">İptal</string>
     <string name="calls_greeting">Karşılama</string>
-    <string name="calls_instructions">Amaç ve talimatlar</string>
-    <string name="calls_duration">En fazla yapay zeka saniyesi (0 = sınırsız, 15–600)</string>
+    <string name="calls_greeting_empty">Karşılama yok; önce karşı tarafın konuşmasını bekle</string>
     <string name="calls_speaker">Ses kimliği</string>
     <string name="calls_audio_route">Arama ses yolu</string>
     <string name="calls_tool_state">Arama durumu</string>
@@ -88,6 +86,9 @@
     <string name="calls_history_search">Numara, sonuç veya deşifre ara</string>
     <string name="calls_history_write_failed">Arama geçmişi bu telefona kaydedilemedi. Son değişiklikler kalıcı olmayabilir.</string>
     <string name="calls_instructions_entry">Yapay zeka için talimatlar</string>
+    <string name="calls_notes_moved_situation">Tüm aramalar</string>
+    <string name="calls_notes_moved_title">Arama notları</string>
+    <string name="calls_instructions_count">%1$d etkin</string>
     <string name="calls_live_transcript">Canlı deşifre</string>
     <string name="calls_live_waiting">Konuşma bekleniyor…</string>
     <string name="calls_cancel_ai_answer">Yapay zeka yanıtını iptal et</string>
@@ -135,6 +136,7 @@
     <string name="calls_closing_line">Süremiz neredeyse doldu, burada bitirelim. Hoşça kalın.</string>
     <string name="calls_audio_probe_ready">Ses yolu hazır</string>
     <string name="calls_audio_probe_unavailable">Yerleşik yardımcı arama sesini algılayamadı</string>
+    <string name="calls_audio_needs_shell">Arama sesi shell olarak çalışmalı, ancak yardımcı root olarak çalışıyor. Shizuku\'yu root yerine kablosuz hata ayıklama ile başlatın ya da Nusa\'da Bağlantı ayarını Kablosuz hata ayıklama yapın.</string>
     <string name="calls_history_summary_updated">Özet güncellendi</string>
     <string name="calls_voice_briefing_left_foreground">Ön plandan ayrılındı, arama yapılmadı</string>
     <string name="calls_voice_briefing_greeting">Lütfen bu aramanın ne için olduğunu anlatın, dinliyorum.</string>

@@ -6,7 +6,6 @@
     <string name="appaccess_reset">Сбросить доступ к приложениям</string>
     <string name="appaccess_search">Поиск приложений</string>
     <string name="appaccess_blocked">Заблокировано</string>
-    <string name="appaccess_allowed">Разрешено</string>
     <string name="appaccess_revoke_share">Отозвать показ экрана для «%1$s»</string>
 
 

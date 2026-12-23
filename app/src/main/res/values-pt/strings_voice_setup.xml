@@ -5,8 +5,7 @@
     <string name="voice_hub_tts">Ler respostas em voz alta</string>
     <string name="voice_hub_realtime">Chamada de voz</string>
     <string name="voice_hub_services">Serviços de voz</string>
-    <string name="voice_hub_services_sub">%1$d disponíveis</string>
-    <string name="voice_hub_footer">Escolha quem faz cada tarefa. Os serviços de voz são as contas de onde vêm essas opções.</string>
+    <string name="voice_hub_footer">Escolha quem faz cada tarefa. As contas de voz são adicionadas em Provedores.</string>
     <string name="voice_hub_setup">Configurar</string>
     <string name="voice_hub_off">Desligado</string>
     <string name="voice_hub_none">Não escolhido</string>
@@ -82,7 +81,6 @@
     <string name="calls_audio_lead">Como a Nusa ouve e fala durante uma ligação. Cada telefone é diferente, então escolha o caminho que funciona neste.</string>
     <string name="calls_audio_direct_note">A Nusa reproduz e grava o áudio da ligação diretamente. Funciona na maioria dos telefones.</string>
     <string name="calls_audio_redirect_note">Passa o áudio da ligação pelo alto-falante e pelo microfone. Tente se a outra pessoa não ouvir a Nusa.</string>
-    <string name="voice_stt_footer">O reconhecimento do próprio telefone é grátis. As opções online vêm dos seus serviços de voz; diga uma frase para testar antes de escolher.</string>
     <string name="voice_audition">Ouvir %1$s</string>
     <string name="voice_fallback_footer_stt">Se a entrada de voz atingir o limite de uso, o serviço estiver sobrecarregado ou não responder a tempo, o Nusa envia a mesma gravação ao próximo modelo, em ordem. Só modelos que transcrevem depois que você termina de falar podem ser reserva.</string>
     <string name="voice_fallback_footer_tts">Se a leitura em voz alta atingir o limite de uso, o serviço estiver sobrecarregado ou não responder a tempo, o Nusa tenta o próximo modelo, em ordem, antes de começar a tocar. As reservas usam a própria voz padrão.</string>
@@ -94,4 +92,10 @@
     <string name="voice_service_delete_confirm">Excluir</string>
     <string name="voice_service_delete_cancel">Cancelar</string>
     <string name="voice_service_deleted">“%1$s” foi excluído</string>
+    <string name="voice_this_phone">Este telefone</string>
+    <string name="voice_system_stt">Reconhecimento do sistema</string>
+    <string name="voice_trait_offline">Offline</string>
+    <string name="voice_trait_paid">Cobrado por uso</string>
+    <string name="voice_try_listening">Ouvindo…</string>
+    <string name="voice_heard">Ouvido: “%1$s”</string>
 </resources>

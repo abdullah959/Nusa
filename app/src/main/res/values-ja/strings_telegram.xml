@@ -43,9 +43,6 @@
 
     <string name="telegram_connection">接続設定</string>
     <string name="telegram_receive">Telegram メッセージを受信</string>
-    <string name="telegram_allow_unlock">リモート画面ロック解除を許可</string>
-    <string name="telegram_allow_unlock_sub">初期設定ではオフです。Telegram から依頼した時に画面がロックされていても、保存済みの PIN・パスワードでロック解除できるようにします。</string>
-    <string name="telegram_allow_unlock_foot">リモート解除をオンにする前に、%1$s › %2$s › %3$s で画面ロックの PIN またはパスワードを保存してください。</string>
     <string name="telegram_bot_label">Bot</string>
     <string name="telegram_owner_label">ペアリング済みオーナー</string>
     <string name="telegram_test_send">テスト送信</string>
@@ -61,7 +58,7 @@
     <string name="telegram_cap_text">テキストタスクと追加の返信</string>
     <string name="telegram_cap_images">画像の送受信</string>
     <string name="telegram_cap_long_replies">長文返信の自動分割（4096文字以上）</string>
-    <string name="telegram_cap_phone">スマホ自動操作とリモートロック解除</string>
+    <string name="telegram_cap_phone">リモート端末タスク</string>
     <string name="telegram_footer">個人チャット：ここで Nusa と話せるのはペアリングしたあなたの Telegram アカウントだけです。「サーバーとグループ」をオンにしない限り、グループや他の人は無視されます。</string>
 
     <string name="telegram_notif_title">Nusa Telegram 稼働中</string>

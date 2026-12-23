@@ -15,7 +15,7 @@
     <string name="wechat_state_disconnected_detail">連携すると、WeChat から直接 Nusa にタスクを依頼できます</string>
     <string name="wechat_state_connecting_detail">WeChat に接続しています…</string>
     <string name="wechat_state_connected_detail">WeChat の個別チャットから Nusa にタスクを依頼できます</string>
-    <string name="wechat_state_paused_detail">WeChat の新着メッセージの受信と、WeChat のタスクによる自動ロック解除を停止しています</string>
+    <string name="wechat_state_paused_detail">WeChat の新着メッセージの受信を停止しています</string>
     <string name="wechat_state_failed_detail">新着メッセージを受信できません。Nusa が自動で再試行します</string>
     <string name="wechat_state_rebind_detail">このログインは無効になりました。新しい QR コードをスキャンして再接続してください</string>
     <string name="wechat_state_waiting_detail">WeChat で認証を確認してください</string>
@@ -29,9 +29,6 @@
     <string name="wechat_qr_help">WeChat でスキャンして認証を確認し、Bot の個別チャットを開いてテキストや画像を送信してください。この QR コードは今回の連携専用です。転送しないでください。</string>
     <string name="wechat_connection">接続</string>
     <string name="wechat_receive">WeChat のタスクを受信</string>
-    <string name="wechat_allow_unlock">WeChat のタスクによるスリープ解除とロック解除を許可</string>
-    <string name="wechat_allow_unlock_sub">連携した本人の WeChat アカウントからの個別チャットのタスクに限り、このスマートフォンのスリープ解除とロック解除を試みます。</string>
-    <string name="wechat_allow_unlock_foot">初期状態はオフで、再連携するとオフに戻ります。先に「%1$s › %2$s」で「%3$s」をオンにし、画面ロックに PIN またはパスワードを使っている場合は、この端末に保存してください。このスイッチはその権限を変更せず、WeChat で送られた認証情報をロック解除に使用しません。</string>
     <string name="wechat_bound_account">連携中のアカウント</string>
     <string name="wechat_current_account">現在の WeChat ユーザー</string>
     <string name="wechat_message_scope">メッセージの範囲</string>
@@ -39,7 +36,7 @@
     <string name="wechat_rebind">再連携</string>
     <string name="wechat_unbind">連携解除</string>
     <string name="wechat_unbind_title">WeChat の連携を解除しますか？</string>
-    <string name="wechat_unbind_body">Nusa は WeChat の新着メッセージの受信を停止し、このスマホに保存された連携情報を削除して、WeChat のタスクによる自動ロック解除の許可を取り消します。</string>
+    <string name="wechat_unbind_body">Nusa は WeChat の新着メッセージの受信を停止し、このスマホに保存された連携情報を削除します。</string>
     <string name="wechat_capabilities">初版の機能</string>
     <string name="wechat_capability_text">個別チャットのテキスト・画像と実際のタスク</string>
     <string name="wechat_capability_replies">Nusa からの質問、結果、通知</string>
@@ -49,5 +46,5 @@
     <string name="wechat_phone_only">スマホ</string>
     <string name="wechat_later">今後対応</string>
     <string name="wechat_footer">Nusa に中継サーバーはありませんが、インターネット接続が必要です。メッセージは WeChat を経由し、クラウドモデルは既存のネットワーク設定を使用します。Bot の認証情報は Android キーストアで暗号化され、このスマホにのみ保存されます。</string>
-    <string name="wechat_image_receive_failed">画像を受信できなかったため、このメッセージはタスクに渡されませんでした。接続を確認し、1 件につき最大 8 枚、1 枚につき 10 MiB 以下で再送してください。</string>
+    <string name="wechat_image_receive_failed">画像を受信できなかったため、このメッセージはタスクに渡されませんでした。接続を確認し、1 件につき最大 10 枚、1 枚につき 10 MiB 以下で再送してください。</string>
 </resources>

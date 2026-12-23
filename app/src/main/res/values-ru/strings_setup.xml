@@ -16,7 +16,7 @@
     <string name="hide">Скрыть</string>
     <string name="show">Показать</string>
     <string name="model_setup_title">Настройка модели</string>
-    <string name="model_setup_lead">Nusa думает с помощью вашего собственного сервиса моделей. Сначала подключите провайдера, затем выберите модель для каждой роли.</string>
+    <string name="model_setup_lead">Nusa думает с помощью вашего собственного сервиса моделей. Сначала подключите провайдера — основная модель выберется автоматически.</string>
     <string name="model_setup_onboarding_note">Обязательна только основная модель; зрительную можно настроить позже.</string>
     <string name="model_kind">Тип API</string>
     <string name="model_base_url">Базовый URL</string>
@@ -31,7 +31,6 @@
     <string name="model_key_website">Получить ключ API</string>
     <string name="model_test_save">Проверить и сохранить</string>
     <string name="model_testing">Проверка…</string>
-    <string name="model_test_catalog_note">Nusa получает и сохраняет список моделей провайдера. Если основной модели ещё нет, рекомендуемая модель один раз вызывает тестовый инструмент и становится основной, только если это удалось.</string>
     <string name="next">Далее</string>
     <string name="model_failed">Не удалось подключиться: %1$s</string>
     <string name="model_list_fail_auth">API-ключ недействителен или нет доступа</string>

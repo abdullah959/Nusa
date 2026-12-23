@@ -2,5 +2,4 @@
 <resources>
     <string name="folder_grant_writable">Leitura e gravação</string>
     <string name="folder_grant_error">Não foi possível acessar a pasta. Escolha uma pasta que possa ser lida e tente novamente.</string>
-    <string name="tool_list_folder_files">Ver pastas autorizadas</string>
 </resources>

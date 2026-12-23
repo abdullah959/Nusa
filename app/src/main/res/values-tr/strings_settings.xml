@@ -11,10 +11,8 @@
     <string name="settings_model">Model</string>
     <string name="settings_not_set">Ayarlanmadı</string>
     <string name="settings_phone_ops">Telefon kontrolü</string>
-    <string name="settings_during_work">Görev çalışıyor</string>
-    <string name="settings_saved_data">Kayıtlı veriler</string>
     <string name="settings_advanced">Gelişmiş</string>
-    <string name="settings_sandbox">Dosyalar ve bilgi işlem ortamı</string>
+    <string name="settings_sandbox">Çalışma zamanı</string>
     <string name="settings_developer">Geliştirici seçenekleri</string>
     <string name="settings_about">Nusa hakkında</string>
     <string name="pill_unsupported">Desteklenmiyor</string>
@@ -23,9 +21,9 @@
     <string name="sandbox_ready">Hazır</string>
     <string name="sandbox_preparing">Hazırlanıyor</string>
     <string name="sandbox_not_prepared">Kurulmadı</string>
-    <string name="settings_status">Durum</string>
     <string name="settings_a11y">Erişilebilirlik hizmeti</string>
     <string name="settings_pace">Çalışma hızı</string>
+    <string name="settings_pace_all_apps">Tüm uygulamalar</string>
     <string name="settings_pace_fast">Hızlı (varsayılan)</string>
     <string name="settings_pace_fast_short">Hızlı</string>
     <string name="settings_pace_fast_detail">Adımlar arasında durmaz</string>
@@ -41,7 +39,6 @@
     <string name="settings_pace_follow_global">Genel tempo</string>
     <string name="settings_pace_follow_global_now">Genel tempo (%1$s)</string>
     <string name="capsule_settings_title">Yüzen kapsül</string>
-    <string name="capsule_settings_sub">Diğer uygulamaları kullanırken görev ilerlemesini ekranda görün</string>
     <string name="capsule_settings_background">Bazı telefonlar uygulamaları arka planda kapatır. Kapsül kaybolursa, telefonunuzun sistem ayarlarında Nusa\'nın arka planda çalışmasına ve otomatik başlamasına izin verin.</string>
     <string name="capsule_mode_off">Kapalı</string>
     <string name="capsule_mode_tasks">Görevler sırasında</string>
@@ -50,9 +47,7 @@
     <string name="capsule_mode_tasks_detail">Bir görev çalışırken veya sizi beklerken görünür ve birkaç saniye sonra kaybolur</string>
     <string name="capsule_mode_always_detail">Görev olmasa bile ekranda bir Nusa simgesi tutar</string>
     <string name="capsule_idle_opacity">Boştayken saydamlık</string>
-    <string name="capsule_idle_opacity_detail">Birkaç saniye dokunulmadıktan sonra; dikkatinizi gerektiren her şey tamamen görünür kalır</string>
     <string name="capsule_card_size">Kart boyutu</string>
-    <string name="capsule_card_size_detail">Genişletilmiş kapsül kartı ve metni birlikte ölçeklenir; daraltılmış kapsül boyutunu korur</string>
     <string name="capsule_card_size_small">Küçük</string>
     <string name="capsule_card_size_normal">Standart</string>
     <string name="capsule_card_size_large">Büyük</string>
@@ -60,11 +55,11 @@
     <string name="loading">Yükleniyor</string>
     <string name="clear">Temizle</string>
     <string name="net_proxy">Ağ proxy\'si</string>
-    <string name="net_proxy_hint">Nusa\'nın model istekleri (sohbet, model listeleri, hesap oturumu), uygulama içi güncelleme indirmeleri, uygulama içi tarayıcı ve ağ erişimi açıkken Dosyalar ve bilgi işlem ortamındaki komutlar için kullanılır. Bu telefondaki veya yerel ağınızdaki adresler (localhost, 192.168.x.x, 10.x.x.x, .local ile biten adlar) her zaman doğrudan bağlanır, böylece yerel modeller çalışmaya devam eder. user:password@ içerebilir ve bu telefonda şifrelenmiş saklanır. Doğrudan bağlantı için boş bırakın.</string>
+    <string name="net_proxy_hint">Nusa\'nın model istekleri (sohbet, model listeleri, hesap oturumu), uygulama içi güncelleme indirmeleri, uygulama içi tarayıcı ve ağ erişimi açıkken Çalışma zamanındeki komutlar için kullanılır. Bu telefondaki veya yerel ağınızdaki adresler (localhost, 192.168.x.x, 10.x.x.x, .local ile biten adlar) her zaman doğrudan bağlanır, böylece yerel modeller çalışmaya devam eder. user:password@ içerebilir ve bu telefonda şifrelenmiş saklanır. Doğrudan bağlantı için boş bırakın.</string>
     <string name="net_proxy_summary">Model istekleri, güncellemeler, uygulama içi tarayıcı ve dosya ortamı komutları bu proxy üzerinden geçer.</string>
     <string name="details">Ayrıntılar</string>
     <string name="net_proxy_invalid">http://host:port biçiminde yazın (socks5, socks5h ve https de çalışır), isteğe bağlı olarak host\'tan önce user:password@ ile.</string>
-    <string name="net_proxy_container_only">https:// proxy\'leri yalnızca Dosyalar ve bilgi işlem ortamındaki komutlar tarafından kullanılır; Mika\'nın kendi bağlantıları doğrudan kalır. Her şeyi kapsamak için http:// veya socks5:// kullanın.</string>
+    <string name="net_proxy_container_only">https:// proxy\'leri yalnızca Çalışma zamanındeki komutlar tarafından kullanılır; Nusa\'nın kendi bağlantıları doğrudan kalır. Her şeyi kapsamak için http:// veya socks5:// kullanın.</string>
     <string name="net_proxy_browser_unsupported">Bu telefonun WebView\'i ayrı bir proxy kullanamaz, bu yüzden uygulama içi tarayıcı doğrudan bağlanır.</string>
     <string name="net_proxy_browser_socks_auth">Uygulama içi tarayıcı, kullanıcı adı ve parola gerektiren bir SOCKS proxy\'sini kullanamaz, bu yüzden doğrudan bağlanır.</string>
     <string name="net_proxy_unreachable">Ağ proxy\'sine ulaşılamadı veya isteği iletmedi. Proxy\'nin çalıştığını ve Ayarlar › Gelişmiş › Ağ proxy\'sindeki adresin doğru olduğunu kontrol edin.</string>
@@ -96,7 +91,6 @@
     <string name="accent_teal">Camgöbeği</string>
     <string name="accent_graphite">Grafit</string>
     <string name="skin_group">Arka plan görüntüsü</string>
-    <string name="skin_pick">Fotoğraflardan seç</string>
     <string name="skin_clear">Düz arka planı kullan</string>
     <string name="skin_failed">Bu görüntü okunamadı</string>
     <string name="skin_change">Başka bir görüntü seç</string>
@@ -193,13 +187,6 @@
     <string name="mcp_custom_timeout">Bağlantı zaman aşımı (saniye)</string>
     <string name="mcp_custom_preview">Sonuç önizleme uzunluğu</string>
     <string name="mcp_custom_budget">Görev başına maliyet bütçesi</string>
-    <string name="settings_show_task_cost">Görev maliyetini göster</string>
-    <string name="settings_task_token_budget">Görev başına token bütçesi</string>
-    <string name="settings_task_token_budget_sub">Yalnızca sağlayıcının bildirdiği giriş ve çıkış tokenları sayılır. Bütçeye ulaşıldığında daha fazla istek yapılmaz. Uçuştaki bir istek kullanımı bütçenin üzerine taşıyabilir; kullanım bildirmeyen çağrılar 0 sayılır.</string>
-    <string name="settings_token_budget_unlimited">Sınırsız</string>
-    <string name="settings_token_budget_custom">Özel token bütçesi</string>
-    <string name="settings_token_budget_apply">Kullan</string>
-    <string name="settings_token_budget_invalid">%1$s ile %2$s arasında bir tam sayı girin.</string>
     <string name="settings_path_sidebar">Kenar çubuğu</string>
     <string name="settings_extensions">Uzantılar</string>
     <string name="settings_advanced_other">Diğer</string>
@@ -212,7 +199,6 @@
     <string name="settings_search_empty">Eşleşen ayar yok</string>
     <string name="settings_splash_skip">Açılış reklamlarını atla</string>
     <string name="settings_splash_skip_sub">Bir uygulamayı kendiniz açtığınızda Nusa «Geç»e dokunur</string>
-    <string name="settings_work_group_pocket">Cepteyken</string>
     <plurals name="settings_memory_count">
         <item quantity="one">%1$d öğe</item>
         <item quantity="other">%1$d öğe</item>
@@ -225,20 +211,15 @@
     <string name="mcp_servers_added">Eklenenler · %1$d</string>
     <string name="mcp_catalog_section">Hizmet dizini · %1$d</string>
     <string name="mcp_catalog_added">Eklendi</string>
-    <string name="settings_auto_archive">Sohbetleri otomatik arşivle</string>
-    <string name="settings_auto_archive_hint">Seçilen süre boyunca yeni mesajı olmayan sohbetler arşive taşınır.</string>
-    <plurals name="settings_auto_archive_days">
-        <item quantity="one">%1$d gün</item>
-        <item quantity="other">%1$d gün</item>
-    </plurals>
-    <string name="settings_keep_run_screens">Adım ekran görüntülerini kaydet</string>
-    <string name="settings_notif_master">Bildirimlere izin verin</string>
-    <string name="settings_notif_off_note">Açtığınızda Nusa, onay veya yanıt gerektiğinde ve bir görev bittiğinde size haber verir.</string>
-    <string name="settings_task_notifs">Görev bildirimleri</string>
-    <string name="settings_live_task_updates">Canlı görev güncellemeleri</string>
-    <string name="settings_live_task_updates_detail">Çalışan görevlerinizin durum çubuğunda gösterilip gösterilmeyeceğini seçin</string>
-    <string name="settings_scheduled_quiet">Zamanlanmış görev sessiz saatleri</string>
-    <string name="settings_scheduled_quiet_start">Başlangıç saati</string>
-    <string name="settings_scheduled_quiet_end">Bitiş saati</string>
-    <string name="settings_scheduled_quiet_equal">Bildirimleri susturmak için farklı başlangıç ve bitiş saatleri seçin.</string>
+    <string name="settings_sandbox_sub">Nusa\'nın dosyaları işleyip betik çalıştırdığı yer</string>
+    <string name="settings_sandbox_aliases">sandbox hesaplama ortamı</string>
+    <string name="provider_custom_headers">Özel istek başlıkları</string>
+    <string name="provider_custom_headers_hint">Her istekte kullanılan API anahtarını eklemek için değere {{apiKey}} yazın.</string>
+    <string name="provider_custom_header_delete">Başlığı sil</string>
+    <string name="provider_custom_header_enabled">Başlığı etkinleştir</string>
+    <string name="provider_header_invalid_name">Geçerli ve ayrılmamış bir başlık adı girin.</string>
+    <string name="provider_header_duplicate">Başlık adları büyük ve küçük harf ayrımı olmadan benzersiz olmalıdır.</string>
+    <string name="provider_header_invalid_value">Satır sonu içermeyen, boş olmayan bir ASCII değeri girin.</string>
+    <string name="provider_custom_headers_saved">Başlıklar kaydedildi</string>
+    <string name="provider_custom_headers_failed">Başlıklar kaydedilemedi. Tekrar deneyin.</string>
 </resources>

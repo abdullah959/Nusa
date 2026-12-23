@@ -7,7 +7,6 @@
     <string name="messaging_channels_none_connected">未接続</string>
     <string name="messaging_wechat_subtitle">WeChat の個人チャットから Nusa を操作</string>
     <string name="messaging_telegram_subtitle">個人の Telegram ボット DM で Nusa を操作</string>
-    <string name="channel_unlock_failed">%1$s のタスクでスマートフォンのスリープ解除またはロック解除ができませんでした。手動でロックを解除するか、Nusa の %1$s 設定のスリープ解除とロック解除の権限、および「設定 › パソコンと接続」のリモートロック解除の権限と保存済みの認証情報を確認してください。</string>
     <string name="channel_unsupported_message">この種類のメッセージにはまだ対応していません。テキストか画像を送ってください。</string>
     <string name="channel_confirm_ask">Nusa から確認です：%1$s\n進めるなら 1 と返信してください。ほかの返信や返信なしの場合は行いません。</string>
 </resources>

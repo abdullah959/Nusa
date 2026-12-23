@@ -8,19 +8,16 @@
     <string name="task_fail_tool_call_as_text">モデルのツール呼び出しがサーバーに認識されず、テキストのまま返されたため実行できませんでした。</string>
     <string name="task_fail_model_exception">モデルの呼び出しで異常が発生しました：%1$s</string>
     <string name="task_fail_guard_stop">安全のため停止しました（%1$s）：%2$s。</string>
-    <string name="task_fail_guard_repeating">同じ操作を繰り返しても効果がありません</string>
+    <string name="task_fail_guard_circling">同じいくつかの画面に何度も戻り、先に進めませんでした</string>
     <string name="task_fail_guard_unresponsive">この画面のコントロールを読み取れず、タップやスワイプにも反応しません。このアプリは Nusa の自動操作に応答しない可能性があります</string>
     <string name="task_fail_guard_no_progress">何度か操作しても画面が変わりません</string>
     <string name="task_fail_guard_read_loop">ページが変わらず、繰り返し読んでも目的の内容が見つかりません</string>
     <string name="task_fail_guard_failures">操作が連続して失敗しました</string>
     <string name="task_fail_guard_sandbox_loop">同じコマンドをそのまま繰り返しても失敗します</string>
-    <string name="task_fail_guard_other">操作の保護機能が作動しました</string>
     <string name="task_fail_auth">モデルサービスがリクエストを拒否しました：API キーが無効か権限がありません。設定で API キーが正しいか、このモデルを使う権限があるか確認してください。</string>
     <string name="task_fail_illegal_header">API キーに使用できない文字が含まれています。設定 › モデルでキーそのものだけを貼り付け、説明文・改行・絵文字を含めないでください。</string>
     <string name="task_fail_quota">モデルアカウントの利用枠を使い切りました。プロバイダーのアカウント残高やプランを確認してください。</string>
-    <string name="task_fail_task_budget">このタスクの予算 %1$d トークンに達し、タスクは完了しませんでした。</string>
-    <string name="task_fail_daily_budget">プロバイダー「%1$s」が本日の予算 %2$d トークンに達し、タスクは完了しませんでした。ローカルの日付が変わると自動的に戻ります。</string>
-    <string name="task_fail_proactive_budget">プロアクティブ機能が本日の予算上限に達しました。ローカルの日付が変わると自動的に戻ります。</string>
+    <string name="task_fail_proactive_budget">通知の読み取りが本日の予算上限に達しました。ローカルの日付が変わると自動的に戻ります。</string>
     <string name="task_fail_check_generic">設定 › モデルでモデル名と Base URL が正しいか確認してください。</string>
     <string name="task_fail_check_named">設定 › モデルで、モデル名（完全なモデル ID。Gemini なら gemini-flash-latest のような形）を確認するか、対応するプリセットに切り替えてください。</string>
     <string name="task_fail_not_found_said_named">モデル「%1$s」の呼び出しでサーバーの応答：%2$s。モデル名が誤っているか、サービスが一時的に利用できない可能性があります。%3$s</string>
@@ -46,8 +43,8 @@
     <string name="task_fail_bad_response_stream">%1$s。モデルのストリーミング応答の途中で起きたエラーで、再試行しても同じでした。中継サービスやプロバイダーの一時的な不具合の可能性が高いです。しばらくしてから再試行するか、別のモデルを使ってください。</string>
     <string name="task_fail_bad_response_config">%1$s。Base URL と API の種類が合っているか確認してください。</string>
     <string name="task_fail_chatgpt_limit">ChatGPT の利用枠を使い切りました。しばらくしてから再試行してください。使用量は ChatGPT の設定 / 使用量（chatgpt.com/settings/usage）で確認できます。Plus の 5 時間ごとの枠は ChatGPT でログインした他のアプリと共有です。先に別のモデルに切り替えることもできます。</string>
-    <string name="task_fail_chatgpt_not_eligible">このアカウントは他のアプリで ChatGPT の利用枠を使えません（Plus または Pro が必要で、地域とアカウント設定が許可している必要があります）。別のモデルを使えます。</string>
-    <string name="task_fail_chatgpt_not_eligible_detail">このアカウントは他のアプリで ChatGPT の利用枠を使えません（Plus または Pro が必要で、地域とアカウント設定が許可している必要があります）。サーバーの説明：%1$s。別のモデルを使えます。</string>
+    <string name="task_fail_chatgpt_not_eligible">このアカウントは他のアプリで ChatGPT の利用枠を使えません（Go / Plus / Pro / Business が必要で、地域とアカウント設定が許可している必要があります）。別のモデルを使えます。ChatGPT Business の場合は、ワークスペース管理者が他のアプリでのプラン利用を許可している必要もあります(管理コンソール › External access)。</string>
+    <string name="task_fail_chatgpt_not_eligible_detail">このアカウントは他のアプリで ChatGPT の利用枠を使えません（Go / Plus / Pro / Business が必要で、地域とアカウント設定が許可している必要があります）。サーバーの説明：%1$s。別のモデルを使えます。ChatGPT Business の場合は、ワークスペース管理者が他のアプリでのプラン利用を許可している必要もあります(管理コンソール › External access)。</string>
     <string name="task_fail_sign_in_expired">%1$s のログインが無効になりました。設定 › モデルで %1$s に再ログインしてください。</string>
     <string name="task_fail_plan_not_allowed">%1$s のサブスクリプションプランではこの API を使えません（HTTP 403）。%1$s の API キーを使うか、設定 › モデルで別のモデルにしてください。</string>
     <string name="task_fail_plan_not_allowed_detail">%1$s のサブスクリプションプランではこの API を使えません（HTTP 403）。サーバーの説明：%2$s。%1$s の API キーを使うか、設定 › モデルで別のモデルにしてください。</string>
@@ -59,5 +56,4 @@
     <string name="task_fail_group_exhausted_detail">モデルグループ「%1$s」のモデルがすべて上限に達しました（%2$s）。しばらくしてから再試行するか、グループ設定を調整してください。</string>
     <string name="task_fail_cancelled">キャンセルしました</string>
     <string name="task_fail_aborted">タスクが異常終了しました</string>
-    <string name="task_fail_auth_detail">The model service rejected the request for 「%3$s」 (HTTP %1$d: %2$s). Check in Settings that the API key is correct and allowed to use this model.</string>
 </resources>

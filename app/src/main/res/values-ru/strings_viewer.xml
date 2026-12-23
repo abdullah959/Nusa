@@ -17,4 +17,7 @@
     <string name="viewer_copied">Скопировано</string>
     <string name="viewer_copied_part">Скопировано (только начало)</string>
     <string name="viewer_copy_failed">Слишком большой объём для копирования</string>
+    <string name="viewer_save_to_phone">Сохранить на телефон</string>
+    <string name="viewer_saved_to_phone">Сохранено в Download/Nusa</string>
+    <string name="viewer_save_failed">Не удалось сохранить на телефон</string>
 </resources>

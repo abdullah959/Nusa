@@ -3,6 +3,8 @@
     <string name="confirm_note">Tudo que envolve gastar dinheiro precisa da sua aprovação todas as vezes.</string>
     <string name="confirm_pay">Pagar</string>
     <string name="confirm_delete">Excluir</string>
+    <string name="confirm_clear_app_data">Limpar todos os dados de %1$s</string>
+    <string name="confirm_uninstall_app">Desinstalar %1$s</string>
     <string name="confirm_order">Fazer pedido</string>
     <string name="confirm_submit">Enviar</string>
     <string name="confirm_other">Outra ação</string>

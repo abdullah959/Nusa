@@ -5,14 +5,8 @@
     <string name="calls_device_open_app_settings">Открыть разрешения приложения</string>
     <string name="calls_device_system_settings_failed">Не удалось открыть системные настройки. Откройте сведения о приложении в настройках Android.</string>
     <string name="calls_background_auto_off">Автоответ отключён</string>
-    <string name="calls_background_battery">Батарея и фоновая активность</string>
-    <string name="calls_background_battery_managed">Android применяет оптимизацию батареи</string>
-    <string name="calls_background_battery_restricted">Android сообщает об ограничении фоновой активности</string>
-    <string name="calls_background_battery_unknown">Не удалось проверить настройки батареи</string>
-    <string name="calls_background_battery_unrestricted">Android сообщает об исключении из оптимизации батареи</string>
     <string name="calls_background_lock_screen_note">Для входящих звонков разрешите уведомления на экране блокировки. Если ожидание часто прекращается, проверьте настройки батареи и фоновой работы. Работа службы не подтверждает, что автоответ сработает на заблокированном телефоне.</string>
     <string name="calls_background_not_running">Остановлено · автоответ работает только в открытом приложении на разблокированном телефоне</string>
-    <string name="calls_background_open_battery">Открыть настройки батареи</string>
     <string name="calls_background_running">Работает</string>
     <string name="calls_background_service">Ожидание входящих звонков</string>
     <string name="calls_background_settings">Фоновая работа и экран блокировки</string>

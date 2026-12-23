@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="call_persona_title">통화 페르소나</string>
-    <string name="call_persona_off">꺼짐</string>
-    <string name="call_persona_intro">중국어 통화에서 Mika가 고른 페르소나로 말하고 허용한 개인 정보를 쓸 수 있습니다. 중국어 통화에만 쓰이며 다른 언어 통화는 바뀌지 않습니다.</string>
-    <string name="call_persona_honest">로봇이냐고 진지하게 물으면 Mika는 AI라고 솔직하게 말합니다.</string>
-    <string name="call_persona_enable">페르소나로 말하기</string>
-    <string name="call_persona_scripted">대사 미리 준비</string>
-    <string name="call_persona_scripted_sub">용건이 있는 표준 발신 통화에서 전화를 거는 동안 용건과 예상 답변을 미리 써 두고, 상대가 말을 마치면 결정 서비스가 골라 바로 재생합니다. 결정 서비스 설정이 필요합니다.</string>
-    <string name="call_persona_focus">용건에 집중</string>
-    <string name="call_persona_focus_sub">표준 통화에서 Mika에게 하는 이 용건 관련 말에만 답하고, 주변 사람 말소리나 TV 소리에는 답하지 않습니다.</string>
+    <string name="call_persona_none_sub">Nusa의 평소 말투</string>
+    <string name="call_persona_none">페르소나 사용 안 함</string>
+    <string name="call_persona_intro">중국어 통화에서 Nusa가 고른 페르소나로 말하고 허용한 개인 정보를 쓸 수 있습니다. 중국어 통화에만 쓰이며 다른 언어 통화는 바뀌지 않습니다.</string>
+    <string name="call_persona_honest">로봇이냐고 진지하게 물으면 Nusa는 AI라고 솔직하게 말합니다.</string>
     <string name="call_persona_owner_name">부를 호칭</string>
     <string name="call_persona_owner_name_empty">설정 안 함</string>
     <string name="call_persona_owner_name_note">통화 중 나를 부르는 호칭(예: 성 + 님). 페르소나 카드의 {owner}가 이것으로 바뀝니다.</string>
     <string name="call_persona_cards">페르소나 카드</string>
-    <string name="call_persona_in_use">사용 중</string>
-    <string name="call_persona_use">이 카드 사용</string>
     <string name="call_persona_card_add">새 페르소나 카드</string>
     <string name="call_persona_card_edit">페르소나 카드 편집</string>
     <string name="call_persona_card_delete">삭제</string>

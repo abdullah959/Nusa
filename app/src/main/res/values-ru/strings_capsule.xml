@@ -26,7 +26,6 @@
     <string name="capsule_stopped">Остановлено</string>
     <string name="capsule_stop">Остановить</string>
     <string name="capsule_expand">Развернуть задачу</string>
-    <string name="capsule_talk">Поговорить с Nusa</string>
     <string name="capsule_swap_side">Переместить на другую сторону</string>
     <string name="capsule_desc_needs">%1$s, нажмите, чтобы заняться</string>
     <string name="capsule_desc_running">Nusa работает: %1$s, нажмите, чтобы узнать подробности</string>
@@ -68,7 +67,6 @@
     <string name="region_capture_arrow">Стрелка</string>
     <string name="region_capture_text">Текст</string>
     <string name="region_capture_text_hint">Введите текст</string>
-    <string name="region_capture_text_place">Поместить текст</string>
     <string name="region_capture_frozen">Экран заморожен</string>
     <string name="region_capture_rotated">Экран повернулся, захват области отменён</string>
     <string name="capsule_look_group">Вид</string>

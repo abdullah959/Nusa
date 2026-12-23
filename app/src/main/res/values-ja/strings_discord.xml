@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="discord_title">Discord</string>
-    <string name="discord_entry_subtitle">自分のボットとのDMでMikaを操作</string>
+    <string name="discord_entry_subtitle">自分のボットとのDMでNusaを操作</string>
     <string name="discord_entry_unbound">未接続</string>
     <string name="discord_entry_paused">一時停止</string>
     <string name="discord_entry_connected">接続済み</string>
@@ -22,7 +22,7 @@
     <string name="discord_open_bot_dm">ボットのDMを開く</string>
     <string name="discord_waiting_pair">ペアリングDMを待機中…</string>
     <string name="discord_change_token">別のトークンを使う</string>
-    <string name="discord_pair_confirmed_reply">Mikaとのペアリングが完了しました！このDMからタスクや画像を送信できます。</string>
+    <string name="discord_pair_confirmed_reply">Nusaとのペアリングが完了しました！このDMからタスクや画像を送信できます。</string>
     <string name="discord_pair_success">Discordボットをペアリングしました</string>
     <string name="discord_status_connected">接続済み</string>
     <string name="discord_status_connected_detail">%1$s としてプライベートDMを待機しています。</string>
@@ -37,12 +37,10 @@
     <string name="discord_bot_label">ボット</string>
     <string name="discord_owner_label">ペアリング済みオーナー</string>
     <string name="discord_receive_title">Discordメッセージを受信</string>
-    <string name="discord_unlock_title">リモート画面ロック解除</string>
-    <string name="discord_unlock_subtitle">初期設定ではオフです。Discord DM から依頼した時に画面がロックされていれば、保存済みの PIN・パスワードでロック解除します。</string>
     <string name="discord_actions_section">操作</string>
     <string name="discord_send_test">テストメッセージを送信</string>
     <string name="discord_sending_test">送信中…</string>
-    <string name="discord_test_message">Mikaからのテストです。Discordチャンネルの接続準備が整いました。</string>
+    <string name="discord_test_message">Nusaからのテストです。Discordチャンネルの接続準備が整いました。</string>
     <string name="discord_test_sent">テストメッセージを送信しました</string>
     <string name="discord_test_failed">テストメッセージの送信に失敗しました</string>
     <string name="discord_unbind">Discordボットの連携を解除</string>

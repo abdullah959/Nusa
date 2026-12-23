@@ -37,8 +37,6 @@
     <string name="discord_bot_label">Bot</string>
     <string name="discord_owner_label">Eşleştirilen sahip</string>
     <string name="discord_receive_title">Discord mesajlarını al</string>
-    <string name="discord_unlock_title">Uzaktan ekran kilidi açma</string>
-    <string name="discord_unlock_subtitle">Varsayılan olarak kapalıdır. Nusa’ya DM attığınızda telefonunuz kilitliyse, kayıtlı PIN veya şifrenizle ekranı açmasına izin verir.</string>
     <string name="discord_actions_section">İşlemler</string>
     <string name="discord_send_test">Test mesajı gönder</string>
     <string name="discord_sending_test">Gönderiliyor…</string>

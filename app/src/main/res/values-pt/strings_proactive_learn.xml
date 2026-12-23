@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="proactive_learn_state">Aguardando %1$d · na memória %2$d</string>
-    <string name="proactive_learn_state_budget">O orçamento proativo de hoje acabou. O aprendizado continua amanhã.</string>
+    <string name="proactive_learn_state_budget">O orçamento de hoje para ler notificações acabou. O aprendizado continua amanhã.</string>
     <string name="proactive_learn_state_store">Não é possível abrir o armazenamento de temas agora. Vai tentar de novo mais tarde.</string>
     <string name="proactive_learn_state_sending">enviando um lote</string>
     <string name="proactive_learn_last">último aprendizado %1$s</string>

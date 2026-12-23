@@ -27,7 +27,6 @@
     <string name="chat_menu_tasks">Tarefas desta conversa</string>
     <string name="desk_tasks_empty">Ainda nenhuma tarefa foi pedida nesta conversa.</string>
     <string name="desk_card_earlier">%1$d passos anteriores</string>
-    <string name="desk_card_steps">%1$d passos</string>
     <string name="desk_card_detail">Ver processo ›</string>
     <string name="desk_pill_many">%1$d em andamento</string>
     <string name="desk_pill_waiting">· %1$d precisam de você</string>

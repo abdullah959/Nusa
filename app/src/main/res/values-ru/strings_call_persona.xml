@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="call_persona_title">Образ в звонках</string>
-    <string name="call_persona_off">Выключено</string>
+    <string name="call_persona_none_sub">Nusa говорит как обычно</string>
+    <string name="call_persona_none">Без образа</string>
     <string name="call_persona_intro">В звонках на китайском Nusa может говорить в выбранном вами образе и использовать разрешённые вами личные данные. Работает только в звонках на китайском; звонки на других языках не меняются.</string>
     <string name="call_persona_honest">Если всерьёз спросят, не робот ли это, Nusa честно скажет, что это ИИ.</string>
-    <string name="call_persona_enable">Говорить в образе</string>
-    <string name="call_persona_scripted">Готовить реплики заранее</string>
-    <string name="call_persona_scripted_sub">В стандартных исходящих звонках с задачей Nusa во время набора пишет цель звонка и вероятные ответы, а служба решений выбирает реплику и сразу её воспроизводит. Нужна настроенная служба решений.</string>
-    <string name="call_persona_focus">Держаться темы</string>
-    <string name="call_persona_focus_sub">В стандартных звонках Nusa отвечает только на то, что явно сказано ей по этому делу, а не на разговоры рядом или телевизор.</string>
     <string name="call_persona_owner_name">Как к вам обращаться</string>
     <string name="call_persona_owner_name_empty">Не задано</string>
     <string name="call_persona_owner_name_note">Как Nusa называет вас в звонках, например фамилия с обращением. {owner} в карточках заменяется этим.</string>
     <string name="call_persona_cards">Карточки образов</string>
-    <string name="call_persona_in_use">Используется</string>
-    <string name="call_persona_use">Использовать</string>
     <string name="call_persona_card_add">Новая карточка</string>
     <string name="call_persona_card_edit">Изменить карточку</string>
     <string name="call_persona_card_delete">Удалить</string>

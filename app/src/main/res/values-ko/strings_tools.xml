@@ -34,7 +34,7 @@
     <string name="tool_job_status">백그라운드 명령 확인</string>
     <string name="tool_job_output">백그라운드 출력 읽기</string>
     <string name="tool_job_stop">백그라운드 명령 중지</string>
-    <string name="tool_export_file">파일 내보내기</string>
+    <string name="tool_hand_over_file">파일 전달</string>
     <string name="tool_open_page">웹페이지 열기</string>
     <string name="tool_switch_tab">탭 전환</string>
     <string name="tool_switch_version">페이지 버전 전환</string>
@@ -109,6 +109,5 @@
     <string name="tool_task_memory_search">지난 작업 검색</string>
     <string name="tool_task_memory_timeline">지난 작업의 단계 읽기</string>
     <string name="tool_task_memory_step">지난 작업의 한 단계 읽기</string>
-    <string name="tool_list_directory_hints">기기 폴더 확인</string>
     <string name="tool_update_directory_description">폴더 설명 업데이트</string>
 </resources>

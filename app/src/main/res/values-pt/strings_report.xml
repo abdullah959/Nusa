@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="report_title">Relatório da tarefa</string>
-    <string name="report_entry_hint">Resultados · Detalhes · Capturas</string>
     <string name="report_no_answer">Nenhuma resposta final foi salva para esta tarefa.</string>
     <string name="report_screens">Capturas principais</string>
     <string name="report_view_step">Etapa %1$d · Abrir reprodução</string>

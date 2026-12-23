@@ -110,6 +110,7 @@
     <string name="licenses_note_kotlin">%1$s ve diğerleri ile %2$s. %3$s</string>
     <string name="licenses_note_otel">Ayrıntılı izler için OTLP mesaj tanımları. %1$s</string>
     <string name="licenses_note_protobuf">Ayrıntılı izler için Protobuf kodlaması. %1$s</string>
+    <string name="licenses_note_webrtc">Sürüm %1$s; ChatGPT Skydive gerçek zamanlı kontrolü ekranı aktarmak ve komut alışverişi yapmak için bunu kullanır. Lisans metni assets/licenses/WebRTC.txt içinde. %2$s</string>
     <string name="licenses_note_okhttp">Sürüm %1$s; model API’lerine erişmek için kullanılır. %2$s</string>
     <string name="licenses_note_okio">Sürüm %1$s; OkHttp’nin bir bağımlılığı. %2$s</string>
     <string name="licenses_note_androidx">%1$s ve diğer arayüz ve sistem bileşeni kitaplıkları. %2$s</string>
@@ -130,4 +131,5 @@
     <string name="licenses_note_models_dev">Yerleşik model bilgileri (bağlam, görsel anlama, araç çağırma, akıl yürütme) bunun verilerinden üretilir. %1$s</string>
     <string name="about_update_download_size">Güncellemeyi indir · %1$s</string>
     <string name="about_update_wifi_hint">Wi-Fi\'ye bağlanınca otomatik indirilir</string>
+    <string name="licenses_note_tailscale">“Tailscale kullan” uzaktan erişimi için istemci kitaplığı (tsnet), libmikats.so içinde. %1$s</string>
 </resources>

@@ -24,6 +24,7 @@
     <string name="voicecall_idle_line">Вы ещё здесь? Если ничего не услышу, я положу трубку.</string>
     <string name="voicecall_ended_background">Вернитесь в Nusa, чтобы продолжить</string>
     <string name="voicecall_error_auth">Учётные данные голосового сервиса отклонены — проверьте настройки</string>
+    <string name="voicecall_error_model_unavailable">Выбранная голосовая модель недоступна — выберите другую модель</string>
     <string name="voicecall_error_timeout">Время подключения истекло — попробуйте ещё раз</string>
     <string name="voicecall_error_disconnected">Соединение прервано</string>
     <string name="voicecall_error_rate_limited">Слишком много запросов — попробуйте позже</string>

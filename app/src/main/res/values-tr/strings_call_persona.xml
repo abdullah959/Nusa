@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="call_persona_title">Arama kişiliği</string>
-    <string name="call_persona_off">Kapalı</string>
+    <string name="call_persona_none_sub">Nusa her zamanki gibi konuşur</string>
+    <string name="call_persona_none">Persona yok</string>
     <string name="call_persona_intro">Çince aramalarda Nusa seçtiğiniz kişilikle konuşabilir ve izin verdiğiniz kişisel bilgileri kullanabilir. Yalnızca Çince aramalarda kullanılır; diğer dillerdeki aramalar değişmez.</string>
     <string name="call_persona_honest">Ciddi olarak robot olup olmadığı sorulursa Nusa dürüstçe bir yapay zekâ olduğunu söyler.</string>
-    <string name="call_persona_enable">Kişilikle konuş</string>
-    <string name="call_persona_scripted">Cümleleri önceden hazırla</string>
-    <string name="call_persona_scripted_sub">Görevli standart giden aramalarda Nusa numara çevrilirken amacı ve olası cevapları yazar, karşı taraf konuşmayı bitirince karar hizmeti birini seçip hemen çalar. Karar hizmetinin kurulmuş olması gerekir.</string>
-    <string name="call_persona_focus">Konuya odaklan</string>
-    <string name="call_persona_focus_sub">Standart aramalarda yalnızca Nusa\'ya bu arama hakkında açıkça söylenenlere cevap verir; yakında konuşanlara veya televizyona vermez.</string>
     <string name="call_persona_owner_name">Size nasıl hitap edilsin</string>
     <string name="call_persona_owner_name_empty">Ayarlanmadı</string>
     <string name="call_persona_owner_name_note">Nusa\'nın aramalarda sizden nasıl söz edeceği, örneğin soyadınız ve bir hitap. Kişilik kartlarındaki {owner} bununla değiştirilir.</string>
     <string name="call_persona_cards">Kişilik kartları</string>
-    <string name="call_persona_in_use">Kullanımda</string>
-    <string name="call_persona_use">Bu kartı kullan</string>
     <string name="call_persona_card_add">Yeni kişilik kartı</string>
     <string name="call_persona_card_edit">Kişilik kartını düzenle</string>
     <string name="call_persona_card_delete">Sil</string>

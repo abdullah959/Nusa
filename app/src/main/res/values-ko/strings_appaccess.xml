@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="appaccess_title">앱 접근</string>
-    <string name="appaccess_intro">Mika가 열고 조작할 수 있는 앱을 고르세요.</string>
+    <string name="appaccess_intro">Nusa가 열고 조작할 수 있는 앱을 고르세요.</string>
     <string name="appaccess_unavailable">앱 접근 설정을 읽을 수 없어서 지금은 모든 앱을 허용해요. 초기화하면 다시 설정할 수 있어요.</string>
     <string name="appaccess_reset">앱 접근 초기화</string>
     <string name="appaccess_search">앱 검색</string>
     <string name="appaccess_blocked">차단됨</string>
-    <string name="appaccess_allowed">허용됨</string>
     <string name="appaccess_revoke_share">%1$s 화면 공유 취소</string>
 
 

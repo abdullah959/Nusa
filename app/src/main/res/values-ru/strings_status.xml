@@ -13,12 +13,9 @@
     <string name="payment_address">Адрес: %1$s</string>
     <string name="state_on">Включено</string>
     <string name="state_off">Выключено</string>
-    <string name="state_not_running">Не работает</string>
     <string name="stop_summarizing">Подводим итоги сделанного…</string>
-    <string name="notifications_title">Уведомления</string>
     <string name="channel_progress">Ход задач</string>
     <string name="channel_computer">Подключение к компьютеру</string>
-    <string name="notif_normal">Обычные</string>
     <plurals name="notif_lowered">
         <item quantity="one">%1$d не всплывает</item>
         <item quantity="few">%1$d не всплывают</item>
@@ -26,15 +23,6 @@
         <item quantity="other">%1$d не всплывают</item>
     </plurals>
     <string name="state_turned_off">Выключено</string>
-    <string name="notif_heads_up">Всплывающие</string>
-    <string name="notif_quiet">Только в шторке</string>
-    <string name="notif_app_on">Nusa может отправлять уведомления</string>
-    <string name="notif_app_off">Nusa не может отправлять уведомления, поэтому вы не увидите ход задач и сообщения</string>
-    <string name="notif_attention_when">Когда нужно взять управление, одобрить или ответить</string>
-    <string name="notif_result_when">Когда задача завершена</string>
-    <string name="notif_progress_when">Пока идёт задача; всегда в шторке</string>
-    <string name="notif_footer">Нажмите на пункт, чтобы открыть его системные настройки и изменить всплывающие окна и звук.</string>
-    <string name="notif_not_popping">Не всплывает, легко пропустить. Нажмите, чтобы включить</string>
     <string name="channel_result">Результаты задач</string>
     <string name="heads_up_action">Включить</string>
     <string name="heads_up_title">Уведомления «%1$s» не всплывают</string>

@@ -6,7 +6,6 @@
     <string name="appaccess_reset">Uygulama erişimini sıfırla</string>
     <string name="appaccess_search">Uygulama ara</string>
     <string name="appaccess_blocked">Engellendi</string>
-    <string name="appaccess_allowed">İzin verildi</string>
     <string name="appaccess_revoke_share">%1$s için ekran paylaşımını iptal et</string>
 
 

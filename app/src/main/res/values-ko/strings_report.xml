@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="report_title">작업 보고서</string>
-    <string name="report_entry_hint">결과 · 세부 정보 · 스크린샷</string>
     <string name="report_no_answer">이 작업의 최종 답변이 저장되지 않았습니다.</string>
     <string name="report_screens">주요 화면</string>
     <string name="report_view_step">%1$d단계 · 재생 열기</string>

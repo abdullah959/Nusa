@@ -22,7 +22,6 @@
     <string name="guard_stop">ガードが停止しました</string>
     <string name="guard_warn">ガードの警告</string>
     <string name="guard_with_what">%1$s: %2$s</string>
-    <string name="guard_repeating">同じ操作を繰り返しています</string>
     <string name="guard_no_progress">画面が変化しません</string>
     <string name="guard_failures">操作の失敗が続いています</string>
     <string name="err_ref_expired">画面が変わりました。見直しが必要です</string>
@@ -90,6 +89,4 @@
     <string name="timeline_running">実行中</string>
     <string name="timeline_step_limit">ステップ</string>
     <string name="timeline_step_limit_value">%1$d / %2$d</string>
-    <string name="timeline_token_budget">Token 予算</string>
-    <string name="timeline_token_budget_value">%1$s / %2$s</string>
 </resources>

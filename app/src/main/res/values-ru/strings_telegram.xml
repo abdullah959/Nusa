@@ -43,9 +43,6 @@
 
     <string name="telegram_connection">Подключение</string>
     <string name="telegram_receive">Принимать сообщения Telegram</string>
-    <string name="telegram_allow_unlock">Разрешить удалённую разблокировку</string>
-    <string name="telegram_allow_unlock_sub">Выключено по умолчанию. Если экран заблокирован при сообщении из Telegram, Nusa сможет разбудить и разблокировать телефон сохранённым PIN-кодом или паролем.</string>
-    <string name="telegram_allow_unlock_foot">Перед включением удалённой разблокировки сохраните PIN-код или пароль экрана в «%1$s › %2$s › %3$s».</string>
     <string name="telegram_bot_label">Бот</string>
     <string name="telegram_owner_label">Владелец</string>
     <string name="telegram_test_send">Отправить тест</string>
@@ -61,7 +58,7 @@
     <string name="telegram_cap_text">Текстовые задачи и уточнения</string>
     <string name="telegram_cap_images">Отправка и получение изображений</string>
     <string name="telegram_cap_long_replies">Авторазбиение длинных ответов (4096+ симв.)</string>
-    <string name="telegram_cap_phone">Автоматизация телефона и разблокировка</string>
+    <string name="telegram_cap_phone">Удалённые задачи на телефоне</string>
     <string name="telegram_footer">Личные чаты: здесь с Nusa может говорить только ваш привязанный аккаунт Telegram. Группы и другие люди игнорируются, если не включить «Серверы и группы».</string>
 
     <string name="telegram_notif_title">Nusa Telegram активен</string>

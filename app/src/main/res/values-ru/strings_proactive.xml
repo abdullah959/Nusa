@@ -29,7 +29,6 @@
     <string name="proactive_triage_capped">у приложения исчерпан дневной лимит уведомлений</string>
     <string name="notice_hint_title">Стоит показать</string>
     <string name="notice_hint_capsule_desc">Nusa, уведомлений, которые стоит показать: %1$d</string>
-    <string name="notice_hint_open">Показать важные уведомления</string>
     <string name="notice_hint_entry">Стоит показать (%1$d)</string>
     <string name="notice_hint_feedback">Просмотрено %1$d · закрыто до просмотра %2$d</string>
     <string name="notice_hint_reason">Почему: %1$s</string>

@@ -11,10 +11,8 @@
     <string name="settings_model">モデル</string>
     <string name="settings_not_set">未設定</string>
     <string name="settings_phone_ops">スマホの操作</string>
-    <string name="settings_during_work">タスクの実行</string>
-    <string name="settings_saved_data">保存したデータ</string>
     <string name="settings_advanced">詳細設定</string>
-    <string name="settings_sandbox">ファイルと計算環境</string>
+    <string name="settings_sandbox">ランタイム</string>
     <string name="settings_developer">開発者向けオプション</string>
     <string name="settings_about">Nusa について</string>
     <string name="pill_unsupported">非対応</string>
@@ -23,9 +21,9 @@
     <string name="sandbox_ready">準備完了</string>
     <string name="sandbox_preparing">準備中</string>
     <string name="sandbox_not_prepared">未設定</string>
-    <string name="settings_status">状態</string>
     <string name="settings_a11y">ユーザー補助サービス</string>
     <string name="settings_pace">操作のペース</string>
+    <string name="settings_pace_all_apps">すべてのアプリ</string>
     <string name="settings_pace_fast">速い(デフォルト)</string>
     <string name="settings_pace_fast_short">速い</string>
     <string name="settings_pace_fast_detail">ステップ間で止まりません</string>
@@ -41,7 +39,6 @@
     <string name="settings_pace_follow_global">全体設定に従う</string>
     <string name="settings_pace_follow_global_now">全体設定に従う（%1$s）</string>
     <string name="capsule_settings_title">フローティングカプセル</string>
-    <string name="capsule_settings_sub">ほかのアプリを使っている間も、画面上でタスクの進行状況を確認できます</string>
     <string name="capsule_settings_background">スマホによっては、バックグラウンドのアプリが終了されます。カプセルが消える場合は、スマホのシステム設定で、Nusa のバックグラウンド実行と自動起動を許可してください。</string>
     <string name="capsule_mode_off">オフ</string>
     <string name="capsule_mode_tasks">タスク中</string>
@@ -50,9 +47,7 @@
     <string name="capsule_mode_tasks_detail">タスクの実行中や対応待ちの間だけ表示し、終わって数秒後に消えます</string>
     <string name="capsule_mode_always_detail">タスクがないときも、Nusa のアイコンを画面に表示し続けます</string>
     <string name="capsule_idle_opacity">待機時の不透明度</string>
-    <string name="capsule_idle_opacity_detail">数秒間操作しないときの表示の濃さ。対応が必要な状態は常に完全不透明で表示します</string>
     <string name="capsule_card_size">カードサイズ</string>
-    <string name="capsule_card_size_detail">展開したカードと文字をまとめて拡大・縮小します。しまったカプセルは変わりません</string>
     <string name="capsule_card_size_small">小</string>
     <string name="capsule_card_size_normal">標準</string>
     <string name="capsule_card_size_large">大</string>
@@ -60,11 +55,11 @@
     <string name="loading">読み込み中</string>
     <string name="clear">消去</string>
     <string name="net_proxy">ネットワークプロキシ</string>
-    <string name="net_proxy_hint">Nusa のモデル呼び出し(チャット、モデル一覧、アカウントでのサインイン)、アプリ内でのアップデートのダウンロード、内蔵ブラウザ、そして「ファイルと計算環境」のコマンド(そこでネットワーク接続がオンのとき)に使われます。このスマホやローカルネットワーク上のアドレス(localhost、192.168.x.x、10.x.x.x、.local で終わる名前)は常に直接接続するので、ローカルのモデルもそのまま使えます。user:password@ を含めることができ、このスマホに暗号化して保存されます。直接接続する場合は空欄にしてください。</string>
+    <string name="net_proxy_hint">Nusa のモデル呼び出し(チャット、モデル一覧、アカウントでのサインイン)、アプリ内でのアップデートのダウンロード、内蔵ブラウザ、そして「ランタイム」のコマンド(そこでネットワーク接続がオンのとき)に使われます。このスマホやローカルネットワーク上のアドレス(localhost、192.168.x.x、10.x.x.x、.local で終わる名前)は常に直接接続するので、ローカルのモデルもそのまま使えます。user:password@ を含めることができ、このスマホに暗号化して保存されます。直接接続する場合は空欄にしてください。</string>
     <string name="net_proxy_summary">モデルのリクエスト、更新、内蔵ブラウザ、ファイル環境のコマンドはこのプロキシを通ります。</string>
     <string name="details">詳細</string>
     <string name="net_proxy_invalid">http://ホスト:ポート の形式で入力してください(socks5、socks5h、https も使えます)。ホストの前に user:password@ を付けることもできます。</string>
-    <string name="net_proxy_container_only">https:// のプロキシは「ファイルと計算環境」のコマンドだけに使われ、Mika 自身の接続は直接接続のままです。すべてに使うには http:// か socks5:// を指定してください。</string>
+    <string name="net_proxy_container_only">https:// のプロキシは「ランタイム」のコマンドだけに使われ、Nusa 自身の接続は直接接続のままです。すべてに使うには http:// か socks5:// を指定してください。</string>
     <string name="net_proxy_browser_unsupported">このスマホの WebView はアプリ単位のプロキシに対応していないため、内蔵ブラウザは直接接続します。</string>
     <string name="net_proxy_browser_socks_auth">内蔵ブラウザはユーザー名とパスワードが必要な SOCKS プロキシを使えないため、直接接続します。</string>
     <string name="net_proxy_unreachable">ネットワークプロキシに接続できないか、プロキシがリクエストを転送しませんでした。プロキシが動いているか、設定 › 詳細設定 › ネットワークプロキシ のアドレスが正しいか確認してください。</string>
@@ -96,7 +91,6 @@
     <string name="accent_teal">ティール</string>
     <string name="accent_graphite">グラファイト</string>
     <string name="skin_group">背景画像</string>
-    <string name="skin_pick">写真から選ぶ</string>
     <string name="skin_clear">無地の背景に戻す</string>
     <string name="skin_failed">この画像を読み込めませんでした</string>
     <string name="skin_change">別の画像を選ぶ</string>
@@ -193,13 +187,6 @@
     <string name="mcp_custom_timeout">接続タイムアウト(秒)</string>
     <string name="mcp_custom_preview">結果プレビューの長さ</string>
     <string name="mcp_custom_budget">タスクあたりのコスト上限</string>
-    <string name="settings_show_task_cost">タスクの費用を表示</string>
-    <string name="settings_task_token_budget">タスクごとの Token 予算</string>
-    <string name="settings_task_token_budget_sub">プロバイダーが報告した入力・出力 Token のみを集計します。予算に達すると次のリクエストを開始しません。実行中のリクエストで予算を超える場合があり、使用量が報告されない呼び出しは 0 として扱います。</string>
-    <string name="settings_token_budget_unlimited">制限なし</string>
-    <string name="settings_token_budget_custom">カスタム Token 予算</string>
-    <string name="settings_token_budget_apply">使用</string>
-    <string name="settings_token_budget_invalid">%1$s〜%2$s の整数を入力してください。</string>
     <string name="settings_path_sidebar">サイドバー</string>
     <string name="settings_extensions">拡張</string>
     <string name="settings_advanced_other">その他</string>
@@ -211,7 +198,6 @@
     <string name="settings_search_empty">一致する設定はありません</string>
     <string name="settings_splash_skip">起動広告を自動スキップ</string>
     <string name="settings_splash_skip_sub">自分でアプリを開いたとき「スキップ」を押します</string>
-    <string name="settings_work_group_pocket">ポケットの中</string>
     <plurals name="settings_memory_count">
         <item quantity="other">%1$d 件</item>
     </plurals>
@@ -222,19 +208,15 @@
     <string name="mcp_servers_added">追加済み · %1$d</string>
     <string name="mcp_catalog_section">サービス一覧 · %1$d</string>
     <string name="mcp_catalog_added">追加済み</string>
-    <string name="settings_auto_archive">チャットを自動アーカイブ</string>
-    <string name="settings_auto_archive_hint">選んだ期間、新しいメッセージがないチャットをアーカイブに移します。</string>
-    <plurals name="settings_auto_archive_days">
-        <item quantity="other">%1$d 日</item>
-    </plurals>
-    <string name="settings_keep_run_screens">操作のスクリーンショットを保存</string>
-    <string name="settings_notif_master">通知を許可</string>
-    <string name="settings_notif_off_note">オンにすると、確認や回答が必要なときやタスクが終わったときにお知らせします。</string>
-    <string name="settings_task_notifs">タスクの通知</string>
-    <string name="settings_live_task_updates">タスクのライブ通知</string>
-    <string name="settings_live_task_updates_detail">実行中のタスクをステータスバーに表示するか選べます</string>
-    <string name="settings_scheduled_quiet">定期タスクの通知を静かにする時間帯</string>
-    <string name="settings_scheduled_quiet_start">開始時刻</string>
-    <string name="settings_scheduled_quiet_end">終了時刻</string>
-    <string name="settings_scheduled_quiet_equal">通知を静かにするには、開始時刻と終了時刻を別々に設定してください。</string>
+    <string name="settings_sandbox_sub">Nusa がファイルを処理し、スクリプトを実行する場所</string>
+    <string name="settings_sandbox_aliases">サンドボックス 計算環境</string>
+    <string name="provider_custom_headers">カスタムリクエストヘッダー</string>
+    <string name="provider_custom_headers_hint">値に {{apiKey}} と入力すると、リクエストごとに使用する API キーに置き換わります。</string>
+    <string name="provider_custom_header_delete">ヘッダーを削除</string>
+    <string name="provider_custom_header_enabled">このヘッダーを有効にする</string>
+    <string name="provider_header_invalid_name">予約名以外の有効なヘッダー名を入力してください。</string>
+    <string name="provider_header_duplicate">大文字と小文字を区別せずに一意の名前を付けてください。</string>
+    <string name="provider_header_invalid_value">改行を含まない空でない ASCII 値を入力してください。</string>
+    <string name="provider_custom_headers_saved">ヘッダーを保存しました</string>
+    <string name="provider_custom_headers_failed">ヘッダーを保存できませんでした。もう一度お試しください。</string>
 </resources>

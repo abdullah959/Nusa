@@ -8,7 +8,7 @@
     <string name="usage_title">토큰 사용량</string>
     <string name="usage_none">아직 없음</string>
     <string name="usage_empty_title">이 기간의 사용량이 없어요</string>
-    <string name="usage_empty_body">Mika에게 일을 시키면 사용한 토큰이 여기에 기록돼요.</string>
+    <string name="usage_empty_body">Nusa에게 일을 시키면 사용한 토큰이 여기에 기록돼요.</string>
     <string name="usage_note">수치는 제공업체가 보고한 값이며 이 휴대전화에만 저장돼요.</string>
     <string name="usage_total">합계</string>
     <string name="usage_trend">추이</string>
@@ -34,17 +34,14 @@
     <string name="usage_input">입력</string>
     <string name="usage_output">출력</string>
     <string name="usage_calls">호출</string>
-    <string name="usage_allowance_title">현재 한도</string>
     <string name="usage_allowance_loading">한도 확인 중…</string>
     <string name="usage_allowance_unavailable">일시적으로 조회할 수 없음</string>
     <string name="usage_allowance_balance">계정 잔액 %1$s</string>
     <string name="usage_allowance_key_limit">키의 남은 지출 한도 %1$s</string>
     <string name="usage_allowance_no_key_limit">이 키에 지출 한도가 설정되지 않음</string>
-    <string name="usage_allowance_view_balance">계정 잔액 보기</string>
     <string name="usage_allowance_reset_daily">매일 초기화</string>
     <string name="usage_allowance_reset_weekly">매주 초기화</string>
     <string name="usage_allowance_reset_monthly">매월 초기화</string>
-    <string name="usage_allowance_updated">마지막 업데이트 %1$s</string>
     <string name="usage_allowance_self_hosted">자체 호스팅 연결</string>
     <string name="usage_allowance_unsupported">이 연결은 한도 조회를 지원하지 않음</string>
     <string name="chat_usage_title">대화 사용량 및 컨텍스트</string>

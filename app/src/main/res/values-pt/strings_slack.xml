@@ -42,8 +42,6 @@
     <string name="slack_workspace_label">Workspace</string>
     <string name="slack_owner_label">Dono pareado</string>
     <string name="slack_receive_title">Receber mensagens do Slack</string>
-    <string name="slack_unlock_title">Desbloqueio remoto de tela</string>
-    <string name="slack_unlock_subtitle">Desativado por padrão. Se o celular estiver bloqueado quando você mandar DM no Slack, permite desbloquear a tela com seu PIN ou senha salvos.</string>
     <string name="slack_actions_section">Ações</string>
     <string name="slack_send_test">Enviar mensagem de teste</string>
     <string name="slack_sending_test">Enviando teste…</string>

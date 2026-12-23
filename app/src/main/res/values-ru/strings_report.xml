@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="report_title">Отчёт о задаче</string>
-    <string name="report_entry_hint">Результаты · Подробности · Снимки экрана</string>
     <string name="report_no_answer">Итоговый ответ для этой задачи не сохранён.</string>
     <string name="report_screens">Основные снимки</string>
     <string name="report_view_step">Шаг %1$d · Открыть воспроизведение</string>

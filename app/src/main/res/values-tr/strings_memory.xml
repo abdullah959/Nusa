@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ok_yes">Tamam</string>
-    <string name="no_thanks">Hayır teşekkürler</string>
     <string name="undo">Geri al</string>
     <string name="take_a_look">Bir bak</string>
     <string name="restore">Geri yükle</string>
     <string name="memory_about_you">Hakkınızda</string>
     <string name="memory_preferences">Tercihler</string>
     <string name="memory_procedures">Nasıl yapılırlar</string>
-    <string name="memory_fact">Olgular</string>
     <string name="search">Ara</string>
     <string name="memory_unreadable">Önceki bellek okunamadı; bir kenara ayrıldı ve Nusa baştan başlıyor.</string>
     <string name="memory_memory">Bellek</string>
@@ -56,4 +54,5 @@
     <string name="skills_imported">İçe aktarıldı</string>
     <string name="skill_builtin_name">Yerleşik bir beceri zaten bu ada sahip. Yeniden adlandırıp tekrar deneyin.</string>
     <string name="skill_draft_pending">Bu ada sahip bir taslak zaten incelemeyi bekliyor. Önce onu ele alın.</string>
+    <string name="skills_teach_sub">Telefonda bir kez yapın, Nusa bunu beceri olarak öğrensin</string>
 </resources>

@@ -7,7 +7,6 @@
     <string name="messaging_channels_none_connected">Не подключено</string>
     <string name="messaging_wechat_subtitle">Управление Nusa из личного чата WeChat</string>
     <string name="messaging_telegram_subtitle">Управление Nusa через личные сообщения бота Telegram</string>
-    <string name="channel_unlock_failed">Задаче %1$s не удалось пробудить или разблокировать телефон. Разблокируйте его вручную или проверьте разрешение на пробуждение и разблокировку в настройках %1$s в Nusa, а также разрешение на удалённую разблокировку и сохранённые данные для разблокировки в разделе «Настройки › Подключить компьютер».</string>
     <string name="channel_unsupported_message">Такие сообщения пока не поддерживаются. Отправьте текст или изображения.</string>
     <string name="channel_confirm_ask">Nusa сначала нужно ваше согласие: %1$s\nОтветьте 1, чтобы продолжить; любой другой ответ или его отсутствие означает «нет».</string>
 </resources>

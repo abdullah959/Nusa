@@ -3,6 +3,8 @@
     <string name="confirm_note">돈이 나가는 일은 매번 확인을 받아요.</string>
     <string name="confirm_pay">결제</string>
     <string name="confirm_delete">삭제</string>
+    <string name="confirm_clear_app_data">%1$s의 모든 데이터 삭제</string>
+    <string name="confirm_uninstall_app">%1$s 앱 제거</string>
     <string name="confirm_order">주문하기</string>
     <string name="confirm_submit">제출</string>
     <string name="confirm_other">기타 동작</string>

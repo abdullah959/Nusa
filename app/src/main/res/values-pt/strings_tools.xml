@@ -34,7 +34,7 @@
     <string name="tool_job_status">Ver comando em segundo plano</string>
     <string name="tool_job_output">Ler saída em segundo plano</string>
     <string name="tool_job_stop">Parar comando em segundo plano</string>
-    <string name="tool_export_file">Exportar arquivo</string>
+    <string name="tool_hand_over_file">Entregar arquivo</string>
     <string name="tool_open_page">Abrir página da web</string>
     <string name="tool_switch_tab">Trocar de aba</string>
     <string name="tool_switch_version">Trocar a versão da página</string>
@@ -109,6 +109,5 @@
     <string name="tool_task_memory_search">Pesquisar tarefas anteriores</string>
     <string name="tool_task_memory_timeline">Ler as etapas de uma tarefa anterior</string>
     <string name="tool_task_memory_step">Ler uma etapa de uma tarefa anterior</string>
-    <string name="tool_list_directory_hints">Ver pastas do dispositivo</string>
     <string name="tool_update_directory_description">Atualizar descrição da pasta</string>
 </resources>

@@ -24,7 +24,6 @@
     <string name="capsule_stopped">Durduruldu</string>
     <string name="capsule_stop">Bunu yapmayı bırak</string>
     <string name="capsule_expand">Bu görevi genişlet</string>
-    <string name="capsule_talk">Nusa\'yla konuş</string>
     <string name="capsule_swap_side">Diğer tarafa taşı</string>
     <string name="capsule_desc_needs">%1$s, halletmek için dokunun</string>
     <string name="capsule_desc_running">Nusa çalışıyor: %1$s, ayrıntılar için dokunun</string>
@@ -64,7 +63,6 @@
     <string name="region_capture_arrow">Ok</string>
     <string name="region_capture_text">Metin</string>
     <string name="region_capture_text_hint">Metin yazın</string>
-    <string name="region_capture_text_place">Metni yerleştir</string>
     <string name="region_capture_frozen">Ekran donduruldu</string>
     <string name="region_capture_rotated">Ekran döndü, bu bölge yakalama iptal edildi</string>
     <string name="capsule_look_group">Görünüm</string>

@@ -3,6 +3,8 @@
     <string name="confirm_note">お金がかかる操作は、そのつど確認します。</string>
     <string name="confirm_pay">支払う</string>
     <string name="confirm_delete">削除</string>
+    <string name="confirm_clear_app_data">「%1$s」のすべてのデータを消去</string>
+    <string name="confirm_uninstall_app">「%1$s」をアンインストール</string>
     <string name="confirm_order">注文する</string>
     <string name="confirm_submit">送信</string>
     <string name="confirm_other">その他の操作</string>

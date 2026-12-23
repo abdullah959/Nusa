@@ -17,4 +17,7 @@
     <string name="viewer_copied">コピーしました</string>
     <string name="viewer_copied_part">コピーしました（最初の部分のみ）</string>
     <string name="viewer_copy_failed">大きすぎてコピーできません</string>
+    <string name="viewer_save_to_phone">スマホに保存</string>
+    <string name="viewer_saved_to_phone">Download/Nusa に保存しました</string>
+    <string name="viewer_save_failed">スマホに保存できませんでした</string>
 </resources>

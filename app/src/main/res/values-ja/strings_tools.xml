@@ -34,7 +34,7 @@
     <string name="tool_job_status">バックグラウンドコマンドを確認</string>
     <string name="tool_job_output">バックグラウンド出力を読む</string>
     <string name="tool_job_stop">バックグラウンドコマンドを停止</string>
-    <string name="tool_export_file">ファイルをエクスポート</string>
+    <string name="tool_hand_over_file">ファイルを渡す</string>
     <string name="tool_open_page">ウェブページを開く</string>
     <string name="tool_switch_tab">タブを切り替える</string>
     <string name="tool_switch_version">ページのバージョンを切り替える</string>
@@ -109,6 +109,5 @@
     <string name="tool_task_memory_search">過去のタスクを検索</string>
     <string name="tool_task_memory_timeline">過去のタスクの手順を読む</string>
     <string name="tool_task_memory_step">過去のタスクの1ステップを読む</string>
-    <string name="tool_list_directory_hints">端末のフォルダを確認</string>
     <string name="tool_update_directory_description">フォルダの説明を更新</string>
 </resources>

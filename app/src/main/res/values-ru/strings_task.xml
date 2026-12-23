@@ -33,7 +33,7 @@
         <item quantity="other">В очереди: перед вами %1$d задачи</item>
     </plurals>
     <string name="fail_no_main_model">Пригодной основной модели пока нет. Добавьте в настройках модель с вызовом инструментов.</string>
-    <string name="fail_model_untested">Основная модель ещё не прошла проверку у провайдера %1$s. Откройте «Настройки» › «Модели» › %1$s и нажмите «Проверить снова».</string>
+    <string name="fail_model_untested">Основная модель ещё не прошла проверку у провайдера %1$s. Откройте «Настройки» › «Модель» › %1$s и нажмите «Проверить снова».</string>
     <string name="fail_no_web">На этом устройстве нет доступа к интернету, поэтому проверить условие нельзя</string>
     <string name="task_waiting_display">В очереди: начнётся после завершения другой задачи</string>
     <string name="task_waiting_seat">Ждём, пока «%1$s» закончит работу с телефоном</string>
@@ -84,7 +84,6 @@
     <string name="screens_hide_preview">Скрыть экран в реальном времени</string>
     <string name="screens_waiting">Ожидание</string>
     <string name="screens_needs_you">Нужны вы</string>
-    <string name="task_trigger_time_limit">Задача по расписанию работала дольше %1$d мин., поэтому остановлена.</string>
     <string name="trigger_failed_streak">Задача по расписанию: неудачных запусков подряд — %1$d</string>
     <string name="trigger_failed_streak_hint">Можно приостановить или изменить этот план на странице задач по расписанию.</string>
     <string name="task_no_phone_helper_shizuku">Управление телефоном не готово. Запустите Shizuku и предоставьте Nusa разрешение (или проверьте «Управление телефоном» в настройках). Задачи в интернете и с файлами не затрагиваются.</string>

@@ -37,8 +37,6 @@
     <string name="discord_bot_label">Бот</string>
     <string name="discord_owner_label">Владелец</string>
     <string name="discord_receive_title">Принимать сообщения Discord</string>
-    <string name="discord_unlock_title">Удалённая разблокировка экрана</string>
-    <string name="discord_unlock_subtitle">Выключено по умолчанию. Если экран заблокирован при сообщении в ЛС Discord, Nusa сможет разблокировать его сохранённым PIN-кодом или паролем.</string>
     <string name="discord_actions_section">Действия</string>
     <string name="discord_send_test">Отправить тестовое сообщение</string>
     <string name="discord_sending_test">Отправка…</string>

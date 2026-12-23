@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="proactive_learn_state">Bekleyen %1$d · bellekte %2$d</string>
-    <string name="proactive_learn_state_budget">Bugünün proaktif bütçesi tükendi. Öğrenme yarın devam eder.</string>
+    <string name="proactive_learn_state_budget">Bugünün bildirim okuma bütçesi tükendi. Öğrenme yarın devam eder.</string>
     <string name="proactive_learn_state_store">Konu deposu şu an açılamıyor. Daha sonra tekrar deneyecek.</string>
     <string name="proactive_learn_state_sending">bir grup gönderiliyor</string>
     <string name="proactive_learn_last">son öğrenme %1$s</string>
