@@ -72,7 +72,6 @@
     <string name="screens_hide_preview">Ẩn màn hình trực tiếp</string>
     <string name="screens_waiting">Đang chờ</string>
     <string name="screens_needs_you">Cần bạn</string>
-    <string name="task_trigger_time_limit">Tác vụ theo lịch đã chạy lâu hơn %1$d phút, nên nó đã dừng.</string>
     <string name="trigger_failed_streak">Tác vụ theo lịch đã thất bại %1$d lần liên tiếp</string>
     <string name="trigger_failed_streak_hint">Bạn có thể tạm dừng hoặc thay đổi kế hoạch này trên trang Tác vụ theo lịch.</string>
     <string name="task_no_phone_helper_shizuku">Điều khiển điện thoại chưa sẵn sàng. Khởi động Shizuku và cấp quyền cho Nusa (hoặc kiểm tra Điều khiển điện thoại trong Cài đặt). Các tác vụ web và tệp không bị ảnh hưởng.</string>

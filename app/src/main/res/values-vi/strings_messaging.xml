@@ -7,7 +7,6 @@
     <string name="messaging_channels_none_connected">Chưa kết nối</string>
     <string name="messaging_wechat_subtitle">Điều khiển Nusa từ trò chuyện WeChat riêng tư</string>
     <string name="messaging_telegram_subtitle">Điều khiển Nusa qua DM bot Telegram riêng tư</string>
-    <string name="channel_unlock_failed">Tác vụ %1$s không thể đánh thức hoặc mở khóa điện thoại. Hãy mở khóa thủ công, hoặc kiểm tra quyền đánh thức và mở khóa trong cài đặt %1$s của Nusa, cùng quyền mở khóa từ xa và thông tin xác thực đã lưu trong Cài đặt › Kết nối máy tính.</string>
     <string name="channel_unsupported_message">Nusa chưa hỗ trợ loại tin nhắn này. Vui lòng gửi văn bản hoặc hình ảnh.</string>
     <string name="channel_confirm_ask">Nusa cần bạn đồng ý trước: %1$s\nTrả lời 1 để tiếp tục; trả lời khác hoặc không trả lời nghĩa là không.</string>
 </resources>

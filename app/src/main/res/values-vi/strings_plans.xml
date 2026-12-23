@@ -6,7 +6,6 @@
     <string name="trigger_not_started">Tác vụ theo lịch chưa bắt đầu</string>
     <string name="trigger_interrupted_body">Một tác vụ theo lịch bị gián đoạn và không thể xác nhận kết quả. Hãy kiểm tra trước xem thực tế đã xảy ra điều gì; Nusa sẽ không tự động lặp lại.</string>
     <string name="trigger_unconfirmed">Kết quả tác vụ theo lịch cần kiểm tra</string>
-    <string name="trigger_unlock_failed">Tác vụ theo lịch không thể đánh thức hoặc mở khóa điện thoại. Hãy mở khóa trước lần chạy tiếp theo, hoặc kiểm tra mục “Cho phép đánh thức và mở khóa từ xa” cùng thông tin khóa màn hình đã lưu trong Cài đặt › Kết nối máy tính.</string>
     <string name="trigger_alarm_title">Tác vụ theo lịch cần quyền “Báo thức &amp; nhắc nhở”</string>
     <string name="trigger_alarm_body">Không có quyền này, tác vụ theo lịch có thể chạy muộn hoặc không chạy. Nhấn vào đây để bật.</string>
     <string name="op_failed">Đã xảy ra lỗi</string>
@@ -87,13 +86,8 @@
     <string name="plans_next_in">Chạy %1$s (sau %2$s)</string>
     <string name="plans_quick_tomorrow_morning">Mai %1$s</string>
     <string name="plans_quick_tonight">Tối nay %1$s</string>
-    <string name="plans_screen_off_title">Chạy khi tắt màn hình</string>
-    <string name="plans_screen_off_row">Chạy đúng giờ cả khi tắt màn hình</string>
-    <string name="plans_screen_off_all_set">Đã sẵn sàng</string>
-    <string name="plans_screen_off_ready">Đánh thức và mở khóa điện thoại khi kế hoạch cần</string>
-    <string name="plans_screen_off_needs_setup">Hãy lưu mã PIN hoặc mật khẩu khóa màn hình trước</string>
-    <string name="plans_screen_off_disabled">Các bước trên điện thoại sẽ chờ bạn mở khóa</string>
-    <string name="plans_screen_off_blocked">Đã dừng sau một lần mở khóa thất bại. Nhấn để kiểm tra mã PIN hoặc mật khẩu đã lưu</string>
+    <string name="plans_screen_off_title">Khi tắt màn hình và khóa</string>
+    <string name="plans_screen_off_row">Có thể không chạy đúng giờ khi tắt màn hình</string>
     <string name="plans_smart_condition">Chỉ chạy khi đạt điều kiện</string>
     <string name="plans_started_toast">Đã bắt đầu tác vụ theo lịch</string>
     <string name="plans_time_past_hint">Thời gian đã chọn nằm trong quá khứ</string>
@@ -107,24 +101,44 @@
     <string name="plans_weekdays_weekends">Cuối tuần</string>
     <string name="plans_quick_in">Sau %1$s</string>
     <string name="plans_screen_off_alarm">Báo thức chính xác</string>
-    <string name="plans_screen_off_battery">Sử dụng pin</string>
-    <string name="plans_screen_off_battery_unrestricted">Không hạn chế</string>
     <string name="plans_screen_off_battery_optimized">Đã tối ưu hóa</string>
     <string name="plans_screen_off_battery_restricted">Bị hạn chế</string>
-    <string name="plans_screen_off_battery_restricted_sub">Kế hoạch có thể không chạy đúng giờ. Nhấn để cho phép dùng trong nền.</string>
-    <string name="plans_screen_off_unlock">Mở khóa cho bước trên điện thoại</string>
-    <string name="plans_screen_off_fix">Khắc phục</string>
     <string name="plans_screen_off_foot">Lời nhắc, bước web và sandbox chạy khi tắt màn hình mà không cần mở khóa. Khóa hình vẽ không thể tự động mở.</string>
-    <string name="plans_screen_off_open_failed">Không mở được trang cài đặt này. Hãy tìm Nusa trong Cài đặt hệ thống.</string>
     <string name="plans_preauth_call_title">Cho phép gọi thẳng một số</string>
     <string name="plans_preauth_call_sub">Khi tác vụ cần gọi sẽ không hỏi lại bạn. Chỉ số này.</string>
     <string name="plans_preauth_call_number">Số đã duyệt</string>
     <string name="plans_preauth_call_number_hint">vd. +1 202 555 0123</string>
     <string name="plans_preauth_call_foot">Chỉ số chính xác này mới được gọi tự động khi lịch chạy. Mọi số khác vẫn cần xác nhận trực tiếp.</string>
     <string name="plans_preauth_call_invalid">Nhập số điện thoại: 7–15 chữ số, có thể bắt đầu bằng +</string>
-    <string name="plans_screen_off_unsupported">Điện thoại này không thể tự chạy khi đang khóa (dưới Android 13). Các bước trên điện thoại sẽ chờ bạn mở khóa</string>
-    <string name="plans_screen_off_unsupported_value">Không hỗ trợ</string>
     <plurals name="plans_screen_off_pending">
         <item quantity="other">%1$d mục cần xử lý</item>
     </plurals>
+    <string name="settings_permissions">Quyền</string>
+    <string name="perm_intro">Các quyền hệ thống Nusa cần luôn bật. Khi trợ lý tích hợp đang kết nối, Nusa tự bật những quyền có thể bật.</string>
+    <string name="perm_group_work">Nusa cần để làm việc</string>
+    <string name="perm_group_features">Tính năng dùng đến</string>
+    <string name="perm_a11y_sub">Xem màn hình và chạm để điều khiển điện thoại này</string>
+    <string name="perm_notifications">Thông báo</string>
+    <string name="perm_notifications_sub">Hiện tiến độ và kết quả công việc</string>
+    <string name="perm_battery">Pin không hạn chế</string>
+    <string name="perm_battery_sub">Tiếp tục làm việc khi tắt màn hình</string>
+    <string name="perm_alarm_sub">Bắt đầu công việc đã lên lịch đúng giờ</string>
+    <string name="perm_listener">Quyền truy cập thông báo</string>
+    <string name="perm_listener_sub">Đọc thông báo</string>
+    <string name="perm_phone">Điện thoại</string>
+    <string name="perm_phone_sub">Cuộc gọi AI nghe và gọi điện</string>
+    <string name="perm_contacts">Danh bạ</string>
+    <string name="perm_contacts_sub">Cuộc gọi AI nhận ra ai đang gọi</string>
+    <string name="perm_unused">Chưa dùng</string>
+    <string name="perm_unused_foot">“Chưa dùng” nghĩa là tính năng cần quyền này đang tắt, không tính là thiếu. Bật khi bạn bật tính năng đó.</string>
+    <string name="perm_all_on">Đã bật hết</string>
+    <string name="perm_go">Bật</string>
+    <plurals name="perm_missing">
+        <item quantity="other">%1$d mục cần xử lý</item>
+    </plurals>
+    <plurals name="perm_screen_off_hint">
+        <item quantity="other">Có thể dừng khi tắt màn hình: %1$d quyền chưa bật</item>
+    </plurals>
+    <string name="reminder_notifications_off">Thông báo nhắc nhở đang tắt. Nếu không có kênh nhắn tin được kết nối, lời nhắc chỉ hiện trong cuộc trò chuyện. Nhấn để mở cài đặt thông báo.</string>
+    <string name="reminder_not_delivered">Không gửi được lời nhắc. Hãy kiểm tra thông báo và các kênh nhắn tin.</string>
 </resources>

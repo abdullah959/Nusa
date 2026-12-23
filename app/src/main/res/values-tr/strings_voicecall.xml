@@ -24,6 +24,7 @@
     <string name="voicecall_idle_line">Hâlâ orada mısın? Bir şey duymazsam kapatacağım.</string>
     <string name="voicecall_ended_background">Devam etmek için Nusa\'ya dönün</string>
     <string name="voicecall_error_auth">Ses kimlik bilgileri reddedildi — ayarları kontrol edin</string>
+    <string name="voicecall_error_model_unavailable">Seçilen ses modeli kullanılamıyor — başka bir model seçin</string>
     <string name="voicecall_error_timeout">Bağlantı zaman aşımına uğradı — tekrar deneyin</string>
     <string name="voicecall_error_disconnected">Bağlantı kesildi</string>
     <string name="voicecall_error_rate_limited">Çok fazla istek — kısa süre sonra tekrar deneyin</string>

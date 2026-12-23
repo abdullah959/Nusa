@@ -5,8 +5,7 @@
     <string name="voice_hub_tts">Read replies aloud</string>
     <string name="voice_hub_realtime">Voice call</string>
     <string name="voice_hub_services">Voice services</string>
-    <string name="voice_hub_services_sub">%1$d available</string>
-    <string name="voice_hub_footer">Pick who does each job. Voice services are the accounts these choices come from.</string>
+    <string name="voice_hub_footer">Pick who does each job. Voice accounts are added under Providers.</string>
     <string name="voice_hub_setup">Set up</string>
     <string name="voice_hub_off">Off</string>
     <string name="voice_hub_none">Not chosen</string>
@@ -82,7 +81,6 @@
     <string name="calls_audio_lead">How Nusa hears and speaks during a phone call. Phones differ, so pick the route that works on this one.</string>
     <string name="calls_audio_direct_note">Nusa plays and records the call audio directly. Works on most phones.</string>
     <string name="calls_audio_redirect_note">Routes call audio through the speaker and microphone. Try this if the other side cannot hear Nusa.</string>
-    <string name="voice_stt_footer">The phone\'s own recognition is free. Online options come from your voice services; say a sentence to try one before you choose it.</string>
     <string name="voice_audition">Listen to %1$s</string>
     <string name="voice_fallback_footer_stt">If voice input is rate-limited, the service is overloaded or it doesn\'t answer in time, Nusa sends the same recording to the next model in order. Only models that transcribe after you finish speaking can be backups.</string>
     <string name="voice_fallback_footer_tts">If reading aloud is rate-limited, the service is overloaded or it doesn\'t answer in time, Nusa tries the next model in order before playback starts. Backups use their own default voice.</string>
@@ -94,4 +92,10 @@
     <string name="voice_service_delete_confirm">Delete</string>
     <string name="voice_service_delete_cancel">Cancel</string>
     <string name="voice_service_deleted">Deleted “%1$s”</string>
+    <string name="voice_this_phone">This phone</string>
+    <string name="voice_system_stt">System recognition</string>
+    <string name="voice_trait_offline">Offline</string>
+    <string name="voice_trait_paid">Billed by usage</string>
+    <string name="voice_try_listening">Listening…</string>
+    <string name="voice_heard">Heard: “%1$s”</string>
 </resources>

@@ -17,4 +17,7 @@
     <string name="viewer_copied">Copied</string>
     <string name="viewer_copied_part">Copied (beginning only)</string>
     <string name="viewer_copy_failed">Too large to copy</string>
+    <string name="viewer_save_to_phone">Save to phone</string>
+    <string name="viewer_saved_to_phone">Saved to Download/Nusa</string>
+    <string name="viewer_save_failed">Couldn\'t save to the phone</string>
 </resources>

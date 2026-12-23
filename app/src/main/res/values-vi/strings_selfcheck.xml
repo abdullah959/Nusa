@@ -46,10 +46,10 @@
     <string name="selfcheck_advice_a11y_off">Hỗ trợ tiếp cận đang tắt. Bật hỗ trợ tiếp cận của Nusa trong Cài đặt › Điều khiển điện thoại.</string>
     <string name="selfcheck_advice_a11y_restart">Hỗ trợ tiếp cận đang bật nhưng không chạy. Tắt rồi bật lại hỗ trợ tiếp cận của Nusa trong cài đặt hệ thống.</string>
     <string name="selfcheck_advice_notifications">Thông báo bị chặn, nên bạn sẽ không thấy tiến trình tác vụ hay cảnh báo “cần bạn”.</string>
-    <string name="selfcheck_advice_battery">Việc dùng pin bị hạn chế, nên Nusa có thể bị dừng ở chế độ nền. Bạn có thể gỡ hạn chế này trong mục Khôi phục &amp; sửa chữa.</string>
+    <string name="selfcheck_advice_battery">Việc dùng pin bị hạn chế, nên Nusa có thể bị dừng ở chế độ nền. Bạn có thể gỡ hạn chế này trong mục Cài đặt › Quyền.</string>
     <string name="selfcheck_advice_setup">Trợ thủ tích hợp sẵn không chạy. Hoàn thành thiết lập trong Cài đặt › Điều khiển điện thoại, rồi chạy lại mục này.</string>
     <string name="selfcheck_advice_display">Không tạo được màn hình ảo của Nusa. Kết nối lại trợ thủ và thử lại; nếu vẫn thất bại, vui lòng báo cáo.</string>
-    <string name="selfcheck_advice_root_helper">Trợ thủ của Nusa đang chạy với quyền root, mà Android không cho root tạo màn hình ảo. Hãy khởi động Shizuku bằng gỡ lỗi không dây thay vì root, hoặc trong Nusa đặt «Phương thức truyền shell» thành «Gỡ lỗi qua Wi-Fi».</string>
+    <string name="selfcheck_advice_root_helper">Trợ thủ của Nusa đang chạy với quyền root, mà Android không cho root tạo màn hình ảo. Hãy khởi động Shizuku bằng gỡ lỗi không dây thay vì root, hoặc trong Nusa đặt «Cách kết nối» thành «Gỡ lỗi qua Wi-Fi».</string>
     <string name="selfcheck_advice_focus">Màn hình ảo của Nusa không có tiêu điểm riêng, nên màn hình của bạn có thể tạm mất tiêu điểm nhập trong khi Nusa làm việc. Mọi thứ vẫn hoạt động.</string>
     <string name="selfcheck_advice_launch">Một trang đã không mở trên màn hình ảo của Nusa. Vui lòng báo cáo việc này.</string>
     <string name="selfcheck_advice_on_main">Cài đặt hệ thống đã mở trên màn hình của bạn thay vì màn hình ảo của Nusa. Vui lòng báo cáo việc này.</string>
@@ -64,7 +64,7 @@
     <string name="selfcheck_advice_web">Trình duyệt tích hợp không đọc hoặc nhấn được trang kiểm tra cục bộ. Vui lòng báo cáo việc này.</string>
     <string name="selfcheck_advice_sandbox_unsupported">Sandbox chỉ khả dụng trên điện thoại ARM 64-bit.</string>
     <string name="selfcheck_advice_sandbox_not_prepared">Sandbox chưa được chuẩn bị. Nó sẽ sẵn sàng vào lần đầu tiên một tác vụ dùng nó; sau đó chạy lại mục này.</string>
-    <string name="selfcheck_advice_sandbox_failed">Các lệnh sandbox không cho kết quả như mong đợi. Bạn có thể đặt lại môi trường trong mục Tệp &amp; môi trường tính toán và thử lại.</string>
+    <string name="selfcheck_advice_sandbox_failed">Các lệnh sandbox không cho kết quả như mong đợi. Bạn có thể đặt lại môi trường trong mục Môi trường chạy và thử lại.</string>
     <string name="selfcheck_advice_timeout">Mục kiểm tra này mất quá lâu. Chạy lại; nếu nó liên tục hết thời gian, vui lòng báo cáo.</string>
     <string name="selfcheck_advice_error">Mục kiểm tra này gặp lỗi. Vui lòng báo cáo.</string>
     <string name="selfcheck_advice_out_of_time">Việc tự kiểm tra đã hết thời gian trước mục kiểm tra này.</string>
@@ -79,8 +79,9 @@
     <string name="selfcheck_target_row">Hàng %1$d</string>
 
     <string name="selfcheck_screen_off_start">Tự kiểm tra khi tắt màn hình</string>
-    <string name="selfcheck_screen_off_wait">Nhấn nút nguồn để tắt màn hình và khóa điện thoại trong vòng 45 giây. Quay lại đây sau khi kiểm tra để xem kết quả.</string>
+    <string name="selfcheck_screen_off_wait">Tắt màn hình trong vòng 45 giây. Nếu đã thiết lập khóa bảo mật, hãy chờ điện thoại khóa. Quay lại đây sau khi kiểm tra để xem kết quả.</string>
     <string name="selfcheck_screen_off_interrupted">Màn hình đã bật, điện thoại đã được mở khóa, hoặc một tác vụ khác đã bắt đầu trong lúc kiểm tra.</string>
+    <string name="selfcheck_screen_off_no_lock">Đã tắt màn hình (chưa thiết lập khóa bảo mật)</string>
     <string name="selfcheck_screen_off_lock">Màn hình tắt và điện thoại đã khóa</string>
     <string name="selfcheck_screen_off_capture">Ảnh chụp màn hình ảo</string>
     <string name="selfcheck_screen_off_no_app_window">Hỗ trợ tiếp cận báo không có cửa sổ ứng dụng nào trên màn hình ảo</string>

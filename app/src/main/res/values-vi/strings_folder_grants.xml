@@ -2,5 +2,4 @@
 <resources>
     <string name="folder_grant_writable">Đọc và ghi</string>
     <string name="folder_grant_error">Không thể truy cập thư mục. Chọn thư mục có thể đọc và thử lại.</string>
-    <string name="tool_list_folder_files">Duyệt thư mục đã cấp phép</string>
 </resources>

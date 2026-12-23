@@ -34,7 +34,7 @@
     <string name="tool_job_status">Kiểm tra lệnh chạy nền</string>
     <string name="tool_job_output">Đọc kết quả chạy nền</string>
     <string name="tool_job_stop">Dừng lệnh chạy nền</string>
-    <string name="tool_export_file">Xuất tệp</string>
+    <string name="tool_hand_over_file">Giao tệp</string>
     <string name="tool_open_page">Mở trang web</string>
     <string name="tool_switch_tab">Chuyển tab</string>
     <string name="tool_switch_version">Chuyển phiên bản trang</string>
@@ -109,6 +109,5 @@
     <string name="tool_task_memory_search">Tìm các tác vụ trước đây</string>
     <string name="tool_task_memory_timeline">Đọc các bước của tác vụ trước đây</string>
     <string name="tool_task_memory_step">Đọc một bước của tác vụ trước đây</string>
-    <string name="tool_list_directory_hints">Kiểm tra thư mục trên thiết bị</string>
     <string name="tool_update_directory_description">Cập nhật mô tả thư mục</string>
 </resources>

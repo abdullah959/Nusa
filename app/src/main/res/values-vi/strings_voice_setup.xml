@@ -5,8 +5,7 @@
     <string name="voice_hub_tts">Đọc to câu trả lời</string>
     <string name="voice_hub_realtime">Cuộc gọi thoại</string>
     <string name="voice_hub_services">Dịch vụ giọng nói</string>
-    <string name="voice_hub_services_sub">%1$d khả dụng</string>
-    <string name="voice_hub_footer">Chọn ai làm từng việc. Dịch vụ giọng nói là các tài khoản mà những lựa chọn này lấy từ đó.</string>
+    <string name="voice_hub_footer">Chọn ai làm từng việc. Tài khoản giọng nói được thêm trong Nhà cung cấp.</string>
     <string name="voice_hub_setup">Thiết lập</string>
     <string name="voice_hub_off">Tắt</string>
     <string name="voice_hub_none">Chưa chọn</string>
@@ -82,7 +81,6 @@
     <string name="calls_audio_lead">Cách Nusa nghe và nói trong một cuộc gọi điện thoại. Các điện thoại khác nhau, hãy chọn tuyến âm thanh hoạt động trên máy này.</string>
     <string name="calls_audio_direct_note">Nusa phát và ghi âm thanh cuộc gọi trực tiếp. Hoạt động trên hầu hết điện thoại.</string>
     <string name="calls_audio_redirect_note">Định tuyến âm thanh cuộc gọi qua loa và micrô. Thử cách này nếu phía bên kia không nghe thấy Nusa.</string>
-    <string name="voice_stt_footer">Nhận dạng của chính điện thoại là miễn phí. Các tùy chọn trực tuyến đến từ dịch vụ giọng nói của bạn; hãy nói một câu để thử một tùy chọn trước khi chọn nó.</string>
     <string name="voice_audition">Nghe thử %1$s</string>
     <string name="voice_fallback_footer_stt">Nếu nhập bằng giọng nói bị giới hạn, dịch vụ quá tải hoặc không phản hồi kịp, Nusa gửi cùng bản ghi âm cho mô hình kế tiếp theo thứ tự. Chỉ những mô hình chép lời sau khi bạn nói xong mới làm dự phòng được.</string>
     <string name="voice_fallback_footer_tts">Nếu đọc to bị giới hạn, dịch vụ quá tải hoặc không phản hồi kịp, Nusa thử mô hình kế tiếp theo thứ tự trước khi bắt đầu phát. Mô hình dự phòng dùng giọng mặc định của riêng nó.</string>
@@ -94,4 +92,10 @@
     <string name="voice_service_delete_confirm">Xóa</string>
     <string name="voice_service_delete_cancel">Hủy</string>
     <string name="voice_service_deleted">Đã xóa “%1$s”</string>
+    <string name="voice_this_phone">Điện thoại này</string>
+    <string name="voice_system_stt">Nhận dạng của hệ thống</string>
+    <string name="voice_trait_offline">Không cần mạng</string>
+    <string name="voice_trait_paid">Tính phí theo mức dùng</string>
+    <string name="voice_try_listening">Đang nghe…</string>
+    <string name="voice_heard">Nghe được: “%1$s”</string>
 </resources>

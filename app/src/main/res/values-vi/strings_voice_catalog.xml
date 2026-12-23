@@ -58,6 +58,7 @@
     <string name="voice_catalog_protocol_tts_chat_completions_audio">Âm thanh Chat Completions</string>
     <string name="voice_catalog_protocol_realtime_volc_duplex">Volc duplex</string>
     <string name="voice_catalog_protocol_realtime_openai_realtime">OpenAI Realtime</string>
+    <string name="voice_catalog_protocol_realtime_gemini_live">Gemini Live</string>
     <string name="voice_catalog_tts_sample">Xin chào, đây là bản kiểm tra giọng nói.</string>
     <string name="voice_catalog_provider_id_placeholder">ví dụ: openai-main</string>
     <string name="voice_catalog_account_owned_placeholder">ví dụ: Giọng trực tiếp Volc</string>

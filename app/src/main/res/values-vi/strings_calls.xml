@@ -12,7 +12,6 @@
     <string name="calls_sim">SIM gọi đi</string>
     <string name="calls_default">Mặc định</string>
     <string name="calls_key_missing">Chưa cấu hình</string>
-    <string name="calls_profile">Cấu hình cuộc gọi</string>
     <string name="calls_auto_answer">Tự động trả lời cuộc gọi đến</string>
     <string name="calls_all_incoming">Bao gồm mọi số gọi đến</string>
     <string name="calls_all_note">Bao gồm số ngoài danh sách và người gọi không xác định</string>
@@ -33,8 +32,7 @@
     <string name="calls_save">Lưu</string>
     <string name="calls_cancel">Hủy</string>
     <string name="calls_greeting">Lời chào</string>
-    <string name="calls_instructions">Mục đích và hướng dẫn</string>
-    <string name="calls_duration">Số giây AI tối đa (0 = không giới hạn, 15–600)</string>
+    <string name="calls_greeting_empty">Không chào trước, chờ bên kia nói trước</string>
     <string name="calls_speaker">ID giọng nói</string>
     <string name="calls_audio_route">Đường âm thanh cuộc gọi</string>
     <string name="calls_tool_state">Trạng thái cuộc gọi</string>
@@ -88,6 +86,9 @@
     <string name="calls_history_search">Tìm kiếm số, kết quả hoặc bản chép lời</string>
     <string name="calls_history_write_failed">Không thể lưu lịch sử cuộc gọi trên điện thoại này. Các thay đổi gần đây có thể không được giữ lại.</string>
     <string name="calls_instructions_entry">Hướng dẫn cho AI</string>
+    <string name="calls_notes_moved_situation">Mọi cuộc gọi</string>
+    <string name="calls_notes_moved_title">Ghi chú cuộc gọi</string>
+    <string name="calls_instructions_count">%1$d mục</string>
     <string name="calls_live_transcript">Bản chép lời trực tiếp</string>
     <string name="calls_live_waiting">Đang chờ lời nói…</string>
     <string name="calls_cancel_ai_answer">Hủy trả lời AI</string>
@@ -135,6 +136,7 @@
     <string name="calls_closing_line">Thời gian của chúng ta sắp hết rồi, mình kết thúc ở đây nhé. Tạm biệt.</string>
     <string name="calls_audio_probe_ready">Đường dẫn âm thanh đã sẵn sàng</string>
     <string name="calls_audio_probe_unavailable">Trình hỗ trợ tích hợp không phát hiện được âm thanh cuộc gọi</string>
+    <string name="calls_audio_needs_shell">Âm thanh cuộc gọi cần chạy dưới quyền shell, nhưng trợ thủ đang chạy dưới quyền root. Hãy khởi động Shizuku bằng gỡ lỗi không dây thay vì root, hoặc trong Nusa đặt «Cách kết nối» thành «Gỡ lỗi qua Wi-Fi».</string>
     <string name="calls_history_summary_updated">Đã cập nhật tóm tắt</string>
     <string name="calls_voice_briefing_left_foreground">Đã rời khỏi nền trước, chưa thực hiện cuộc gọi</string>
     <string name="calls_voice_briefing_greeting">Hãy cho tôi biết cuộc gọi này để làm gì, tôi đang nghe.</string>

@@ -34,7 +34,7 @@
     <string name="tool_job_status">Check background command</string>
     <string name="tool_job_output">Read background output</string>
     <string name="tool_job_stop">Stop background command</string>
-    <string name="tool_export_file">Export file</string>
+    <string name="tool_hand_over_file">Hand over file</string>
     <string name="tool_open_page">Open web page</string>
     <string name="tool_switch_tab">Switch tab</string>
     <string name="tool_switch_version">Switch page version</string>
@@ -109,6 +109,5 @@
     <string name="tool_task_memory_search">Search past tasks</string>
     <string name="tool_task_memory_timeline">Read a past task’s steps</string>
     <string name="tool_task_memory_step">Read a step of a past task</string>
-    <string name="tool_list_directory_hints">Check device folders</string>
     <string name="tool_update_directory_description">Update folder description</string>
 </resources>

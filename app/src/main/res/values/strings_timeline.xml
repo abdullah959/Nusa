@@ -22,7 +22,6 @@
     <string name="guard_stop">Guard stopped</string>
     <string name="guard_warn">Guard warning</string>
     <string name="guard_with_what">%1$s: %2$s</string>
-    <string name="guard_repeating">Repeating the same action</string>
     <string name="guard_no_progress">Screen isn’t changing</string>
     <string name="guard_failures">Actions keep failing</string>
     <string name="err_ref_expired">Screen changed; needs a fresh look</string>
@@ -94,6 +93,4 @@
     <string name="timeline_running">Running</string>
     <string name="timeline_step_limit">Steps</string>
     <string name="timeline_step_limit_value">%1$d / %2$d</string>
-    <string name="timeline_token_budget">Token budget</string>
-    <string name="timeline_token_budget_value">%1$s / %2$s</string>
 </resources>

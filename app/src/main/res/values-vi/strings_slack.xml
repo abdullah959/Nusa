@@ -42,8 +42,6 @@
     <string name="slack_workspace_label">Workspace</string>
     <string name="slack_owner_label">Chủ sở hữu đã ghép nối</string>
     <string name="slack_receive_title">Nhận tin nhắn Slack</string>
-    <string name="slack_unlock_title">Mở khóa màn hình từ xa</string>
-    <string name="slack_unlock_subtitle">Mặc định tắt. Nếu điện thoại đang khóa khi bạn nhắn DM trong Slack, cho phép Nusa mở khóa màn hình bằng mã PIN hoặc mật khẩu đã lưu.</string>
     <string name="slack_actions_section">Thao tác</string>
     <string name="slack_send_test">Gửi tin nhắn thử</string>
     <string name="slack_sending_test">Đang gửi…</string>

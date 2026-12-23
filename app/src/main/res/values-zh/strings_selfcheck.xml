@@ -46,10 +46,10 @@
     <string name="selfcheck_advice_a11y_off">无障碍没开：在设置 › 手机操作里打开 Nusa 的无障碍。</string>
     <string name="selfcheck_advice_a11y_restart">无障碍开着却没在运行：在系统设置里把 Nusa 的无障碍关掉再打开。</string>
     <string name="selfcheck_advice_notifications">通知没允许，看不到任务进度和「需要你」的提醒。</string>
-    <string name="selfcheck_advice_battery">电池受限制，Nusa 在后台可能被停掉；可以在「恢复与修复」里放开。</string>
+    <string name="selfcheck_advice_battery">电池受限制，Nusa 在后台可能被停掉；可以在设置 › 权限里放开。</string>
     <string name="selfcheck_advice_setup">内置助手没在运行：先在设置 › 手机操作里完成设置，再查一次。</string>
     <string name="selfcheck_advice_display">建不了 Nusa 的虚拟屏。重新连接内置助手后再试；还不行请反馈给我们。</string>
-    <string name="selfcheck_advice_root_helper">内置助手正以 root 身份运行，安卓不允许 root 建虚拟屏。请在 Shizuku 里改用无线调试启动（不要用 root 启动）；或者在 Nusa 里把「Shell 传输」改成「无线调试」。</string>
+    <string name="selfcheck_advice_root_helper">内置助手正以 root 身份运行，安卓不允许 root 建虚拟屏。请在 Shizuku 里改用无线调试启动（不要用 root 启动）；或者在 Nusa 里把「连接方式」改成「无线调试」。</string>
     <string name="selfcheck_advice_focus">Nusa 的虚拟屏没有自己的焦点，Nusa 在后台操作时你屏幕上的输入焦点可能短暂丢失，不影响使用。</string>
     <string name="selfcheck_advice_launch">页面没能开到 Nusa 的虚拟屏上，请反馈给我们。</string>
     <string name="selfcheck_advice_on_main">系统设置开到了你的屏幕上，而不是 Nusa 的虚拟屏，请反馈给我们。</string>
@@ -64,7 +64,7 @@
     <string name="selfcheck_advice_web">内置浏览器没能读出或点到本地测试页，请反馈给我们。</string>
     <string name="selfcheck_advice_sandbox_unsupported">沙箱只在 64 位 ARM 手机上有。</string>
     <string name="selfcheck_advice_sandbox_not_prepared">沙箱的运行环境还没准备好，第一次有任务用到时会自动准备；准备好后再查一次。</string>
-    <string name="selfcheck_advice_sandbox_failed">沙箱里的命令没跑出预期的结果。可以在「文件与计算环境」里重置运行环境后再试。</string>
+    <string name="selfcheck_advice_sandbox_failed">沙箱里的命令没跑出预期的结果。可以在「运行环境」里重置运行环境后再试。</string>
     <string name="selfcheck_advice_timeout">这一项用时太长。再查一次；总是超时请反馈给我们。</string>
     <string name="selfcheck_advice_error">这一项出错了，请反馈给我们。</string>
     <string name="selfcheck_advice_out_of_time">整次自检的时间用完了，这一项没来得及查。</string>
@@ -79,8 +79,9 @@
     <string name="selfcheck_target_row">第 %1$d 行</string>
 
     <string name="selfcheck_screen_off_start">熄屏自检</string>
-    <string name="selfcheck_screen_off_wait">请在 45 秒内按电源键熄屏并锁定手机。测试完成后回到这里查看结果。</string>
+    <string name="selfcheck_screen_off_wait">请在 45 秒内熄屏。设有锁屏密码时，请等手机锁定。测试完成后回到这里查看结果。</string>
     <string name="selfcheck_screen_off_interrupted">测试期间主屏亮起、手机被解锁，或有其他任务开始。</string>
+    <string name="selfcheck_screen_off_no_lock">已熄屏（未设置安全锁）</string>
     <string name="selfcheck_screen_off_lock">已熄屏并锁定</string>
     <string name="selfcheck_screen_off_capture">虚拟屏截图</string>
     <string name="selfcheck_screen_off_no_app_window">无障碍服务没有报告虚拟屏上的应用窗口</string>

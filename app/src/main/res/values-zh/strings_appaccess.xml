@@ -6,7 +6,6 @@
     <string name="appaccess_reset">重置应用访问</string>
     <string name="appaccess_search">搜索 App</string>
     <string name="appaccess_blocked">已禁用</string>
-    <string name="appaccess_allowed">允许</string>
     <string name="appaccess_revoke_share">撤销 %1$s 的屏幕分享许可</string>
 
 

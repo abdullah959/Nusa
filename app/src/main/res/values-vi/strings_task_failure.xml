@@ -8,19 +8,16 @@
     <string name="task_fail_tool_call_as_text">Máy chủ không nhận ra lệnh gọi công cụ của mô hình và trả về nguyên dạng văn bản nên không thể thực hiện.</string>
     <string name="task_fail_model_exception">Lỗi khi gọi mô hình: %1$s</string>
     <string name="task_fail_guard_stop">Đã dừng an toàn (%1$s): %2$s.</string>
-    <string name="task_fail_guard_repeating">cùng một thao tác lặp lại mà không có tác dụng</string>
+    <string name="task_fail_guard_circling">cứ quay lại cùng vài màn hình mà không tiến triển</string>
     <string name="task_fail_guard_unresponsive">không đọc được các điều khiển trên màn hình này và chạm, vuốt đều không có tác dụng; ứng dụng này có thể không phản hồi tự động hóa của Nusa</string>
     <string name="task_fail_guard_no_progress">màn hình không thay đổi sau nhiều thao tác</string>
     <string name="task_fail_guard_read_loop">trang không thay đổi và đọc lại nhiều lần vẫn không thấy nội dung cần tìm</string>
     <string name="task_fail_guard_failures">các thao tác thất bại liên tiếp</string>
     <string name="task_fail_guard_sandbox_loop">cùng một lệnh lặp lại nguyên dạng vẫn thất bại</string>
-    <string name="task_fail_guard_other">cơ chế bảo vệ thao tác đã được kích hoạt</string>
     <string name="task_fail_auth">Dịch vụ mô hình đã từ chối yêu cầu: khóa API không hợp lệ hoặc không có quyền. Hãy kiểm tra trong Cài đặt rằng khóa đúng và được phép dùng mô hình này.</string>
     <string name="task_fail_illegal_header">Khóa API chứa ký tự không dùng được. Trong Cài đặt › Mô hình, chỉ dán chính khóa, không kèm ghi chú, xuống dòng hay emoji.</string>
     <string name="task_fail_quota">Hạn mức tài khoản mô hình đã hết. Hãy kiểm tra số dư hoặc gói của tài khoản nhà cung cấp.</string>
-    <string name="task_fail_task_budget">Đã đạt ngân sách %1$d token của tác vụ này; tác vụ chưa hoàn thành.</string>
-    <string name="task_fail_daily_budget">Nhà cung cấp “%1$s” đã đạt ngân sách hôm nay là %2$d token; tác vụ chưa hoàn thành. Sẽ tự khôi phục khi ngày địa phương thay đổi.</string>
-    <string name="task_fail_proactive_budget">Các tính năng chủ động đã đạt ngân sách hôm nay. Sẽ tự khôi phục khi ngày địa phương thay đổi.</string>
+    <string name="task_fail_proactive_budget">Đọc thông báo đã đạt ngân sách hôm nay. Sẽ tự khôi phục khi ngày địa phương thay đổi.</string>
     <string name="task_fail_check_generic">Hãy kiểm tra tên mô hình và Base URL trong Cài đặt › Mô hình.</string>
     <string name="task_fail_check_named">Trong Cài đặt › Mô hình, hãy kiểm tra tên mô hình (dùng ID đầy đủ; với Gemini có dạng gemini-flash-latest) hoặc chuyển sang cấu hình sẵn tương ứng.</string>
     <string name="task_fail_not_found_said_named">Khi gọi mô hình “%1$s”, máy chủ trả lời: %2$s. Có thể tên mô hình sai hoặc dịch vụ tạm thời không khả dụng. %3$s</string>
@@ -46,8 +43,8 @@
     <string name="task_fail_bad_response_stream">%1$s. Lỗi xảy ra giữa chừng khi mô hình đang truyền phản hồi và vẫn còn sau khi thử lại; nhiều khả năng dịch vụ trung gian hoặc nhà cung cấp đang gặp sự cố tạm thời. Hãy thử lại sau hoặc dùng mô hình khác.</string>
     <string name="task_fail_bad_response_config">%1$s. Hãy kiểm tra Base URL và loại API có khớp nhau không.</string>
     <string name="task_fail_chatgpt_limit">Đã hết hạn mức sử dụng ChatGPT; hãy thử lại sau. Bạn có thể xem mức sử dụng trong Cài đặt ChatGPT / Mức sử dụng (chatgpt.com/settings/usage). Hạn mức 5 giờ của Plus dùng chung với các ứng dụng khác đăng nhập bằng ChatGPT. Bạn cũng có thể tạm chuyển sang mô hình khác.</string>
-    <string name="task_fail_chatgpt_not_eligible">Tài khoản này không thể dùng hạn mức ChatGPT trong ứng dụng khác (cần Plus hoặc Pro, và khu vực cùng cài đặt tài khoản phải cho phép). Bạn có thể dùng mô hình khác.</string>
-    <string name="task_fail_chatgpt_not_eligible_detail">Tài khoản này không thể dùng hạn mức ChatGPT trong ứng dụng khác (cần Plus hoặc Pro, và khu vực cùng cài đặt tài khoản phải cho phép). Máy chủ cho biết: %1$s. Bạn có thể dùng mô hình khác.</string>
+    <string name="task_fail_chatgpt_not_eligible">Tài khoản này không thể dùng hạn mức ChatGPT trong ứng dụng khác (cần Go / Plus / Pro / Business, và khu vực cùng cài đặt tài khoản phải cho phép). Bạn có thể dùng mô hình khác. Với ChatGPT Business, quản trị viên không gian làm việc còn phải cho phép dùng gói trong ứng dụng khác (bảng quản trị › External access).</string>
+    <string name="task_fail_chatgpt_not_eligible_detail">Tài khoản này không thể dùng hạn mức ChatGPT trong ứng dụng khác (cần Go / Plus / Pro / Business, và khu vực cùng cài đặt tài khoản phải cho phép). Máy chủ cho biết: %1$s. Bạn có thể dùng mô hình khác. Với ChatGPT Business, quản trị viên không gian làm việc còn phải cho phép dùng gói trong ứng dụng khác (bảng quản trị › External access).</string>
     <string name="task_fail_sign_in_expired">Phiên đăng nhập %1$s đã hết hạn. Hãy đăng nhập lại bằng %1$s trong Cài đặt › Mô hình.</string>
     <string name="task_fail_plan_not_allowed">Gói đăng ký %1$s của bạn không dùng được API này (HTTP 403). Hãy dùng khóa API %1$s hoặc chọn mô hình khác trong Cài đặt › Mô hình.</string>
     <string name="task_fail_plan_not_allowed_detail">Gói đăng ký %1$s của bạn không dùng được API này (HTTP 403). Máy chủ cho biết: %2$s. Hãy dùng khóa API %1$s hoặc chọn mô hình khác trong Cài đặt › Mô hình.</string>
@@ -59,5 +56,4 @@
     <string name="task_fail_group_exhausted_detail">Tất cả mô hình trong nhóm “%1$s” đã đạt giới hạn (%2$s). Hãy thử lại sau hoặc điều chỉnh cài đặt nhóm.</string>
     <string name="task_fail_cancelled">Đã hủy</string>
     <string name="task_fail_aborted">Tác vụ dừng bất thường</string>
-    <string name="task_fail_auth_detail">The model service rejected the request for 「%3$s」 (HTTP %1$d: %2$s). Check in Settings that the API key is correct and allowed to use this model.</string>
 </resources>

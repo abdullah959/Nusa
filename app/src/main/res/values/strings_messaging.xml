@@ -7,7 +7,6 @@
     <string name="messaging_channels_none_connected">Not connected</string>
     <string name="messaging_wechat_subtitle">Control Nusa from your private WeChat chat</string>
     <string name="messaging_telegram_subtitle">Control Nusa via private Telegram bot DMs</string>
-    <string name="channel_unlock_failed">The %1$s task couldn’t wake or unlock the phone. Unlock it manually, or check wake and unlock permission in Nusa’s %1$s settings, plus remote unlock permission and saved credentials in Settings › Connect a computer.</string>
     <string name="channel_unsupported_message">Nusa can’t handle this kind of message yet. Please send text or images.</string>
     <string name="channel_confirm_ask">Nusa needs your OK first: %1$s\nReply 1 to go ahead; any other reply, or no reply, means no.</string>
 </resources>

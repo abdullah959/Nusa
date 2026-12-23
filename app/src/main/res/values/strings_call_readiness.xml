@@ -5,14 +5,8 @@
     <string name="calls_device_open_app_settings">Open app permission settings</string>
     <string name="calls_device_system_settings_failed">Could not open system settings. Open the app info page in Android Settings.</string>
     <string name="calls_background_auto_off">Auto-answer is off</string>
-    <string name="calls_background_battery">Battery and background activity</string>
-    <string name="calls_background_battery_managed">Android applies battery optimization</string>
-    <string name="calls_background_battery_restricted">Android reports background activity is restricted</string>
-    <string name="calls_background_battery_unknown">Battery policy could not be checked</string>
-    <string name="calls_background_battery_unrestricted">Android reports an exemption from battery optimization</string>
     <string name="calls_background_lock_screen_note">For incoming calls, allow call notifications on the lock screen. If standby keeps stopping, check battery and background settings. A running service does not confirm that calls can be answered while locked.</string>
     <string name="calls_background_not_running">Stopped · auto-answer works only while the app is visible and unlocked</string>
-    <string name="calls_background_open_battery">Open battery settings</string>
     <string name="calls_background_running">Running now</string>
     <string name="calls_background_service">Incoming call standby</string>
     <string name="calls_background_settings">Background and lock screen</string>

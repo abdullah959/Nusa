@@ -37,8 +37,6 @@
     <string name="discord_bot_label">Bot</string>
     <string name="discord_owner_label">Paired owner</string>
     <string name="discord_receive_title">Receive Discord messages</string>
-    <string name="discord_unlock_title">Remote screen-unlock</string>
-    <string name="discord_unlock_subtitle">Off by default. If your phone is locked when you DM Nusa, let Nusa unlock your screen with your saved PIN or password.</string>
     <string name="discord_actions_section">Actions</string>
     <string name="discord_send_test">Send test message</string>
     <string name="discord_sending_test">Sending test…</string>

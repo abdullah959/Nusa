@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="report_title">任务报告</string>
-    <string name="report_entry_hint">任务结果 · 详细说明 · 关键截图</string>
     <string name="report_no_answer">本次任务没有保存最终回答。</string>
     <string name="report_screens">关键页面</string>
     <string name="report_view_step">第 %1$d 步 · 查看对应回放</string>

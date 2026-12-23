@@ -27,7 +27,6 @@
     <string name="chat_menu_tasks">Tác vụ trong cuộc trò chuyện này</string>
     <string name="desk_tasks_empty">Chưa có tác vụ nào được giao trong cuộc trò chuyện này.</string>
     <string name="desk_card_earlier">%1$d bước trước đó</string>
-    <string name="desk_card_steps">%1$d bước</string>
     <string name="desk_card_detail">Xem quá trình ›</string>
     <string name="desk_pill_many">%1$d việc đang làm</string>
     <string name="desk_pill_waiting">· %1$d việc cần bạn</string>

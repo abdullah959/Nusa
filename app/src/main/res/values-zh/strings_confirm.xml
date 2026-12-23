@@ -3,6 +3,8 @@
     <string name="confirm_note">花钱的操作每次都要你同意。</string>
     <string name="confirm_pay">付款</string>
     <string name="confirm_delete">删除</string>
+    <string name="confirm_clear_app_data">清除「%1$s」的全部数据</string>
+    <string name="confirm_uninstall_app">卸载「%1$s」</string>
     <string name="confirm_order">下单</string>
     <string name="confirm_submit">提交</string>
     <string name="confirm_other">其他操作</string>

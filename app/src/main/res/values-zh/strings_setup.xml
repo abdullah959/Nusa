@@ -16,7 +16,7 @@
     <string name="hide">隐藏</string>
     <string name="show">显示</string>
     <string name="model_setup_title">配置模型</string>
-    <string name="model_setup_lead">Nusa 用你自己的模型服务来思考。先连一家服务商，再给每件事选模型。</string>
+    <string name="model_setup_lead">Nusa 用你自己的模型服务来思考。先连一家服务商，连好后会自动选好主模型。</string>
     <string name="model_setup_onboarding_note">只有主模型必须选，看图模型可以以后再说。</string>
     <string name="model_kind">接口</string>
     <string name="model_base_url">接口地址</string>
@@ -31,7 +31,6 @@
     <string name="model_key_website">去官网申请 Key</string>
     <string name="model_test_save">测试并保存</string>
     <string name="model_testing">正在测试…</string>
-    <string name="model_test_catalog_note">获取并保存服务商的模型列表。还没有主模型时，再让推荐的模型试调用一次工具，通过才设为主模型。</string>
     <string name="next">下一步</string>
     <string name="model_failed">连接失败：%1$s</string>
     <string name="model_list_fail_auth">API Key 无效或没有权限</string>

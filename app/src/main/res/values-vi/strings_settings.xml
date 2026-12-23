@@ -11,10 +11,8 @@
     <string name="settings_model">Mô hình</string>
     <string name="settings_not_set">Chưa đặt</string>
     <string name="settings_phone_ops">Điều khiển điện thoại</string>
-    <string name="settings_during_work">Tác vụ đang chạy</string>
-    <string name="settings_saved_data">Dữ liệu đã lưu</string>
     <string name="settings_advanced">Nâng cao</string>
-    <string name="settings_sandbox">Tệp &amp; môi trường tính toán</string>
+    <string name="settings_sandbox">Môi trường chạy</string>
     <string name="settings_developer">Tùy chọn nhà phát triển</string>
     <string name="settings_about">Giới thiệu về Nusa</string>
     <string name="pill_unsupported">Không được hỗ trợ</string>
@@ -23,9 +21,9 @@
     <string name="sandbox_ready">Sẵn sàng</string>
     <string name="sandbox_preparing">Đang chuẩn bị</string>
     <string name="sandbox_not_prepared">Chưa thiết lập</string>
-    <string name="settings_status">Trạng thái</string>
     <string name="settings_a11y">Dịch vụ trợ năng</string>
     <string name="settings_pace">Nhịp độ thao tác</string>
+    <string name="settings_pace_all_apps">Tất cả ứng dụng</string>
     <string name="settings_pace_fast">Nhanh (mặc định)</string>
     <string name="settings_pace_fast_short">Nhanh</string>
     <string name="settings_pace_fast_detail">Không dừng giữa các bước</string>
@@ -41,7 +39,6 @@
     <string name="settings_pace_follow_global">Theo nhịp chung</string>
     <string name="settings_pace_follow_global_now">Theo nhịp chung (%1$s)</string>
     <string name="capsule_settings_title">Viên nang nổi</string>
-    <string name="capsule_settings_sub">Xem tiến trình tác vụ trên màn hình khi dùng ứng dụng khác</string>
     <string name="capsule_settings_background">Một số điện thoại đóng ứng dụng chạy nền. Nếu viên nang biến mất, hãy cho phép Nusa chạy nền và tự khởi động trong cài đặt hệ thống của điện thoại.</string>
     <string name="capsule_mode_off">Tắt</string>
     <string name="capsule_mode_tasks">Trong lúc tác vụ</string>
@@ -50,9 +47,7 @@
     <string name="capsule_mode_tasks_detail">Hiện trong khi tác vụ chạy hoặc chờ bạn, và biến mất vài giây sau đó</string>
     <string name="capsule_mode_always_detail">Giữ biểu tượng Nusa trên màn hình ngay cả khi không có tác vụ</string>
     <string name="capsule_idle_opacity">Độ mờ khi idle</string>
-    <string name="capsule_idle_opacity_detail">Sau vài giây không chạm; bất cứ thứ gì cần bạn chú ý vẫn hiện đầy đủ</string>
     <string name="capsule_card_size">Kích thước thẻ</string>
-    <string name="capsule_card_size_detail">Thẻ viên nang mở rộng và văn bản của nó thay đổi tỷ lệ cùng nhau; viên nang thu gọn giữ nguyên kích thước</string>
     <string name="capsule_card_size_small">Nhỏ</string>
     <string name="capsule_card_size_normal">Tiêu chuẩn</string>
     <string name="capsule_card_size_large">Lớn</string>
@@ -60,11 +55,11 @@
     <string name="loading">Đang tải</string>
     <string name="clear">Xóa</string>
     <string name="net_proxy">Proxy mạng</string>
-    <string name="net_proxy_hint">Dùng cho các yêu cầu mô hình của Nusa (trò chuyện, danh sách mô hình, đăng nhập tài khoản), tải xuống cập nhật trong ứng dụng, trình duyệt trong ứng dụng, và các lệnh trong Tệp &amp; môi trường tính toán khi quyền truy cập mạng được bật ở đó. Địa chỉ trên điện thoại này hoặc mạng cục bộ của bạn (localhost, 192.168.x.x, 10.x.x.x, tên kết thúc bằng .local) luôn kết nối trực tiếp, nên mô hình cục bộ vẫn hoạt động. Nó có thể bao gồm user:password@, được lưu mã hóa trên điện thoại này. Để trống để kết nối trực tiếp.</string>
+    <string name="net_proxy_hint">Dùng cho các yêu cầu mô hình của Nusa (trò chuyện, danh sách mô hình, đăng nhập tài khoản), tải xuống cập nhật trong ứng dụng, trình duyệt trong ứng dụng, và các lệnh trong Môi trường chạy khi quyền truy cập mạng được bật ở đó. Địa chỉ trên điện thoại này hoặc mạng cục bộ của bạn (localhost, 192.168.x.x, 10.x.x.x, tên kết thúc bằng .local) luôn kết nối trực tiếp, nên mô hình cục bộ vẫn hoạt động. Nó có thể bao gồm user:password@, được lưu mã hóa trên điện thoại này. Để trống để kết nối trực tiếp.</string>
     <string name="net_proxy_summary">Yêu cầu mô hình, cập nhật, trình duyệt trong ứng dụng và lệnh môi trường tệp đi qua proxy này.</string>
     <string name="details">Chi tiết</string>
     <string name="net_proxy_invalid">Viết dưới dạng http://host:port (socks5, socks5h và https cũng hoạt động), tùy chọn với user:password@ trước host.</string>
-    <string name="net_proxy_container_only">Proxy https:// chỉ được các lệnh trong Tệp &amp; môi trường tính toán dùng; kết nối riêng của Mika vẫn trực tiếp. Dùng http:// hoặc socks5:// để bao phủ mọi thứ.</string>
+    <string name="net_proxy_container_only">Proxy https:// chỉ được các lệnh trong Môi trường chạy dùng; kết nối riêng của Nusa vẫn trực tiếp. Dùng http:// hoặc socks5:// để bao phủ mọi thứ.</string>
     <string name="net_proxy_browser_unsupported">WebView của điện thoại này không thể dùng proxy riêng, nên trình duyệt trong ứng dụng kết nối trực tiếp.</string>
     <string name="net_proxy_browser_socks_auth">Trình duyệt trong ứng dụng không thể dùng proxy SOCKS cần tên người dùng và mật khẩu, nên nó kết nối trực tiếp.</string>
     <string name="net_proxy_unreachable">Không thể tới proxy mạng, hoặc nó không chuyển tiếp yêu cầu. Kiểm tra proxy đang chạy và địa chỉ trong Cài đặt › Nâng cao › Proxy mạng là đúng.</string>
@@ -96,7 +91,6 @@
     <string name="accent_teal">Xanh mòng két</string>
     <string name="accent_graphite">Than chì</string>
     <string name="skin_group">Hình nền</string>
-    <string name="skin_pick">Chọn từ ảnh</string>
     <string name="skin_clear">Dùng nền trơn</string>
     <string name="skin_failed">Không thể đọc hình ảnh đó</string>
     <string name="skin_change">Chọn hình ảnh khác</string>
@@ -193,13 +187,6 @@
     <string name="mcp_custom_timeout">Thời gian chờ kết nối (giây)</string>
     <string name="mcp_custom_preview">Độ dài xem trước kết quả</string>
     <string name="mcp_custom_budget">Ngân sách chi phí mỗi tác vụ</string>
-    <string name="settings_show_task_cost">Hiện chi phí tác vụ</string>
-    <string name="settings_task_token_budget">Ngân sách token mỗi tác vụ</string>
-    <string name="settings_task_token_budget_sub">Chỉ token đầu vào và đầu ra do nhà cung cấp báo cáo mới được tính. Khi đạt ngân sách, không thực hiện thêm yêu cầu nào. Một yêu cầu đang thực hiện có thể khiến mức dùng vượt ngân sách; cuộc gọi không có mức dùng được báo cáo tính là 0.</string>
-    <string name="settings_token_budget_unlimited">Không giới hạn</string>
-    <string name="settings_token_budget_custom">Ngân sách token tùy chỉnh</string>
-    <string name="settings_token_budget_apply">Dùng</string>
-    <string name="settings_token_budget_invalid">Nhập một số nguyên từ %1$s đến %2$s.</string>
     <string name="settings_path_sidebar">Thanh bên</string>
     <string name="settings_extensions">Tiện ích mở rộng</string>
     <string name="settings_advanced_other">Khác</string>
@@ -210,7 +197,6 @@
     <string name="settings_search_empty">Không có cài đặt nào khớp</string>
     <string name="settings_splash_skip">Bỏ qua quảng cáo khởi động</string>
     <string name="settings_splash_skip_sub">Khi bạn tự mở ứng dụng, Nusa bấm «Bỏ qua»</string>
-    <string name="settings_work_group_pocket">Trong túi</string>
     <plurals name="settings_memory_count">
         <item quantity="other">%1$d mục</item>
     </plurals>
@@ -221,19 +207,15 @@
     <string name="mcp_servers_added">Đã thêm · %1$d</string>
     <string name="mcp_catalog_section">Danh mục dịch vụ · %1$d</string>
     <string name="mcp_catalog_added">Đã thêm</string>
-    <string name="settings_auto_archive">Tự động lưu trữ cuộc trò chuyện</string>
-    <string name="settings_auto_archive_hint">Cuộc trò chuyện không có tin nhắn mới trong thời gian đã chọn sẽ được chuyển vào kho lưu trữ.</string>
-    <plurals name="settings_auto_archive_days">
-        <item quantity="other">%1$d ngày</item>
-    </plurals>
-    <string name="settings_keep_run_screens">Lưu ảnh chụp các bước</string>
-    <string name="settings_notif_master">Cho phép thông báo</string>
-    <string name="settings_notif_off_note">Bật để Nusa báo khi cần bạn xác nhận hoặc trả lời, và khi tác vụ xong.</string>
-    <string name="settings_task_notifs">Thông báo tác vụ</string>
-    <string name="settings_live_task_updates">Cập nhật tác vụ trực tiếp</string>
-    <string name="settings_live_task_updates_detail">Chọn có hiện các tác vụ đang chạy của bạn trên thanh trạng thái hay không</string>
-    <string name="settings_scheduled_quiet">Giờ yên lặng cho tác vụ đã lên lịch</string>
-    <string name="settings_scheduled_quiet_start">Thời gian bắt đầu</string>
-    <string name="settings_scheduled_quiet_end">Thời gian kết thúc</string>
-    <string name="settings_scheduled_quiet_equal">Chọn thời gian bắt đầu và kết thúc khác nhau để tắt tiếng thông báo.</string>
+    <string name="settings_sandbox_sub">Nơi Nusa xử lý tệp và chạy script</string>
+    <string name="settings_sandbox_aliases">sandbox môi trường tính toán</string>
+    <string name="provider_custom_headers">Tiêu đề yêu cầu tùy chỉnh</string>
+    <string name="provider_custom_headers_hint">Dùng {{apiKey}} trong giá trị để chèn khóa API của từng yêu cầu.</string>
+    <string name="provider_custom_header_delete">Xóa tiêu đề</string>
+    <string name="provider_custom_header_enabled">Bật tiêu đề</string>
+    <string name="provider_header_invalid_name">Nhập tên tiêu đề hợp lệ và không dành riêng cho hệ thống.</string>
+    <string name="provider_header_duplicate">Tên tiêu đề không được trùng nhau, kể cả khi khác chữ hoa và chữ thường.</string>
+    <string name="provider_header_invalid_value">Nhập giá trị ASCII không trống và không xuống dòng.</string>
+    <string name="provider_custom_headers_saved">Đã lưu tiêu đề</string>
+    <string name="provider_custom_headers_failed">Không thể lưu tiêu đề. Hãy thử lại.</string>
 </resources>

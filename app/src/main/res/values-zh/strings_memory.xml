@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ok_yes">好</string>
-    <string name="no_thanks">不要</string>
     <string name="undo">撤销</string>
     <string name="take_a_look">看看</string>
     <string name="restore">恢复</string>
     <string name="memory_about_you">关于你</string>
     <string name="memory_preferences">偏好</string>
     <string name="memory_procedures">做法</string>
-    <string name="memory_fact">事实</string>
     <string name="search">搜索</string>
     <string name="memory_unreadable">之前的记忆读不出来，已另存，现在从空开始。</string>
     <string name="memory_memory">记忆</string>
@@ -56,4 +54,5 @@
     <string name="skills_imported">导入的</string>
     <string name="skill_builtin_name">和内置技能重名了，改个名字再试。</string>
     <string name="skill_draft_pending">已经有一份同名草稿在等你确认，先处理那份。</string>
+    <string name="skills_teach_sub">你在手机上做一遍，Nusa 看着学成技能</string>
 </resources>

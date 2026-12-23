@@ -42,8 +42,6 @@
     <string name="slack_workspace_label">工作区</string>
     <string name="slack_owner_label">已绑定主人</string>
     <string name="slack_receive_title">接收 Slack 消息</string>
-    <string name="slack_unlock_title">远程亮屏与解锁</string>
-    <string name="slack_unlock_subtitle">默认关闭。开启后，当你在 Slack 私聊发消息且手机锁屏时，允许 Nusa 用已保存的密码解锁屏幕。</string>
     <string name="slack_actions_section">操作</string>
     <string name="slack_send_test">发送测试消息</string>
     <string name="slack_sending_test">正在发送…</string>

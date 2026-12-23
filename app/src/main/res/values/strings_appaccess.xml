@@ -6,7 +6,6 @@
     <string name="appaccess_reset">Reset app access</string>
     <string name="appaccess_search">Search apps</string>
     <string name="appaccess_blocked">Blocked</string>
-    <string name="appaccess_allowed">Allowed</string>
     <string name="appaccess_revoke_share">Revoke screen sharing for %1$s</string>
 
 

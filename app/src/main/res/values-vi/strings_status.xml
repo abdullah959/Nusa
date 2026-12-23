@@ -10,25 +10,13 @@
     <string name="payment_address">Địa chỉ: %1$s</string>
     <string name="state_on">Bật</string>
     <string name="state_off">Tắt</string>
-    <string name="state_not_running">Không chạy</string>
     <string name="stop_summarizing">Đang tổng kết những gì đã làm…</string>
-    <string name="notifications_title">Thông báo</string>
     <string name="channel_progress">Tiến trình tác vụ</string>
     <string name="channel_computer">Kết nối máy tính</string>
-    <string name="notif_normal">Bình thường</string>
     <plurals name="notif_lowered">
         <item quantity="other">%1$d sẽ không bật lên</item>
     </plurals>
     <string name="state_turned_off">Tắt</string>
-    <string name="notif_heads_up">Bật lên màn hình</string>
-    <string name="notif_quiet">Chỉ trong khay thông báo</string>
-    <string name="notif_app_on">Nusa có thể gửi thông báo</string>
-    <string name="notif_app_off">Nusa không thể gửi thông báo, nên bạn sẽ không thấy tiến trình hay cảnh báo</string>
-    <string name="notif_attention_when">Khi bạn cần tiếp quản, phê duyệt hoặc trả lời</string>
-    <string name="notif_result_when">Khi một tác vụ hoàn thành</string>
-    <string name="notif_progress_when">Trong khi tác vụ chạy, luôn ở trong khay thông báo</string>
-    <string name="notif_footer">Chạm vào một mục để mở cài đặt hệ thống, đổi cửa sổ bật lên và âm thanh ở đó.</string>
-    <string name="notif_not_popping">Không hiện lên màn hình, dễ bỏ lỡ. Chạm để bật</string>
     <string name="channel_result">Kết quả tác vụ</string>
     <string name="heads_up_action">Bật</string>
     <string name="heads_up_title">Thông báo “%1$s” sẽ không bật lên</string>

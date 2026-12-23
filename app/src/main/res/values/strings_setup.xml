@@ -16,7 +16,7 @@
     <string name="hide">Hide</string>
     <string name="show">Show</string>
     <string name="model_setup_title">Set up a model</string>
-    <string name="model_setup_lead">Nusa thinks with your own model service. Connect a provider first, then pick a model for each job.</string>
+    <string name="model_setup_lead">Nusa thinks with your own model service. Connect a provider first; once it\'s connected, the main model is picked for you.</string>
     <string name="model_setup_onboarding_note">Only the main model is required; the vision model can wait.</string>
     <string name="model_kind">API type</string>
     <string name="model_base_url">Base URL</string>
@@ -31,7 +31,6 @@
     <string name="model_key_website">Get an API key</string>
     <string name="model_test_save">Test and save</string>
     <string name="model_testing">Testing…</string>
-    <string name="model_test_catalog_note">Nusa fetches and saves this provider’s model list. If there’s no main model yet, it also asks the recommended model to call a test tool once and makes it the main model only if that works.</string>
     <string name="next">Next</string>
     <string name="model_failed">Connection failed: %1$s</string>
     <string name="model_list_fail_auth">The API key is invalid or has no permission</string>

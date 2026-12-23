@@ -110,6 +110,7 @@
     <string name="licenses_note_kotlin">%1$s 等，以及 %2$s。%3$s</string>
     <string name="licenses_note_otel">详细 Trace 的 OTLP 消息定义。%1$s</string>
     <string name="licenses_note_protobuf">详细 Trace 的 Protobuf 编码。%1$s</string>
+    <string name="licenses_note_webrtc">版本 %1$s，ChatGPT Skydive 实时操控用它推屏幕画面、收发指令。许可证原文见 assets/licenses/WebRTC.txt。%2$s</string>
     <string name="licenses_note_okhttp">版本 %1$s，用于访问模型接口。%2$s</string>
     <string name="licenses_note_okio">版本 %1$s，OkHttp 的依赖。%2$s</string>
     <string name="licenses_note_androidx">%1$s 等界面与系统组件库。%2$s</string>
@@ -130,4 +131,5 @@
     <string name="licenses_note_models_dev">内置的模型资料（上下文、看图、工具调用、思考）由它的数据生成。%1$s</string>
     <string name="about_update_download_size">下载更新 · %1$s</string>
     <string name="about_update_wifi_hint">连上 Wi-Fi 会自动下载</string>
+    <string name="licenses_note_tailscale">「用 Tailscale」远程连接用的客户端库（tsnet），编进 libmikats.so。%1$s</string>
 </resources>

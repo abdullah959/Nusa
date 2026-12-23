@@ -42,8 +42,6 @@
     <string name="slack_workspace_label">Workspace</string>
     <string name="slack_owner_label">Paired owner</string>
     <string name="slack_receive_title">Receive Slack messages</string>
-    <string name="slack_unlock_title">Remote screen-unlock</string>
-    <string name="slack_unlock_subtitle">Off by default. If your phone is locked when you DM Nusa in Slack, let Nusa unlock your screen with your saved PIN or password.</string>
     <string name="slack_actions_section">Actions</string>
     <string name="slack_send_test">Send test message</string>
     <string name="slack_sending_test">Sending test…</string>

@@ -8,19 +8,16 @@
     <string name="task_fail_tool_call_as_text">模型的工具调用没有被服务端识别，原样作为文字返回了，没能执行。</string>
     <string name="task_fail_model_exception">模型调用异常：%1$s</string>
     <string name="task_fail_guard_stop">已安全停止（%1$s）：%2$s。</string>
-    <string name="task_fail_guard_repeating">同一个操作反复执行仍没有效果</string>
+    <string name="task_fail_guard_circling">反复回到同样几个界面，一直没有新进展</string>
     <string name="task_fail_guard_unresponsive">读不到这个界面的控件，点击和滑动画面也没有反应，该应用可能不响应 Nusa 的自动化操作</string>
     <string name="task_fail_guard_no_progress">操作多次后画面一直没有变化</string>
     <string name="task_fail_guard_read_loop">页面没有变化，反复读也读不出要找的内容</string>
     <string name="task_fail_guard_failures">操作连续失败</string>
     <string name="task_fail_guard_sandbox_loop">同一条命令原样重复仍然失败</string>
-    <string name="task_fail_guard_other">触发了操作保护</string>
     <string name="task_fail_auth">模型服务拒绝了请求：API Key 无效或没有权限。请在设置里检查 API Key 是否填写正确、是否有权使用该模型。</string>
     <string name="task_fail_illegal_header">API Key 含有无法使用的字符。请在设置 › 模型里只粘贴密钥本身，不要带说明文字、换行或表情。</string>
     <string name="task_fail_quota">模型账户额度已用完，请检查服务商账户的余额或套餐。</string>
-    <string name="task_fail_task_budget">已达到本任务 %1$d Token 的预算上限，任务没有完成。</string>
-    <string name="task_fail_daily_budget">服务商「%1$s」已达到今天 %2$d Token 的预算上限，任务没有完成。本地日期变更后会自动恢复。</string>
-    <string name="task_fail_proactive_budget">主动能力已达到今天的预算上限。本地日期变更后会自动恢复。</string>
+    <string name="task_fail_proactive_budget">读取通知已达到今天的预算上限。本地日期变更后会自动恢复。</string>
     <string name="task_fail_check_generic">请到设置 › 模型检查模型名和 Base URL 是否正确。</string>
     <string name="task_fail_check_named">去设置 › 模型，检查模型名（要填完整的模型 ID，比如 Gemini 的模型名类似 gemini-flash-latest）或改用对应的预设。</string>
     <string name="task_fail_not_found_said_named">调用模型「%1$s」时服务端回复：%2$s。可能是模型名不对，或者服务那边暂时不可用。%3$s</string>
@@ -46,8 +43,8 @@
     <string name="task_fail_bad_response_stream">%1$s。这是模型的流式回复途中出的错，重试后仍然如此，多半是中转服务或服务商暂时出错。请稍后再试，或换一个模型。</string>
     <string name="task_fail_bad_response_config">%1$s。请检查 Base URL 和接口类型是否匹配。</string>
     <string name="task_fail_chatgpt_limit">ChatGPT 额度用完了，稍后再试。用量可以在 ChatGPT 设置 / 用量（chatgpt.com/settings/usage）查看；Plus 每 5 小时的额度和其他用 ChatGPT 登录的 App 共用。也可以先换一个模型。</string>
-    <string name="task_fail_chatgpt_not_eligible">这个账号不能在其他 App 里用 ChatGPT 额度（需要 Plus 或 Pro，并且所在地区和账号设置允许）。可以换一个模型。</string>
-    <string name="task_fail_chatgpt_not_eligible_detail">这个账号不能在其他 App 里用 ChatGPT 额度（需要 Plus 或 Pro，并且所在地区和账号设置允许）。服务端说明：%1$s。可以换一个模型。</string>
+    <string name="task_fail_chatgpt_not_eligible">这个账号不能在其他 App 里用 ChatGPT 额度（需要 Go / Plus / Pro / Business，并且所在地区和账号设置允许）。可以换一个模型。ChatGPT Business 还需要工作区管理员允许在其他 App 里使用套餐（管理后台 › External access）。</string>
+    <string name="task_fail_chatgpt_not_eligible_detail">这个账号不能在其他 App 里用 ChatGPT 额度（需要 Go / Plus / Pro / Business，并且所在地区和账号设置允许）。服务端说明：%1$s。可以换一个模型。ChatGPT Business 还需要工作区管理员允许在其他 App 里使用套餐（管理后台 › External access）。</string>
     <string name="task_fail_sign_in_expired">%1$s 登录已失效，请在设置 › 模型里重新用 %1$s 登录。</string>
     <string name="task_fail_plan_not_allowed">你的 %1$s 订阅档位不能用这个接口（HTTP 403）。可以改用 %1$s 的 API Key，或在设置 › 模型里换一个模型。</string>
     <string name="task_fail_plan_not_allowed_detail">你的 %1$s 订阅档位不能用这个接口（HTTP 403）。服务端说明：%2$s。可以改用 %1$s 的 API Key，或在设置 › 模型里换一个模型。</string>
@@ -59,5 +56,4 @@
     <string name="task_fail_group_exhausted_detail">模型组「%1$s」的模型都达到限额了（%2$s）。请稍后再试或调整组设置。</string>
     <string name="task_fail_cancelled">已取消</string>
     <string name="task_fail_aborted">任务异常中断</string>
-    <string name="task_fail_auth_detail">The model service rejected the request for 「%3$s」 (HTTP %1$d: %2$s). Check in Settings that the API key is correct and allowed to use this model.</string>
 </resources>

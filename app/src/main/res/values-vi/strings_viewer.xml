@@ -17,4 +17,7 @@
     <string name="viewer_copied">Đã sao chép</string>
     <string name="viewer_copied_part">Đã sao chép (chỉ phần đầu)</string>
     <string name="viewer_copy_failed">Quá lớn để sao chép</string>
+    <string name="viewer_save_to_phone">Lưu vào điện thoại</string>
+    <string name="viewer_saved_to_phone">Đã lưu vào Download/Nusa</string>
+    <string name="viewer_save_failed">Không lưu được vào điện thoại</string>
 </resources>

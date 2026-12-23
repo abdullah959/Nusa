@@ -15,7 +15,7 @@
     <string name="wechat_state_disconnected_detail">Kết nối để giao tác vụ cho Nusa trực tiếp từ WeChat</string>
     <string name="wechat_state_connecting_detail">Đang kết nối tới WeChat…</string>
     <string name="wechat_state_connected_detail">Trò chuyện riêng trên WeChat giờ có thể giao tác vụ cho Nusa</string>
-    <string name="wechat_state_paused_detail">Việc nhận tin nhắn WeChat mới và mở khóa tự động cho tác vụ WeChat đang tạm dừng</string>
+    <string name="wechat_state_paused_detail">Việc nhận tin nhắn WeChat mới đang tạm dừng</string>
     <string name="wechat_state_failed_detail">Hiện không nhận được tin nhắn mới; Nusa sẽ tự động thử lại</string>
     <string name="wechat_state_rebind_detail">Đăng nhập này không còn hợp lệ. Quét mã QR mới để kết nối lại</string>
     <string name="wechat_state_waiting_detail">Xác nhận ủy quyền trong WeChat</string>
@@ -29,9 +29,6 @@
     <string name="wechat_qr_help">Quét trong WeChat và xác nhận ủy quyền. Sau đó mở trò chuyện riêng của bot và gửi văn bản hoặc hình ảnh. Mã QR này chỉ dành cho lần liên kết này; đừng chuyển tiếp nó.</string>
     <string name="wechat_connection">Kết nối</string>
     <string name="wechat_receive">Nhận tác vụ WeChat</string>
-    <string name="wechat_allow_unlock">Cho phép tác vụ WeChat đánh thức và mở khóa</string>
-    <string name="wechat_allow_unlock_sub">Chỉ tác vụ từ trò chuyện riêng WeChat đã liên kết của chính bạn mới có thể thử đánh thức và mở khóa điện thoại này.</string>
-    <string name="wechat_allow_unlock_foot">Tắt theo mặc định; liên kết lại sẽ tắt nó. Trước tiên bật “%3$s” trong “%1$s › %2$s” và lưu mã PIN hoặc mật khẩu màn hình khóa của bạn ở đó, nếu bạn dùng. Công tắc này không thay đổi quyền đó và không dùng thông tin xác thực gửi qua WeChat.</string>
     <string name="wechat_bound_account">Tài khoản đã liên kết</string>
     <string name="wechat_current_account">Người dùng WeChat hiện tại</string>
     <string name="wechat_message_scope">Phạm vi tin nhắn</string>
@@ -39,7 +36,7 @@
     <string name="wechat_rebind">Liên kết lại</string>
     <string name="wechat_unbind">Hủy liên kết</string>
     <string name="wechat_unbind_title">Hủy liên kết WeChat?</string>
-    <string name="wechat_unbind_body">Nusa sẽ ngừng nhận tin nhắn WeChat mới, xóa liên kết đã lưu khỏi điện thoại này, và thu hồi quyền cho tác vụ WeChat tự động mở khóa.</string>
+    <string name="wechat_unbind_body">Nusa sẽ ngừng nhận tin nhắn WeChat mới và xóa liên kết đã lưu khỏi điện thoại này.</string>
     <string name="wechat_capabilities">Phiên bản đầu tiên</string>
     <string name="wechat_capability_text">Văn bản riêng, hình ảnh và tác vụ thật</string>
     <string name="wechat_capability_replies">Câu hỏi, kết quả &amp; thông báo của Nusa</string>
@@ -49,5 +46,5 @@
     <string name="wechat_phone_only">Điện thoại</string>
     <string name="wechat_later">Sau này</string>
     <string name="wechat_footer">Nusa không có máy chủ trung chuyển, nhưng cần kết nối internet. Tin nhắn vẫn đi qua WeChat; mô hình đám mây dùng cài đặt mạng hiện có. Thông tin xác thực của bot được mã hóa bằng Android Keystore và chỉ lưu trên điện thoại này.</string>
-    <string name="wechat_image_receive_failed">Nusa không nhận được hình ảnh, nên tin nhắn này không được chuyển cho tác vụ. Kiểm tra kết nối và gửi lại tối đa 8 hình ảnh, mỗi cái tối đa 10 MiB.</string>
+    <string name="wechat_image_receive_failed">Nusa không nhận được hình ảnh, nên tin nhắn này không được chuyển cho tác vụ. Kiểm tra kết nối và gửi lại tối đa 10 hình ảnh, mỗi cái tối đa 10 MiB.</string>
 </resources>

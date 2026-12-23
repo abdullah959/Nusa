@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="report_title">Task report</string>
-    <string name="report_entry_hint">Results · Details · Screenshots</string>
     <string name="report_no_answer">No final answer was saved for this task.</string>
     <string name="report_screens">Key screenshots</string>
     <string name="report_view_step">Step %1$d · Open replay</string>

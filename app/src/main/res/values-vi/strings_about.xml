@@ -110,6 +110,7 @@
     <string name="licenses_note_kotlin">%1$s và các thành phần khác, cùng %2$s. %3$s</string>
     <string name="licenses_note_otel">Định nghĩa thông điệp OTLP cho bản theo dõi chi tiết. %1$s</string>
     <string name="licenses_note_protobuf">Mã hóa Protobuf cho bản theo dõi chi tiết. %1$s</string>
+    <string name="licenses_note_webrtc">Phiên bản %1$s; tính năng điều khiển trực tiếp bằng Skydive của ChatGPT dùng nó để truyền màn hình và trao đổi lệnh. Văn bản giấy phép nằm trong assets/licenses/WebRTC.txt. %2$s</string>
     <string name="licenses_note_okhttp">Phiên bản %1$s; dùng để truy cập API mô hình. %2$s</string>
     <string name="licenses_note_okio">Phiên bản %1$s; một phụ thuộc của OkHttp. %2$s</string>
     <string name="licenses_note_androidx">%1$s và các thư viện giao diện, thành phần hệ thống khác. %2$s</string>
@@ -130,4 +131,5 @@
     <string name="licenses_note_models_dev">Dữ liệu mô hình tích hợp (ngữ cảnh, xem ảnh, gọi công cụ, suy luận) được tạo từ dữ liệu của nó. %1$s</string>
     <string name="about_update_download_size">Tải bản cập nhật · %1$s</string>
     <string name="about_update_wifi_hint">Tự tải xuống khi có Wi-Fi</string>
+    <string name="licenses_note_tailscale">Thư viện máy khách (tsnet) cho truy cập từ xa “Dùng Tailscale”, có trong libmikats.so. %1$s</string>
 </resources>

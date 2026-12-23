@@ -27,7 +27,6 @@
     <string name="chat_menu_tasks">本对话任务</string>
     <string name="desk_tasks_empty">这个对话里还没派过事。</string>
     <string name="desk_card_earlier">前面还有 %1$d 步</string>
-    <string name="desk_card_steps">%1$d 步</string>
     <string name="desk_card_detail">查看过程 ›</string>
     <string name="desk_pill_many">%1$d 件在办</string>
     <string name="desk_pill_waiting">· %1$d 件等你</string>

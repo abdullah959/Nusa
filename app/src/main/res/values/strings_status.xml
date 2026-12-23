@@ -11,26 +11,14 @@
     <string name="payment_address">Address: %1$s</string>
     <string name="state_on">On</string>
     <string name="state_off">Off</string>
-    <string name="state_not_running">Not running</string>
     <string name="stop_summarizing">Wrapping up what was done…</string>
-    <string name="notifications_title">Notifications</string>
     <string name="channel_progress">Task progress</string>
     <string name="channel_computer">Computer connection</string>
-    <string name="notif_normal">Normal</string>
     <plurals name="notif_lowered">
         <item quantity="one">%1$d won’t pop up</item>
         <item quantity="other">%1$d won’t pop up</item>
     </plurals>
     <string name="state_turned_off">Off</string>
-    <string name="notif_heads_up">Pops up</string>
-    <string name="notif_quiet">Shade only</string>
-    <string name="notif_app_on">Nusa can send notifications</string>
-    <string name="notif_app_off">Nusa can’t send notifications, so you won’t see progress or alerts</string>
-    <string name="notif_attention_when">When you need to take over, approve or answer</string>
-    <string name="notif_result_when">When a task finishes</string>
-    <string name="notif_progress_when">While a task runs, always in the shade</string>
-    <string name="notif_footer">Tap an item to open its system settings, where you can change pop-ups and sound.</string>
-    <string name="notif_not_popping">Won\'t pop up, easy to miss. Tap to turn on pop-ups</string>
     <string name="channel_result">Task results</string>
     <string name="heads_up_action">Turn on</string>
     <string name="heads_up_title">“%1$s” notifications won’t pop up</string>
@@ -85,4 +73,15 @@
     <string name="sandbox_script">Running a script</string>
     <string name="sandbox_online">online</string>
     <string name="runtime_preparing">Preparing</string>
+    <string name="notif_quiet">Shade only</string>
+    <string name="notif_attention_when">When you need to take over, approve or answer</string>
+    <string name="notif_app_off">Nusa can’t send notifications, so you won’t see progress or alerts</string>
+    <string name="notif_footer">Tap an item to open its system settings, where you can change pop-ups and sound.</string>
+    <string name="notif_normal">Normal</string>
+    <string name="notifications_title">Notifications</string>
+    <string name="notif_result_when">When a task finishes</string>
+    <string name="notif_progress_when">While a task runs, always in the shade</string>
+    <string name="notif_not_popping">Won\'t pop up, easy to miss. Tap to turn on pop-ups</string>
+    <string name="notif_heads_up">Pops up</string>
+    <string name="notif_app_on">Nusa can send notifications</string>
 </resources>

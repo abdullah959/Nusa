@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="report_title">Báo cáo tác vụ</string>
-    <string name="report_entry_hint">Kết quả · Chi tiết · Ảnh chụp màn hình</string>
     <string name="report_no_answer">Không có câu trả lời cuối cùng nào được lưu cho tác vụ này.</string>
     <string name="report_screens">Ảnh chụp màn hình chính</string>
     <string name="report_view_step">Bước %1$d · Mở phát lại</string>

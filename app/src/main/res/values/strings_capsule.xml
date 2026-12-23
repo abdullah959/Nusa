@@ -24,7 +24,6 @@
     <string name="capsule_stopped">Stopped</string>
     <string name="capsule_stop">Stop doing this</string>
     <string name="capsule_expand">Expand this task</string>
-    <string name="capsule_talk">Talk to Nusa</string>
     <string name="capsule_swap_side">Move to the other side</string>
     <string name="capsule_desc_needs">%1$s, tap to handle</string>
     <string name="capsule_desc_running">Nusa is working: %1$s, tap for details</string>
@@ -64,7 +63,6 @@
     <string name="region_capture_arrow">Arrow</string>
     <string name="region_capture_text">Text</string>
     <string name="region_capture_text_hint">Type text</string>
-    <string name="region_capture_text_place">Place text</string>
     <string name="region_capture_frozen">Frozen screen</string>
     <string name="region_capture_rotated">The screen rotated, so this region capture was cancelled</string>
     <string name="capsule_look_group">Look</string>

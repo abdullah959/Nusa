@@ -43,9 +43,6 @@
 
     <string name="telegram_connection">Connection</string>
     <string name="telegram_receive">Receive Telegram messages</string>
-    <string name="telegram_allow_unlock">Allow remote unlock</string>
-    <string name="telegram_allow_unlock_sub">Off by default. If your phone is locked when you text Nusa on Telegram, let Nusa wake and unlock your screen using your saved PIN or password.</string>
-    <string name="telegram_allow_unlock_foot">Save a screen-lock PIN or password in %1$s › %2$s › %3$s before turning on remote unlock.</string>
     <string name="telegram_bot_label">Bot</string>
     <string name="telegram_owner_label">Paired owner</string>
     <string name="telegram_test_send">Send test</string>
@@ -61,7 +58,7 @@
     <string name="telegram_cap_text">Text tasks &amp; follow-up replies</string>
     <string name="telegram_cap_images">Send &amp; receive images</string>
     <string name="telegram_cap_long_replies">Auto-split long replies (4096+ chars)</string>
-    <string name="telegram_cap_phone">Phone automation &amp; remote unlock</string>
+    <string name="telegram_cap_phone">Remote phone tasks</string>
     <string name="telegram_footer">Private chats: only your paired Telegram account can talk to Nusa here. Group chats and other people are ignored unless you turn on Servers &amp; groups.</string>
 
     <string name="telegram_notif_title">Nusa Telegram active</string>

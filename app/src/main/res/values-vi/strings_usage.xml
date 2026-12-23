@@ -34,17 +34,14 @@
     <string name="usage_input">Đầu vào</string>
     <string name="usage_output">Đầu ra</string>
     <string name="usage_calls">Cuộc gọi</string>
-    <string name="usage_allowance_title">Hạn mức hiện tại</string>
     <string name="usage_allowance_loading">Đang kiểm tra hạn mức…</string>
     <string name="usage_allowance_unavailable">Tạm thời không khả dụng</string>
     <string name="usage_allowance_balance">Số dư tài khoản: %1$s</string>
     <string name="usage_allowance_key_limit">Hạn mức chi tiêu của khóa còn lại: %1$s</string>
     <string name="usage_allowance_no_key_limit">Chưa đặt hạn mức chi tiêu cho khóa này</string>
-    <string name="usage_allowance_view_balance">Xem số dư tài khoản</string>
     <string name="usage_allowance_reset_daily">Đặt lại hằng ngày</string>
     <string name="usage_allowance_reset_weekly">Đặt lại hằng tuần</string>
     <string name="usage_allowance_reset_monthly">Đặt lại hằng tháng</string>
-    <string name="usage_allowance_updated">Cập nhật lần cuối %1$s</string>
     <string name="usage_allowance_self_hosted">Kết nối tự lưu trữ</string>
     <string name="usage_allowance_unsupported">Không tra cứu được hạn mức cho kết nối này</string>
     <string name="chat_usage_title">Mức dùng và ngữ cảnh cuộc trò chuyện</string>

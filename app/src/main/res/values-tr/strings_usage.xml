@@ -35,17 +35,14 @@
     <string name="usage_input">Giriş</string>
     <string name="usage_output">Çıkış</string>
     <string name="usage_calls">Çağrılar</string>
-    <string name="usage_allowance_title">Mevcut ödenek</string>
     <string name="usage_allowance_loading">Ödenek kontrol ediliyor…</string>
     <string name="usage_allowance_unavailable">Geçici olarak kullanılamıyor</string>
     <string name="usage_allowance_balance">Hesap bakiyesi: %1$s</string>
     <string name="usage_allowance_key_limit">Kalan anahtar harcama limiti: %1$s</string>
     <string name="usage_allowance_no_key_limit">Bu anahtar için harcama limiti belirlenmedi</string>
-    <string name="usage_allowance_view_balance">Hesap bakiyesini görüntüle</string>
     <string name="usage_allowance_reset_daily">Günlük sıfırlanır</string>
     <string name="usage_allowance_reset_weekly">Haftalık sıfırlanır</string>
     <string name="usage_allowance_reset_monthly">Aylık sıfırlanır</string>
-    <string name="usage_allowance_updated">Son güncelleme %1$s</string>
     <string name="usage_allowance_self_hosted">Kendi sunucunuzda</string>
     <string name="usage_allowance_unsupported">Bu bağlantı için ödenek sorgusu kullanılamıyor</string>
     <string name="chat_usage_title">Sohbet kullanımı ve bağlamı</string>

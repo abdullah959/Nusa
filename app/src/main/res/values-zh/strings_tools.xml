@@ -34,7 +34,7 @@
     <string name="tool_job_status">查看后台命令</string>
     <string name="tool_job_output">读后台命令输出</string>
     <string name="tool_job_stop">停止后台命令</string>
-    <string name="tool_export_file">导出文件</string>
+    <string name="tool_hand_over_file">交文件</string>
     <string name="tool_open_page">打开网页</string>
     <string name="tool_switch_tab">切换网页标签</string>
     <string name="tool_switch_version">切换网页版本</string>
@@ -109,6 +109,5 @@
     <string name="tool_task_memory_search">查找以前的任务</string>
     <string name="tool_task_memory_timeline">查看以前任务的步骤</string>
     <string name="tool_task_memory_step">查看以前任务的一步</string>
-    <string name="tool_list_directory_hints">查看手机目录</string>
     <string name="tool_update_directory_description">更新目录说明</string>
 </resources>

@@ -43,9 +43,6 @@
 
     <string name="telegram_connection">Bağlantı</string>
     <string name="telegram_receive">Telegram mesajlarını al</string>
-    <string name="telegram_allow_unlock">Uzaktan kilit açmaya izin ver</string>
-    <string name="telegram_allow_unlock_sub">Varsayılan olarak kapalıdır. Telegram’dan Nusa’ya yazdığınızda telefonunuz kilitliyse, kayıtlı PIN veya şifrenizle ekranı uyandırıp açmasına izin verir.</string>
-    <string name="telegram_allow_unlock_foot">Uzaktan kilit açmayı açmadan önce %1$s › %2$s › %3$s bölümünde bir ekran kilidi PIN\'i veya parolası kaydedin.</string>
     <string name="telegram_bot_label">Bot</string>
     <string name="telegram_owner_label">Eşleştirilmiş sahip</string>
     <string name="telegram_test_send">Test gönder</string>
@@ -61,7 +58,7 @@
     <string name="telegram_cap_text">Metin görevleri ve takip yanıtları</string>
     <string name="telegram_cap_images">Görsel gönderme ve alma</string>
     <string name="telegram_cap_long_replies">Uzun yanıtları otomatik bölme (4096+ karakter)</string>
-    <string name="telegram_cap_phone">Telefon otomasyonu ve uzaktan kilit açma</string>
+    <string name="telegram_cap_phone">Uzaktan telefon görevleri</string>
     <string name="telegram_footer">Özel sohbetler: burada Nusa ile yalnızca eşleştirilmiş Telegram hesabınız konuşabilir. «Sunucular ve gruplar» açılmadıkça gruplar ve diğer kişiler yok sayılır.</string>
 
     <string name="telegram_notif_title">Nusa Telegram etkin</string>

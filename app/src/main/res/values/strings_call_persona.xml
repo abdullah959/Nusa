@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="call_persona_title">Call persona</string>
-    <string name="call_persona_off">Off</string>
+    <string name="call_persona_none_sub">Nusa speaks in its usual way</string>
+    <string name="call_persona_none">No persona</string>
     <string name="call_persona_intro">Nusa can speak in the persona you pick on Chinese-language calls and use the personal details you allow. Only Chinese-language calls use it; calls in other languages are unchanged.</string>
     <string name="call_persona_honest">When seriously asked whether it is a robot, Nusa says truthfully that it is an AI.</string>
-    <string name="call_persona_enable">Speak with a persona</string>
-    <string name="call_persona_scripted">Prepare lines ahead</string>
-    <string name="call_persona_scripted_sub">On standard outgoing calls with a task, Nusa writes the purpose and likely replies while dialing, and the decision service picks one to play right away. Needs the decision service set up.</string>
-    <string name="call_persona_focus">Stay on topic</string>
-    <string name="call_persona_focus_sub">On standard calls, only respond to what is clearly said to Nusa about this call, not to people talking nearby or the TV.</string>
     <string name="call_persona_owner_name">What to call you</string>
     <string name="call_persona_owner_name_empty">Not set</string>
     <string name="call_persona_owner_name_note">How Nusa refers to you on calls, such as your surname with a title. {owner} on persona cards is replaced with it.</string>
     <string name="call_persona_cards">Persona cards</string>
-    <string name="call_persona_in_use">In use</string>
-    <string name="call_persona_use">Use this card</string>
     <string name="call_persona_card_add">New persona card</string>
     <string name="call_persona_card_edit">Edit persona card</string>
     <string name="call_persona_card_delete">Delete</string>

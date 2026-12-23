@@ -43,9 +43,6 @@
 
     <string name="telegram_connection">Kết nối</string>
     <string name="telegram_receive">Nhận tin nhắn Telegram</string>
-    <string name="telegram_allow_unlock">Cho phép mở khóa từ xa</string>
-    <string name="telegram_allow_unlock_sub">Mặc định tắt. Nếu điện thoại đang khóa khi bạn nhắn cho Nusa trên Telegram, cho phép Nusa bật và mở khóa màn hình bằng mã PIN hoặc mật khẩu đã lưu.</string>
-    <string name="telegram_allow_unlock_foot">Hãy lưu PIN hoặc mật khẩu màn hình khóa trong %1$s › %2$s › %3$s trước khi bật mở khóa từ xa.</string>
     <string name="telegram_bot_label">Bot</string>
     <string name="telegram_owner_label">Chủ sở hữu đã ghép nối</string>
     <string name="telegram_test_send">Gửi thử</string>
@@ -61,7 +58,7 @@
     <string name="telegram_cap_text">Tác vụ văn bản &amp; phản hồi tiếp theo</string>
     <string name="telegram_cap_images">Gửi &amp; nhận hình ảnh</string>
     <string name="telegram_cap_long_replies">Tự động chia nhỏ phản hồi dài (4096+ ký tự)</string>
-    <string name="telegram_cap_phone">Tự động hóa điện thoại &amp; mở khóa từ xa</string>
+    <string name="telegram_cap_phone">Tác vụ điện thoại từ xa</string>
     <string name="telegram_footer">Trò chuyện riêng: ở đây chỉ tài khoản Telegram đã ghép nối của bạn mới nói chuyện được với Nusa. Nhóm chat và người khác bị bỏ qua, trừ khi bạn bật Máy chủ &amp; nhóm.</string>
 
     <string name="telegram_notif_title">Nusa Telegram đang hoạt động</string>

@@ -6,7 +6,6 @@
     <string name="appaccess_reset">Đặt lại quyền truy cập ứng dụng</string>
     <string name="appaccess_search">Tìm ứng dụng</string>
     <string name="appaccess_blocked">Đã chặn</string>
-    <string name="appaccess_allowed">Đã cho phép</string>
     <string name="appaccess_revoke_share">Thu hồi chia sẻ màn hình cho %1$s</string>
 
 

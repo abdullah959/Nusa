@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="proactive_learn_state">Waiting %1$d · in memory %2$d</string>
-    <string name="proactive_learn_state_budget">Today’s proactive budget is used up. Learning resumes tomorrow.</string>
+    <string name="proactive_learn_state_budget">Today’s budget for reading notifications is used up. Learning resumes tomorrow.</string>
     <string name="proactive_learn_state_store">The topic store can’t be opened right now. It will try again later.</string>
     <string name="proactive_learn_state_sending">sending a batch</string>
     <string name="proactive_learn_last">last learned %1$s</string>

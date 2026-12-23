@@ -58,6 +58,7 @@
     <string name="voice_catalog_protocol_tts_chat_completions_audio">Chat Completions sesi</string>
     <string name="voice_catalog_protocol_realtime_volc_duplex">Volc çift yönlü</string>
     <string name="voice_catalog_protocol_realtime_openai_realtime">OpenAI gerçek zamanlı</string>
+    <string name="voice_catalog_protocol_realtime_gemini_live">Gemini Canlı</string>
     <string name="voice_catalog_tts_sample">Merhaba, bu bir ses testidir.</string>
     <string name="voice_catalog_provider_id_placeholder">örn. openai-main</string>
     <string name="voice_catalog_account_owned_placeholder">örn. Volc canlı ses</string>

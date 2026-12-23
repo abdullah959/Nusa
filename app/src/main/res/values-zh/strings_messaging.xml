@@ -7,7 +7,6 @@
     <string name="messaging_channels_none_connected">未连接</string>
     <string name="messaging_wechat_subtitle">通过微信私聊控制 Nusa</string>
     <string name="messaging_telegram_subtitle">通过个人 Telegram 机器人私聊控制 Nusa</string>
-    <string name="channel_unlock_failed">%1$s任务未能唤醒或解锁手机。请手动解锁，或检查 Nusa %1$s设置中的唤醒与解锁授权，以及「设置 › 连接电脑」中的远程解锁权限和已保存凭据。</string>
     <string name="channel_unsupported_message">这类消息暂不支持，请发文字或图片。</string>
     <string name="channel_confirm_ask">Nusa 要先问你一句：%1$s\n回复 1 同意；回别的或不回复就不做。</string>
 </resources>

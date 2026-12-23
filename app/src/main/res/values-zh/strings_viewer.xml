@@ -17,4 +17,7 @@
     <string name="viewer_copied">已复制</string>
     <string name="viewer_copied_part">已复制，只含前面一部分</string>
     <string name="viewer_copy_failed">内容太大，无法复制</string>
+    <string name="viewer_save_to_phone">存到手机</string>
+    <string name="viewer_saved_to_phone">已存到 下载/Nusa</string>
+    <string name="viewer_save_failed">没存到手机</string>
 </resources>

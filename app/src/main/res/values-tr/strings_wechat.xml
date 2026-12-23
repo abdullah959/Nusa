@@ -15,7 +15,7 @@
     <string name="wechat_state_disconnected_detail">Nusa\'ya doğrudan WeChat\'ten görev vermek için bağlanın</string>
     <string name="wechat_state_connecting_detail">WeChat\'e bağlanılıyor…</string>
     <string name="wechat_state_connected_detail">WeChat özel sohbetleri artık Nusa\'ya görev verebilir</string>
-    <string name="wechat_state_paused_detail">Yeni WeChat mesajları alma ve WeChat görevleri için otomatik kilit açma duraklatıldı</string>
+    <string name="wechat_state_paused_detail">Yeni WeChat mesajları alma duraklatıldı</string>
     <string name="wechat_state_failed_detail">Şu an yeni mesaj alınamıyor; Nusa otomatik yeniden deneyecek</string>
     <string name="wechat_state_rebind_detail">Bu oturum artık geçerli değil. Yeniden bağlanmak için yeni bir QR kodu tarayın</string>
     <string name="wechat_state_waiting_detail">WeChat\'te yetkilendirmeyi onaylayın</string>
@@ -29,9 +29,6 @@
     <string name="wechat_qr_help">WeChat\'te tarayın ve yetkilendirmeyi onaylayın. Sonra botun özel sohbetini açıp metin veya görüntü gönderin. Bu QR kodu yalnızca bu bağlama içindir; iletmeyin.</string>
     <string name="wechat_connection">Bağlantı</string>
     <string name="wechat_receive">WeChat görevlerini al</string>
-    <string name="wechat_allow_unlock">WeChat görevlerinin uyandırmasına ve kilidi açmasına izin ver</string>
-    <string name="wechat_allow_unlock_sub">Yalnızca kendi bağlı WeChat özel sohbetinizden gelen görevler bu telefonu uyandırmayı ve kilidini açmayı deneyebilir.</string>
-    <string name="wechat_allow_unlock_foot">Varsayılan olarak kapalı; yeniden bağlamak onu kapatır. Önce \“%1$s › %2$s\”de \“%3$s\”i etkinleştirin ve kullanıyorsanız kilit ekranı PIN\'inizi veya parolanızı oraya kaydedin. Bu anahtar o izni değiştirmez veya WeChat üzerinden gönderilen kimlikleri kullanmaz.</string>
     <string name="wechat_bound_account">Bağlı hesap</string>
     <string name="wechat_current_account">Mevcut WeChat kullanıcısı</string>
     <string name="wechat_message_scope">Mesaj kapsamı</string>
@@ -39,7 +36,7 @@
     <string name="wechat_rebind">Tekrar bağla</string>
     <string name="wechat_unbind">Bağlantıyı kes</string>
     <string name="wechat_unbind_title">WeChat bağlantısı kesilsin mi?</string>
-    <string name="wechat_unbind_body">Nusa yeni WeChat mesajları almayı bırakır, kayıtlı bağlamayı bu telefondan kaldırır ve WeChat görevlerinin otomatik kilit açma iznini iptal eder.</string>
+    <string name="wechat_unbind_body">Nusa yeni WeChat mesajları almayı bırakır ve kayıtlı bağlamayı bu telefondan kaldırır.</string>
     <string name="wechat_capabilities">İlk sürüm</string>
     <string name="wechat_capability_text">Özel metin, görüntü ve gerçek görevler</string>
     <string name="wechat_capability_replies">Nusa soruları, sonuçları ve bildirimleri</string>
@@ -49,5 +46,5 @@
     <string name="wechat_phone_only">Telefon</string>
     <string name="wechat_later">Daha sonra</string>
     <string name="wechat_footer">Nusa\'nın aktarma sunucusu yok, ancak internet bağlantısı gerekir. Mesajlar yine de WeChat üzerinden geçer; bulut modelleri mevcut ağ ayarlarını kullanır. Bot kimlik bilgileri Android Keystore ile şifrelenir ve yalnızca bu telefonda saklanır.</string>
-    <string name="wechat_image_receive_failed">Nusa görüntüleri alamadı, bu yüzden bu mesaj bir göreve iletilmedi. Bağlantıyı kontrol edin ve her biri en fazla 10 MiB olmak üzere en fazla 8 görüntüyü yeniden gönderin.</string>
+    <string name="wechat_image_receive_failed">Nusa görüntüleri alamadı, bu yüzden bu mesaj bir göreve iletilmedi. Bağlantıyı kontrol edin ve her biri en fazla 10 MiB olmak üzere en fazla 10 görüntüyü yeniden gönderin.</string>
 </resources>

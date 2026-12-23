@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="call_persona_title">Tính cách khi gọi</string>
-    <string name="call_persona_off">Đang tắt</string>
+    <string name="call_persona_none_sub">Nusa nói như bình thường</string>
+    <string name="call_persona_none">Không dùng nhân vật</string>
     <string name="call_persona_intro">Trong cuộc gọi tiếng Trung, Nusa có thể nói theo tính cách bạn chọn và dùng các thông tin cá nhân bạn cho phép. Chỉ dùng cho cuộc gọi tiếng Trung; cuộc gọi bằng ngôn ngữ khác không thay đổi.</string>
     <string name="call_persona_honest">Khi bị hỏi nghiêm túc có phải robot không, Nusa sẽ thành thật nói mình là AI.</string>
-    <string name="call_persona_enable">Nói theo tính cách</string>
-    <string name="call_persona_scripted">Chuẩn bị câu trước</string>
-    <string name="call_persona_scripted_sub">Trong cuộc gọi đi tiêu chuẩn có nhiệm vụ, Nusa viết sẵn mục đích và các câu trả lời có thể có trong lúc quay số, rồi dịch vụ quyết định chọn một câu để phát ngay khi bên kia nói xong. Cần thiết lập dịch vụ quyết định.</string>
-    <string name="call_persona_focus">Tập trung vào việc chính</string>
-    <string name="call_persona_focus_sub">Trong cuộc gọi tiêu chuẩn, chỉ đáp lại những gì rõ ràng nói với Nusa về cuộc gọi này, không đáp người nói chuyện xung quanh hay tiếng TV.</string>
     <string name="call_persona_owner_name">Cách gọi bạn</string>
     <string name="call_persona_owner_name_empty">Chưa đặt</string>
     <string name="call_persona_owner_name_note">Cách Nusa nhắc đến bạn trong cuộc gọi, ví dụ họ kèm danh xưng. {owner} trên thẻ tính cách sẽ được thay bằng cách này.</string>
     <string name="call_persona_cards">Thẻ tính cách</string>
-    <string name="call_persona_in_use">Đang dùng</string>
-    <string name="call_persona_use">Dùng thẻ này</string>
     <string name="call_persona_card_add">Thẻ tính cách mới</string>
     <string name="call_persona_card_edit">Sửa thẻ tính cách</string>
     <string name="call_persona_card_delete">Xóa</string>

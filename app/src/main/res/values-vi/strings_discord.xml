@@ -37,8 +37,6 @@
     <string name="discord_bot_label">Bot</string>
     <string name="discord_owner_label">Chủ sở hữu đã ghép nối</string>
     <string name="discord_receive_title">Nhận tin nhắn Discord</string>
-    <string name="discord_unlock_title">Mở khóa màn hình từ xa</string>
-    <string name="discord_unlock_subtitle">Mặc định tắt. Nếu điện thoại đang khóa khi bạn nhắn DM cho Nusa, cho phép Nusa mở khóa màn hình bằng mã PIN hoặc mật khẩu đã lưu.</string>
     <string name="discord_actions_section">Thao tác</string>
     <string name="discord_send_test">Gửi tin nhắn thử</string>
     <string name="discord_sending_test">Đang gửi…</string>

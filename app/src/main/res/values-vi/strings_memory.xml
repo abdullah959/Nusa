@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ok_yes">OK</string>
-    <string name="no_thanks">Không, cảm ơn</string>
     <string name="undo">Hoàn tác</string>
     <string name="take_a_look">Xem thử</string>
     <string name="restore">Khôi phục</string>
     <string name="memory_about_you">Về bạn</string>
     <string name="memory_preferences">Tùy chọn ưu tiên</string>
     <string name="memory_procedures">Cách làm</string>
-    <string name="memory_fact">Sự kiện</string>
     <string name="search">Tìm kiếm</string>
     <string name="memory_unreadable">Bộ nhớ trước đây không đọc được; nó đã được để sang một bên và Nusa bắt đầu lại từ đầu.</string>
     <string name="memory_memory">Bộ nhớ</string>
@@ -56,4 +54,5 @@
     <string name="skills_imported">Đã nhập</string>
     <string name="skill_builtin_name">Một kỹ năng tích hợp sẵn đã có tên này. Hãy đổi tên và thử lại.</string>
     <string name="skill_draft_pending">Một bản nháp với tên này đã đang chờ xem xét. Hãy xử lý bản đó trước.</string>
+    <string name="skills_teach_sub">Bạn làm một lần trên điện thoại, Nusa học thành kỹ năng</string>
 </resources>

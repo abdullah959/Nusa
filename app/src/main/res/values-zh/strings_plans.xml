@@ -6,7 +6,6 @@
     <string name="trigger_not_started">定时任务未启动</string>
     <string name="trigger_interrupted_body">定时任务运行中断，结果还不能确认。请先查看实际情况；Nusa 不会自动重复操作。</string>
     <string name="trigger_unconfirmed">定时任务结果待确认</string>
-    <string name="trigger_unlock_failed">定时任务无法唤醒或解锁手机。请在下次执行前手动解锁，或在「设置 › 连接电脑」中检查「允许远程亮屏与解锁」及已保存的锁屏凭据。</string>
     <string name="trigger_alarm_title">定时任务需要「闹钟和提醒」权限</string>
     <string name="trigger_alarm_body">没有这个权限，定时任务到点可能不准时，甚至不会启动。点这里去开启。</string>
     <string name="op_failed">操作失败</string>
@@ -93,13 +92,8 @@
     <string name="plans_timezone">时区</string>
     <string name="plans_timezone_search">搜索城市、地区或 GMT 偏移</string>
     <string name="plans_timezone_empty">没有匹配的时区</string>
-    <string name="plans_screen_off_title">熄屏时运行</string>
-    <string name="plans_screen_off_row">熄屏时也准时运行</string>
-    <string name="plans_screen_off_all_set">都好了</string>
-    <string name="plans_screen_off_ready">定时任务需要时会唤醒并解锁手机</string>
-    <string name="plans_screen_off_needs_setup">请先存好锁屏 PIN 或密码</string>
-    <string name="plans_screen_off_blocked">解锁失败后已停用。点此核对存好的 PIN 或密码</string>
-    <string name="plans_screen_off_disabled">手机步骤会等你解锁后再做</string>
+    <string name="plans_screen_off_title">熄屏和锁屏时</string>
+    <string name="plans_screen_off_row">熄屏时可能不准时</string>
     <string name="plans_next_in">将在 %1$s 运行（%2$s后）</string>
     <string name="plans_time_past_hint">所选时间已过</string>
     <string name="plans_use_tomorrow">改为明天</string>
@@ -107,24 +101,44 @@
     <string name="plans_when_idle_sub">若正在执行其他任务则延后</string>
     <string name="plans_quick_in">%1$s后</string>
     <string name="plans_screen_off_alarm">精确闹钟</string>
-    <string name="plans_screen_off_battery">电池用量</string>
-    <string name="plans_screen_off_battery_unrestricted">不受限制</string>
     <string name="plans_screen_off_battery_optimized">已优化</string>
     <string name="plans_screen_off_battery_restricted">受限</string>
-    <string name="plans_screen_off_battery_restricted_sub">定时任务可能不会按时运行。点此允许后台使用。</string>
-    <string name="plans_screen_off_unlock">手机步骤自动解锁</string>
-    <string name="plans_screen_off_fix">去处理</string>
     <string name="plans_screen_off_foot">提醒、网页和沙箱步骤熄屏时直接运行，不用解锁。图案锁无法自动解锁。</string>
-    <string name="plans_screen_off_open_failed">打不开这个设置页，请到系统设置里找到 Nusa 处理。</string>
     <string name="plans_preauth_call_title">允许直接拨打一个号码</string>
     <string name="plans_preauth_call_sub">到点要打电话时不再问你，只限这个号码</string>
     <string name="plans_preauth_call_number">授权号码</string>
     <string name="plans_preauth_call_number_hint">例如 +1 202 555 0123</string>
     <string name="plans_preauth_call_foot">仅此指定号码可在定时触发时自动拨打；其他任何号码仍需实时确认。</string>
     <string name="plans_preauth_call_invalid">请填电话号码：7–15 位数字，可以 + 开头</string>
-    <string name="plans_screen_off_unsupported">这台手机锁屏时不能自动运行（安卓 13 以下）。手机步骤会等你解锁后再做</string>
-    <string name="plans_screen_off_unsupported_value">不支持</string>
     <plurals name="plans_screen_off_pending">
         <item quantity="other">%1$d 项要处理</item>
     </plurals>
+    <string name="settings_permissions">权限</string>
+    <string name="perm_intro">Nusa 干活要一直开着的系统权限。内置助手连着时，能开的 Nusa 会自己开。</string>
+    <string name="perm_group_work">Nusa 干活要用</string>
+    <string name="perm_group_features">功能用到时</string>
+    <string name="perm_a11y_sub">看屏幕、点按，操作这台手机</string>
+    <string name="perm_notifications">通知</string>
+    <string name="perm_notifications_sub">显示任务进度和结果</string>
+    <string name="perm_battery">电池不受限制</string>
+    <string name="perm_battery_sub">熄屏后接着干活</string>
+    <string name="perm_alarm_sub">定时任务准时开始</string>
+    <string name="perm_listener">通知使用权</string>
+    <string name="perm_listener_sub">读取通知</string>
+    <string name="perm_phone">电话</string>
+    <string name="perm_phone_sub">AI 电话接打电话</string>
+    <string name="perm_contacts">通讯录</string>
+    <string name="perm_contacts_sub">AI 电话认出来电是谁</string>
+    <string name="perm_unused">没用到</string>
+    <string name="perm_unused_foot">写「没用到」的是要它的功能没开，不算缺；打开那个功能时再开。</string>
+    <string name="perm_all_on">全部已开启</string>
+    <string name="perm_go">去开启</string>
+    <plurals name="perm_missing">
+        <item quantity="other">%1$d 项要处理</item>
+    </plurals>
+    <plurals name="perm_screen_off_hint">
+        <item quantity="other">熄屏时可能停下：%1$d 项权限没开</item>
+    </plurals>
+    <string name="reminder_notifications_off">提醒通知已关闭。没有可用的消息渠道时，提醒只会留在对话里。点此打开通知设置。</string>
+    <string name="reminder_not_delivered">提醒未送达，请检查通知设置和消息渠道。</string>
 </resources>

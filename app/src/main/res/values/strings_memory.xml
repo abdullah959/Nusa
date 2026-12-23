@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ok_yes">OK</string>
-    <string name="no_thanks">No thanks</string>
     <string name="undo">Undo</string>
     <string name="take_a_look">Take a look</string>
     <string name="restore">Restore</string>
     <string name="memory_about_you">About you</string>
     <string name="memory_preferences">Preferences</string>
     <string name="memory_procedures">How-tos</string>
-    <string name="memory_fact">Facts</string>
     <string name="search">Search</string>
     <string name="memory_unreadable">Earlier memory couldn’t be read; it was set aside and Nusa starts fresh.</string>
     <string name="memory_memory">Memory</string>
@@ -56,4 +54,5 @@
     <string name="skills_imported">Imported</string>
     <string name="skill_builtin_name">A built-in skill already has this name. Rename it and try again.</string>
     <string name="skill_draft_pending">A draft with this name is already waiting for review. Handle that one first.</string>
+    <string name="skills_teach_sub">Do it once on your phone and Nusa learns it as a skill</string>
 </resources>

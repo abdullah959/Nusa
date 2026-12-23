@@ -24,6 +24,7 @@
     <string name="voicecall_idle_line">Bạn còn đó không? Nếu tôi không nghe thấy gì, tôi sẽ cúp máy.</string>
     <string name="voicecall_ended_background">Quay lại Nusa để tiếp tục</string>
     <string name="voicecall_error_auth">Thông tin xác thực giọng nói bị từ chối — kiểm tra phần thiết lập</string>
+    <string name="voicecall_error_model_unavailable">Mô hình giọng nói đã chọn không khả dụng — hãy chọn mô hình khác</string>
     <string name="voicecall_error_timeout">Kết nối quá thời gian chờ — thử lại</string>
     <string name="voicecall_error_disconnected">Kết nối bị ngắt</string>
     <string name="voicecall_error_rate_limited">Quá nhiều yêu cầu — thử lại sau ít phút</string>

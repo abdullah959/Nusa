@@ -32,11 +32,11 @@
     <string name="recommendations_title_required">Nhập tiêu đề</string>
     <string name="recommendations_prompt_required">Nhập prompt</string>
     <string name="recommendations_too_long">Tiêu đề hoặc prompt quá dài</string>
-    <string name="recommendations_too_many">Bạn có thể lưu tối đa %1$d tác vụ đã lưu</string>
+    <string name="recommendations_too_many">Bạn có thể lưu tối đa %1$d tác vụ</string>
     <string name="recommendations_unreadable">Không đọc được các tác vụ đã lưu, nên chưa thể thay đổi chúng.</string>
     <string name="recommendations_reset">Xóa sạch và bắt đầu lại</string>
     <string name="recommendations_reset_body">Tệp không đọc được sẽ được thay bằng danh sách trống.</string>
-    <string name="recommendations_footer">Trong cuộc trò chuyện mới, nhấn vào một tác vụ để đưa prompt của nó vào ô nhập. Nó không được gửi tự động.</string>
+    <string name="recommendations_footer">Chạm một tác vụ để mở cuộc trò chuyện mới với nội dung trong ô nhập; bạn xem rồi gửi. Muốn sửa, xóa hay đổi thứ tự, chạm Chỉnh sửa.</string>
     <string name="share_draft_replace_body">Nội dung được chia sẻ này sẽ thay thế bản nháp hiện tại của bạn.</string>
     <string name="chat_working_on">Đang làm việc trong %1$s</string>
     <string name="chat_working">Đang làm việc</string>
@@ -45,10 +45,6 @@
     <string name="chat_waiting_for_you">Đang chờ bạn</string>
     <string name="chat_paused">Đã tạm dừng</string>
     <string name="chat_queued">Đã xếp hàng</string>
-    <plurals name="chat_earlier_steps">
-        <item quantity="other">%1$d bước trước</item>
-    </plurals>
-    <string name="chat_background_note">Đang chạy trong nền — cứ tiếp tục dùng điện thoại. Nhấn vào khung nhỏ để phóng to.</string>
     <string name="chat_placeholder_busy">Thêm hoặc thay đổi chi tiết…</string>
     <string name="chat_placeholder_answer">Trả lời câu hỏi của Nusa</string>
     <string name="chat_placeholder_more">Nói thêm điều gì đó…</string>
@@ -58,19 +54,11 @@
     <string name="chat_menu">Menu</string>
     <string name="personal_history_title">Trợ lý cá nhân</string>
     <string name="chat_new">Trò chuyện mới</string>
-    <string name="chat_expand_steps">Hiện các bước</string>
     <string name="chat_view_process">Xem quá trình thực hiện</string>
     <string name="chat_unlock_body">Điện thoại của bạn đang khóa. Nusa sẽ tiếp tục khi bạn mở khóa.</string>
-    <string name="chat_input_body">%1$s\nNhấn vào một tùy chọn hoặc nhập bên dưới. %2$s</string>
     <string name="chat_refuse">Từ chối</string>
     <string name="chat_allow_once">Cho phép lần này</string>
     <string name="chat_continue">Tiếp tục</string>
-    <string name="chat_not_done">Chưa hoàn thành</string>
-    <string name="chat_stopped">Đã dừng.</string>
-    <string name="chat_resume_checkpoint">Tiếp tục từ điểm kiểm tra</string>
-    <string name="chat_restart_task">Bắt đầu lại</string>
-    <string name="chat_resume_request">Tiếp tục từ điểm kiểm tra: %1$s</string>
-    <string name="chat_restart_request">Bắt đầu lại từ đầu: %1$s</string>
     <string name="chat_open">Mở</string>
     <string name="chat_stop">Dừng</string>
     <string name="chat_send">Gửi</string>
@@ -173,9 +161,6 @@
     <string name="step_declined_not_requested">Không ghi: tin nhắn này không yêu cầu Nusa ghi nhớ</string>
     <string name="step_number">Bước %1$d</string>
     <string name="source_label">Nguồn</string>
-    <plurals name="screenshots">
-        <item quantity="other">%1$d ảnh chụp màn hình</item>
-    </plurals>
     <string name="attach_add">Thêm tệp đính kèm</string>
     <string name="attach_blocked_running">Không thêm được tệp đính kèm khi tác vụ đang chạy — chuyển sang chế độ xếp hàng để đính kèm trước</string>
     <string name="attach_camera">Máy ảnh</string>
@@ -239,6 +224,8 @@
     <string name="chat_retry_failed">%1$s: không sao chép được</string>
     <string name="chat_select_hint">Nhấn giữ văn bản để chọn</string>
     <string name="chat_quote_remove">Xóa trích dẫn</string>
+    <string name="chat_quote_note_hint">Thêm ghi chú</string>
+    <string name="chat_quote_select">Trích dẫn và ghi chú</string>
     <string name="chat_quoting_mika">Đang trích dẫn Nusa: %1$s</string>
     <string name="chat_quoting_you">Đang trích dẫn bạn: %1$s</string>
     <string name="chat_edit_message">Sửa tin nhắn</string>
@@ -249,14 +236,13 @@
     <string name="pip_back">Quay lại màn hình ảo</string>
     <string name="pip_reopen">Hiện màn hình</string>
     <string name="pip_closed_needs_you">Cần bạn xử lý</string>
-    <string name="pip_closed_hint">Đã đóng cho tác vụ này. Nhấn “Hiện màn hình” ở góc dưới bên phải, hoặc mở “Màn hình nền” trong menu bên.</string>
+    <string name="pip_closed_hint">Đã đóng cho tác vụ này. Nhấn “Hiện màn hình” ở góc dưới bên phải để xem lại.</string>
     <string name="chat_conversation_tokens">Cuộc trò chuyện này: %1$s</string>
     <string name="chat_conversation_tokens_partial">Cuộc trò chuyện này: ít nhất %1$s</string>
     <string name="chat_current_model">Mô hình hiện tại</string>
     <string name="chat_usage_view_details">Xem mức dùng token</string>
     <string name="chat_task_cost_estimate">Ước tính %1$s</string>
     <string name="chat_task_cost_partial">%1$s (một phần)</string>
-    <string name="chat_task_cost_unavailable">Không có thông tin chi phí</string>
     <string name="follow_up_steer">Điều hướng</string>
     <string name="follow_up_queue">Xếp hàng</string>
     <string name="follow_up_queue_hint">Bắt đầu sau khi tác vụ hiện tại hoàn thành</string>
@@ -282,7 +268,6 @@
     <string name="chat_example_schedule_title">Đặt nhắc nhở hằng ngày</string>
     <string name="chat_example_pdf">Tóm tắt PDF bạn gửi thành một bản tóm tắt ngắn.</string>
     <string name="chat_example_schedule">Mỗi sáng lúc 8 giờ, nhắc tôi kiểm tra thời tiết.</string>
-    <string name="chat_empty_value">Chỉ cần một câu, Nusa lo trọn việc cho bạn</string>
     <string name="saved_task_save">Lưu thành tác vụ</string>
     <string name="task_field_add">Chỗ trống điền mỗi lần</string>
     <string name="task_field_hint">Ví dụ "thành phố": mỗi lần dùng tác vụ này sẽ hỏi bạn điền gì trước.</string>
@@ -294,6 +279,11 @@
     <string name="chat_audio">Âm thanh</string>
     <string name="chat_audio_play">Phát</string>
     <string name="chat_audio_stop">Dừng</string>
+    <string name="chat_auto_read">Tự động đọc trong cuộc trò chuyện này</string>
+    <string name="chat_auto_read_default">Theo mặc định</string>
+    <string name="chat_auto_read_on">Bật</string>
+    <string name="chat_auto_read_off">Tắt</string>
+    <string name="chat_stop_reading">Dừng đọc</string>
     <string name="plus_clipboard">Bảng tạm</string>
     <string name="plus_sub_teach">Chỉ một lần và Nusa sẽ học</string>
     <string name="plus_skills_empty">Chưa có kỹ năng cá nhân. Các kỹ năng Nusa học từ tác vụ đã hoàn thành sẽ xuất hiện ở đây.</string>
@@ -309,12 +299,8 @@
     <string name="chat_idea_email">Email mới nhất của tôi nói gì?</string>
     <string name="chat_idea_screenshot">Tìm ảnh chụp màn hình gần nhất</string>
     <string name="chat_idea_meeting">Thêm cuộc họp lúc 3 giờ chiều mai</string>
-    <string name="chat_example_github_star_blurb">Ủng hộ dự án mã nguồn mở Nusa</string>
-    <string name="chat_example_follow_blurb">Theo dõi tác giả và cùng trò chuyện</string>
-    <string name="chat_example_group_summary_blurb">Tóm tắt tin chưa đọc hôm nay trong một dòng</string>
     <string name="chat_example_share_title">Chia sẻ Nusa với bạn bè</string>
-    <string name="chat_example_share_blurb">Giới thiệu cho người bạn cần đến nó</string>
-    <string name="chat_example_share">Chia sẻ liên kết dự án Mika https://github.com/wangzan101/mika với một người bạn và nói rằng nó có thể thao tác điện thoại giúp họ.</string>
+    <string name="chat_example_share">Chia sẻ liên kết dự án Nusa https://github.com/wangzan101/mika với một người bạn và nói rằng nó có thể thao tác điện thoại giúp họ.</string>
     <string name="chat_video">Video</string>
     <string name="chat_video_play">Phát</string>
     <string name="chat_editing_message">Đang sửa tin nhắn</string>
@@ -331,4 +317,9 @@
     <string name="recommendations_edit_list">Sửa</string>
     <string name="drawer_nav_drag_hint">Nhấn giữ để sắp xếp</string>
     <string name="drawer_update">Cập nhật</string>
+    <string name="plus_no_attach">Điện thoại này không gửi được ảnh và tệp: môi trường chạy Nusa dùng cho tệp chỉ hỗ trợ điện thoại ARM 64 bit.</string>
+    <string name="chat_source_mcp">Từ máy tính</string>
+    <string name="chat_source_via">qua %1$s</string>
+    <string name="chat_source_channel">Từ kênh nhắn tin</string>
+    <string name="chat_source_trigger">Tác vụ đã lên lịch</string>
 </resources>

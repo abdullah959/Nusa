@@ -8,19 +8,16 @@
     <string name="task_fail_tool_call_as_text">Sunucu, modelin araç çağrısını tanımadı ve düz metin olarak geri döndürdü; bu yüzden çalıştırılamadı.</string>
     <string name="task_fail_model_exception">Model çağrısı başarısız oldu: %1$s</string>
     <string name="task_fail_guard_stop">Güvenli şekilde durduruldu (%1$s): %2$s.</string>
-    <string name="task_fail_guard_repeating">aynı işlem etkisiz şekilde tekrarlandı</string>
+    <string name="task_fail_guard_circling">ilerleme olmadan aynı birkaç ekrana dönüp durdu</string>
     <string name="task_fail_guard_unresponsive">bu ekranın denetimleri okunamıyor ve dokunma ile kaydırma etkisiz; bu uygulama Nusa’nın otomasyonuna yanıt vermiyor olabilir</string>
     <string name="task_fail_guard_no_progress">birkaç işlemden sonra ekran değişmedi</string>
     <string name="task_fail_guard_read_loop">sayfa değişmedi ve tekrar okumak aranan içeriği bulamadı</string>
     <string name="task_fail_guard_failures">işlemler art arda başarısız oldu</string>
     <string name="task_fail_guard_sandbox_loop">aynı komut değiştirilmeden tekrarlandığında başarısız olmaya devam etti</string>
-    <string name="task_fail_guard_other">bir işlem koruması devreye girdi</string>
     <string name="task_fail_auth">Model hizmeti isteği reddetti: API anahtarı geçersiz veya yetkisiz. Ayarlar’da anahtarın doğru olduğunu ve bu modeli kullanma izni olduğunu kontrol edin.</string>
     <string name="task_fail_illegal_header">API anahtarı kullanılamayan karakterler içeriyor. Ayarlar › Model’e yalnızca anahtarın kendisini yapıştırın; not, satır sonu veya emoji eklemeyin.</string>
     <string name="task_fail_quota">Model hesabının kotası doldu. Sağlayıcı hesabınızın bakiyesini veya planını kontrol edin.</string>
-    <string name="task_fail_task_budget">Bu görevin %1$d token bütçesine ulaşıldı; görev tamamlanmadı.</string>
-    <string name="task_fail_daily_budget">“%1$s” sağlayıcısı bugünkü %2$d token bütçesine ulaştı; görev tamamlanmadı. Yerel tarih değişince otomatik olarak sıfırlanır.</string>
-    <string name="task_fail_proactive_budget">Proaktif özellikler bugünkü bütçeye ulaştı. Yerel tarih değişince otomatik olarak sıfırlanır.</string>
+    <string name="task_fail_proactive_budget">Bildirimleri okuma bugünkü bütçeye ulaştı. Yerel tarih değişince otomatik olarak sıfırlanır.</string>
     <string name="task_fail_check_generic">Ayarlar › Model’de model adını ve Base URL’yi kontrol edin.</string>
     <string name="task_fail_check_named">Ayarlar › Model’de model adını kontrol edin (tam model kimliğini kullanın; Gemini için gemini-flash-latest gibi) veya ilgili ön ayara geçin.</string>
     <string name="task_fail_not_found_said_named">“%1$s” modeli çağrılırken sunucu şunu yanıtladı: %2$s. Model adı yanlış olabilir ya da hizmet geçici olarak kullanılamıyor olabilir. %3$s</string>
@@ -46,8 +43,8 @@
     <string name="task_fail_bad_response_stream">%1$s. Bu, modelin akışlı yanıtının ortasında oldu ve yeniden denemede de sürdü; büyük olasılıkla aracı hizmet veya sağlayıcıda geçici bir sorun var. Daha sonra deneyin veya başka bir model kullanın.</string>
     <string name="task_fail_bad_response_config">%1$s. Base URL ile API türünün eşleştiğini kontrol edin.</string>
     <string name="task_fail_chatgpt_limit">ChatGPT kullanım sınırına ulaşıldı; daha sonra deneyin. Kullanımı ChatGPT Ayarları / Kullanım (chatgpt.com/settings/usage) bölümünde görebilirsiniz. Plus’ın 5 saatlik hakkı, ChatGPT ile giriş yapılan diğer uygulamalarla paylaşılır. Şimdilik başka bir modele de geçebilirsiniz.</string>
-    <string name="task_fail_chatgpt_not_eligible">Bu hesap ChatGPT hakkını başka uygulamalarda kullanamaz (Plus veya Pro gerekir; bölgeniz ve hesap ayarlarınız da izin vermelidir). Başka bir model kullanabilirsiniz.</string>
-    <string name="task_fail_chatgpt_not_eligible_detail">Bu hesap ChatGPT hakkını başka uygulamalarda kullanamaz (Plus veya Pro gerekir; bölgeniz ve hesap ayarlarınız da izin vermelidir). Sunucunun açıklaması: %1$s. Başka bir model kullanabilirsiniz.</string>
+    <string name="task_fail_chatgpt_not_eligible">Bu hesap ChatGPT hakkını başka uygulamalarda kullanamaz (Go / Plus / Pro / Business gerekir; bölgeniz ve hesap ayarlarınız da izin vermelidir). Başka bir model kullanabilirsiniz. ChatGPT Business’ta ayrıca çalışma alanı yöneticisinin planın diğer uygulamalarda kullanılmasına izin vermesi gerekir (yönetim konsolu › External access).</string>
+    <string name="task_fail_chatgpt_not_eligible_detail">Bu hesap ChatGPT hakkını başka uygulamalarda kullanamaz (Go / Plus / Pro / Business gerekir; bölgeniz ve hesap ayarlarınız da izin vermelidir). Sunucunun açıklaması: %1$s. Başka bir model kullanabilirsiniz. ChatGPT Business’ta ayrıca çalışma alanı yöneticisinin planın diğer uygulamalarda kullanılmasına izin vermesi gerekir (yönetim konsolu › External access).</string>
     <string name="task_fail_sign_in_expired">%1$s oturumunuzun süresi doldu. Ayarlar › Model’de %1$s ile yeniden giriş yapın.</string>
     <string name="task_fail_plan_not_allowed">%1$s abonelik planınız bu API’yi kullanamaz (HTTP 403). Bunun yerine bir %1$s API anahtarı kullanın veya Ayarlar › Model’de başka bir model seçin.</string>
     <string name="task_fail_plan_not_allowed_detail">%1$s abonelik planınız bu API’yi kullanamaz (HTTP 403). Sunucunun açıklaması: %2$s. Bunun yerine bir %1$s API anahtarı kullanın veya Ayarlar › Model’de başka bir model seçin.</string>
@@ -59,5 +56,4 @@
     <string name="task_fail_group_exhausted_detail">“%1$s” grubundaki tüm modeller sınırlarına ulaştı (%2$s). Daha sonra deneyin veya grup ayarlarını değiştirin.</string>
     <string name="task_fail_cancelled">İptal edildi</string>
     <string name="task_fail_aborted">Görev beklenmedik şekilde durdu</string>
-    <string name="task_fail_auth_detail">The model service rejected the request for 「%3$s」 (HTTP %1$d: %2$s). Check in Settings that the API key is correct and allowed to use this model.</string>
 </resources>

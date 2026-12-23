@@ -3,6 +3,8 @@
     <string name="confirm_note">Anything that spends money needs your OK every time.</string>
     <string name="confirm_pay">Pay</string>
     <string name="confirm_delete">Delete</string>
+    <string name="confirm_clear_app_data">Clear all data for %1$s</string>
+    <string name="confirm_uninstall_app">Uninstall %1$s</string>
     <string name="confirm_order">Place order</string>
     <string name="confirm_submit">Submit</string>
     <string name="confirm_other">Other action</string>

@@ -16,7 +16,7 @@
     <string name="hide">Ẩn</string>
     <string name="show">Hiện</string>
     <string name="model_setup_title">Thiết lập mô hình</string>
-    <string name="model_setup_lead">Nusa suy nghĩ bằng dịch vụ mô hình của chính bạn. Kết nối một nhà cung cấp trước, rồi chọn mô hình cho từng việc.</string>
+    <string name="model_setup_lead">Nusa suy nghĩ bằng dịch vụ mô hình của chính bạn. Kết nối một nhà cung cấp trước; khi đã kết nối, mô hình chính sẽ được chọn tự động.</string>
     <string name="model_setup_onboarding_note">Chỉ mô hình chính là bắt buộc; mô hình thị giác có thể để sau.</string>
     <string name="model_kind">Loại API</string>
     <string name="model_base_url">URL cơ sở</string>
@@ -31,7 +31,6 @@
     <string name="model_key_website">Lấy API key</string>
     <string name="model_test_save">Kiểm tra và lưu</string>
     <string name="model_testing">Đang kiểm tra…</string>
-    <string name="model_test_catalog_note">Nusa tải và lưu danh sách mô hình của nhà cung cấp này. Nếu chưa có mô hình chính, Nusa cũng yêu cầu mô hình được đề xuất gọi một công cụ kiểm tra một lần và chỉ đặt làm mô hình chính nếu kiểm tra đó thành công.</string>
     <string name="next">Tiếp</string>
     <string name="model_failed">Kết nối thất bại: %1$s</string>
     <string name="model_list_fail_auth">Khóa API không hợp lệ hoặc không có quyền</string>

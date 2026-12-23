@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="proactive_learn_state">Đang chờ %1$d · trong bộ nhớ %2$d</string>
-    <string name="proactive_learn_state_budget">Ngân sách chủ động hôm nay đã dùng hết. Việc học sẽ tiếp tục vào ngày mai.</string>
+    <string name="proactive_learn_state_budget">Ngân sách đọc thông báo hôm nay đã dùng hết. Việc học sẽ tiếp tục vào ngày mai.</string>
     <string name="proactive_learn_state_store">Hiện không mở được kho chủ đề. Hệ thống sẽ thử lại sau.</string>
     <string name="proactive_learn_state_sending">đang gửi một lô</string>
     <string name="proactive_learn_last">lần học gần nhất %1$s</string>

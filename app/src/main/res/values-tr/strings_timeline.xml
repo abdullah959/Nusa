@@ -22,7 +22,6 @@
     <string name="guard_stop">Koruma durdurdu</string>
     <string name="guard_warn">Koruma uyarısı</string>
     <string name="guard_with_what">%1$s: %2$s</string>
-    <string name="guard_repeating">Aynı eylem tekrarlanıyor</string>
     <string name="guard_no_progress">Ekran değişmiyor</string>
     <string name="guard_failures">Eylemler başarısız olmaya devam ediyor</string>
     <string name="err_ref_expired">Ekran değişti; yeni bir bakış gerekir</string>
@@ -94,6 +93,4 @@
     <string name="timeline_running">Çalışıyor</string>
     <string name="timeline_step_limit">Adımlar</string>
     <string name="timeline_step_limit_value">%1$d / %2$d</string>
-    <string name="timeline_token_budget">Token bütçesi</string>
-    <string name="timeline_token_budget_value">%1$s / %2$s</string>
 </resources>

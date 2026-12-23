@@ -4,7 +4,7 @@
     <string name="backup_title">Backup &amp; data</string>
     <string name="backup_included_label">What is included</string>
     <string name="backup_included_body">Providers and keys, chats, personas, skills, memory, workflows, task runs, mini apps and their data, and settings.</string>
-    <string name="backup_excluded_body">Not included: wireless-debugging pairing (re-pair after import), the accessibility service setting (turn it back on in Android Settings), the sandbox workspace, and file library attachments. Offline voice packs are large and are not backed up; download them again after restoring. Call recordings on this phone are not included. Screenshots saved with task runs and personal-mode replay frames are not included either.</string>
+    <string name="backup_excluded_body">Not included: wireless-debugging pairing (re-pair after import), the accessibility service setting (turn it back on in Android Settings), the sandbox workspace, and file library attachments. Offline voice packs are large and are not backed up; download them again after restoring. Call recordings on this phone are not included. Screenshots saved with task runs are not included either.</string>
     <string name="backup_export">Export backup</string>
     <string name="backup_export_sub">Not encrypted and includes your API keys. Don\'t share it.</string>
     <string name="backup_import">Import backup</string>

@@ -4,7 +4,7 @@
     <string name="backup_title">Sao lưu &amp; dữ liệu</string>
     <string name="backup_included_label">Những gì được bao gồm</string>
     <string name="backup_included_body">Nhà cung cấp và khóa, cuộc trò chuyện, nhân vật, kỹ năng, bộ nhớ, quy trình, lần chạy tác vụ, ứng dụng mini cùng dữ liệu của chúng và cài đặt.</string>
-    <string name="backup_excluded_body">Không bao gồm: ghép nối gỡ lỗi không dây (ghép nối lại sau khi nhập), cài đặt dịch vụ hỗ trợ tiếp cận (bật lại trong Cài đặt Android), không gian làm việc sandbox và tệp đính kèm thư viện tệp. Gói giọng nói ngoại tuyến có dung lượng lớn nên không được sao lưu; hãy tải lại sau khi khôi phục. Bản ghi cuộc gọi trên điện thoại này không được bao gồm. Ảnh chụp màn hình lưu khi chạy tác vụ và khung hình phát lại của chế độ cá nhân cũng không được bao gồm.</string>
+    <string name="backup_excluded_body">Không bao gồm: ghép nối gỡ lỗi không dây (ghép nối lại sau khi nhập), cài đặt dịch vụ hỗ trợ tiếp cận (bật lại trong Cài đặt Android), không gian làm việc sandbox và tệp đính kèm thư viện tệp. Gói giọng nói ngoại tuyến có dung lượng lớn nên không được sao lưu; hãy tải lại sau khi khôi phục. Bản ghi cuộc gọi trên điện thoại này không được bao gồm. Ảnh chụp màn hình lưu khi chạy tác vụ cũng không được bao gồm.</string>
     <string name="backup_export">Xuất bản sao lưu</string>
     <string name="backup_export_sub">Không mã hóa và chứa khóa API của bạn. Đừng chia sẻ</string>
     <string name="backup_import">Nhập bản sao lưu</string>
