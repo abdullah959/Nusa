@@ -28,7 +28,7 @@ jobs:
             printf '%s' "$NUSA_DEV_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/nusa-dev.keystore"
             echo "NUSA_DEV_KEYSTORE_PATH=$RUNNER_TEMP/nusa-dev.keystore" >> "$GITHUB_ENV"
           fi
-      - run: ./gradlew :app:testDebugUnitTest :app:assemblePerf -PdevInstall
+      - run: sh ./gradlew :app:testDebugUnitTest :app:assemblePerf -PdevInstall
         env:
           NUSA_DEV_KEYSTORE_PASSWORD: ${{ secrets.NUSA_DEV_KEYSTORE_PASSWORD }}
           NUSA_DEV_KEY_ALIAS: ${{ secrets.NUSA_DEV_KEY_ALIAS }}
