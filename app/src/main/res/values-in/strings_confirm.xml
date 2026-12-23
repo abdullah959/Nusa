@@ -3,6 +3,8 @@
     <string name="confirm_note">Apa pun yang mengeluarkan uang selalu perlu persetujuan Anda.</string>
     <string name="confirm_pay">Bayar</string>
     <string name="confirm_delete">Hapus</string>
+    <string name="confirm_clear_app_data">Hapus semua data %1$s</string>
+    <string name="confirm_uninstall_app">Uninstal %1$s</string>
     <string name="confirm_order">Buat pesanan</string>
     <string name="confirm_submit">Kirim</string>
     <string name="confirm_other">Tindakan lain</string>

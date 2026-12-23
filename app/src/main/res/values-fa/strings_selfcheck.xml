@@ -46,10 +46,10 @@
     <string name="selfcheck_advice_a11y_off">دسترس‌پذیری خاموش است. دسترس‌پذیری میکا را در تنظیمات › کنترل گوشی روشن کنید.</string>
     <string name="selfcheck_advice_a11y_restart">دسترس‌پذیری روشن است اما اجرا نمی‌شود. دسترس‌پذیری میکا را در تنظیمات سیستم خاموش و دوباره روشن کنید.</string>
     <string name="selfcheck_advice_notifications">اعلان‌ها مسدود هستند؛ بنابراین پیشرفت کار یا اعلان‌های نیازمند توجه را نمی‌بینید.</string>
-    <string name="selfcheck_advice_battery">مصرف باتری محدود شده است، بنابراین ممکن است میکا در پس‌زمینه متوقف شود. می‌توانید این محدودیت را در بخش بازیابی و تعمیر بردارید.</string>
+    <string name="selfcheck_advice_battery">مصرف باتری محدود شده است، بنابراین ممکن است میکا در پس‌زمینه متوقف شود. می‌توانید این محدودیت را در بخش تنظیمات › مجوزها بردارید.</string>
     <string name="selfcheck_advice_setup">برنامهٔ کمکی داخلی در حال اجرا نیست. راه‌اندازی را در تنظیمات › کنترل گوشی کامل کنید و این بررسی را دوباره اجرا کنید.</string>
     <string name="selfcheck_advice_display">ساخت صفحهٔ مجازی میکا ممکن نشد. برنامهٔ کمکی را دوباره متصل کنید و تلاش کنید؛ اگر مشکل ادامه دارد آن را گزارش کنید.</string>
-    <string name="selfcheck_advice_root_helper">برنامهٔ کمکی میکا با دسترسی root اجرا می‌شود و اندروید اجازه نمی‌دهد root صفحهٔ مجازی بسازد. Shizuku را به‌جای root با اشکال‌زدایی بی‌سیم راه‌اندازی کنید، یا در میکا «انتقال Shell» را روی «اشکال‌زدایی بی‌سیم» بگذارید.</string>
+    <string name="selfcheck_advice_root_helper">برنامهٔ کمکی میکا با دسترسی root اجرا می‌شود و اندروید اجازه نمی‌دهد root صفحهٔ مجازی بسازد. Shizuku را به‌جای root با اشکال‌زدایی بی‌سیم راه‌اندازی کنید، یا در میکا «روش اتصال» را روی «اشکال‌زدایی بی‌سیم» بگذارید.</string>
     <string name="selfcheck_advice_focus">صفحهٔ مجازی میکا تمرکز ورودی مستقل ندارد، بنابراین ممکن است هنگام کار میکا تمرکز ورودی صفحهٔ شما برای لحظه‌ای از بین برود. سایر قابلیت‌ها همچنان کار می‌کنند.</string>
     <string name="selfcheck_advice_launch">صفحه‌ای در صفحهٔ مجازی میکا باز نشد. لطفاً این مورد را گزارش کنید.</string>
     <string name="selfcheck_advice_on_main">تنظیمات سیستم به‌جای صفحهٔ مجازی میکا روی صفحهٔ شما باز شد. لطفاً این مورد را گزارش کنید.</string>
@@ -64,7 +64,7 @@
     <string name="selfcheck_advice_web">مرورگر داخلی نتوانست صفحهٔ آزمایشی محلی را بخواند یا در آن لمس کند. لطفاً این مورد را گزارش کنید.</string>
     <string name="selfcheck_advice_sandbox_unsupported">محیط اجرا فقط در گوشی‌های ARM شصت‌وچهار بیتی در دسترس است.</string>
     <string name="selfcheck_advice_sandbox_not_prepared">محیط اجرا هنوز آماده نشده است. اولین بار که کاری از آن استفاده کند آماده می‌شود؛ سپس این بررسی را دوباره اجرا کنید.</string>
-    <string name="selfcheck_advice_sandbox_failed">دستورهای محیط اجرا نتیجهٔ مورد انتظار را ندادند. می‌توانید محیط را در بخش «محیط فایل‌ها و پردازش» بازنشانی کنید و دوباره تلاش کنید.</string>
+    <string name="selfcheck_advice_sandbox_failed">دستورهای محیط اجرا نتیجهٔ مورد انتظار را ندادند. می‌توانید محیط را در بخش «محیط اجرا» بازنشانی کنید و دوباره تلاش کنید.</string>
     <string name="selfcheck_advice_timeout">این بررسی بیش از حد طول کشید. دوباره اجرا کنید؛ اگر همچنان زمان آن تمام می‌شود، لطفاً گزارش دهید.</string>
     <string name="selfcheck_advice_error">این بررسی با خطا روبه‌رو شد. لطفاً آن را گزارش کنید.</string>
     <string name="selfcheck_advice_out_of_time">زمان بررسی سازگاری پیش از رسیدن به این مرحله تمام شد.</string>
@@ -79,8 +79,9 @@
     <string name="selfcheck_target_row">ردیف %1$d</string>
 
     <string name="selfcheck_screen_off_start">آزمون با صفحه خاموش</string>
-    <string name="selfcheck_screen_off_wait">ظرف ۴۵ ثانیه دکمه پاور را بزنید تا صفحه خاموش و گوشی قفل شود. پس از آزمون به اینجا برگردید تا نتیجه را ببینید.</string>
+    <string name="selfcheck_screen_off_wait">ظرف ۴۵ ثانیه صفحه را خاموش کنید. اگر قفل امن تنظیم کرده‌اید، منتظر بمانید تا گوشی قفل شود. پس از آزمون برای دیدن نتیجه برگردید.</string>
     <string name="selfcheck_screen_off_interrupted">حین آزمون صفحه روشن شد، قفل گوشی باز شد یا وظیفه دیگری شروع شد.</string>
+    <string name="selfcheck_screen_off_no_lock">صفحه خاموش است (قفل امن تنظیم نشده است)</string>
     <string name="selfcheck_screen_off_lock">صفحه خاموش و گوشی قفل است</string>
     <string name="selfcheck_screen_off_capture">تصویر نمایش مجازی</string>
     <string name="selfcheck_screen_off_no_app_window">دسترس‌پذیری هیچ پنجره برنامه‌ای روی نمایش مجازی گزارش نکرد</string>

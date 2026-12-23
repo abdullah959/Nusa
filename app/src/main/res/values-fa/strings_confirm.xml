@@ -3,6 +3,8 @@
     <string name="confirm_note">هر اقدامی که هزینه‌ای داشته باشد، هر بار به تأیید شما نیاز دارد.</string>
     <string name="confirm_pay">پرداخت</string>
     <string name="confirm_delete">حذف</string>
+    <string name="confirm_clear_app_data">پاک کردن همهٔ داده‌های %1$s</string>
+    <string name="confirm_uninstall_app">حذف نصب %1$s</string>
     <string name="confirm_order">ثبت سفارش</string>
     <string name="confirm_submit">ارسال</string>
     <string name="confirm_other">اقدام دیگر</string>

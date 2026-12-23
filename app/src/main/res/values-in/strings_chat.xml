@@ -13,7 +13,7 @@
     <string name="chat_example_group_summary">Buka WhatsApp dan rangkum pesan yang belum dibaca hari ini, dengan menandai semua yang perlu saya balas.</string>
     <string name="chat_example_alarms">Pasang alarm pukul 9.40, 9.50, dan 10.00 besok pagi.</string>
     <string name="chat_example_replace_title">Ganti draf saat ini?</string>
-    <string name="chat_example_replace_body">Tugas yang direkomendasikan akan mengganti teks yang sudah Anda ketik.</string>
+    <string name="chat_example_replace_body">Tugas ini akan mengganti teks yang sudah Anda ketik.</string>
     <string name="chat_example_replace_action">Ganti draf</string>
     <string name="recommendations_title">Tugas tersimpan</string>
     <string name="recommendations_drag">Seret untuk mengubah urutan</string>
@@ -22,21 +22,21 @@
     <string name="recommendations_move_down">Pindahkan ke bawah</string>
     <string name="recommendations_add">Tambah tugas</string>
     <string name="recommendations_edit">Edit tugas</string>
-    <string name="recommendations_empty">Belum ada tugas rekomendasi</string>
+    <string name="recommendations_empty">Belum ada tugas tersimpan</string>
     <string name="recommendations_title_label">Judul</string>
     <string name="recommendations_prompt_label">Prompt</string>
     <string name="recommendations_delete">Hapus</string>
-    <string name="recommendations_delete_title">Hapus tugas rekomendasi ini?</string>
+    <string name="recommendations_delete_title">Hapus tugas tersimpan ini?</string>
     <string name="recommendations_delete_body">Tugas ini tidak akan lagi muncul di beranda.</string>
     <string name="recommendations_save_failed">Tidak dapat menyimpan. Coba lagi.</string>
     <string name="recommendations_title_required">Isi judul</string>
     <string name="recommendations_prompt_required">Isi prompt</string>
     <string name="recommendations_too_long">Judul atau prompt terlalu panjang</string>
-    <string name="recommendations_too_many">Anda dapat menyimpan hingga %1$d tugas rekomendasi</string>
+    <string name="recommendations_too_many">Anda dapat menyimpan hingga %1$d tugas</string>
     <string name="recommendations_unreadable">Tugas yang tersimpan tidak dapat dibaca, jadi belum dapat diubah.</string>
     <string name="recommendations_reset">Hapus dan mulai lagi</string>
     <string name="recommendations_reset_body">File yang tidak terbaca akan diganti dengan daftar kosong.</string>
-    <string name="recommendations_footer">Di chat baru, ketuk tugas untuk memasukkan prompt ke kolom input. Prompt tidak terkirim otomatis.</string>
+    <string name="recommendations_footer">Ketuk tugas untuk membuka obrolan baru dengan tugas itu di kolom input; kirim saat siap. Untuk mengubah, menghapus, atau mengurutkan, ketuk Edit.</string>
     <string name="share_draft_replace_body">Konten yang dibagikan akan mengganti draf saat ini.</string>
     <string name="chat_working_on">Bekerja di %1$s</string>
     <string name="chat_working">Bekerja</string>
@@ -45,10 +45,6 @@
     <string name="chat_waiting_for_you">Menunggu Anda</string>
     <string name="chat_paused">Dijeda</string>
     <string name="chat_queued">Dalam antrean</string>
-    <plurals name="chat_earlier_steps">
-        <item quantity="other">%1$d langkah sebelumnya</item>
-    </plurals>
-    <string name="chat_background_note">Berjalan di latar belakang — silakan lanjut memakai ponsel. Ketuk tampilan kecil untuk memperbesarnya.</string>
     <string name="chat_placeholder_busy">Tambah atau ubah detail…</string>
     <string name="chat_placeholder_answer">Jawab pertanyaan Nusa</string>
     <string name="chat_placeholder_more">Tambahkan sesuatu…</string>
@@ -58,19 +54,11 @@
     <string name="chat_menu">Menu</string>
     <string name="personal_history_title">Asisten pribadi</string>
     <string name="chat_new">Obrolan baru</string>
-    <string name="chat_expand_steps">Tampilkan langkah</string>
     <string name="chat_view_process">Lihat prosesnya</string>
     <string name="chat_unlock_body">Ponsel Anda terkunci. Nusa akan melanjutkan setelah Anda membukanya.</string>
-    <string name="chat_input_body">%1$s\nKetuk pilihan atau ketik di bawah. %2$s</string>
     <string name="chat_refuse">Tolak</string>
     <string name="chat_allow_once">Izinkan kali ini saja</string>
     <string name="chat_continue">Lanjutkan</string>
-    <string name="chat_not_done">Belum selesai</string>
-    <string name="chat_stopped">Dihentikan.</string>
-    <string name="chat_resume_checkpoint">Lanjutkan dari titik terakhir</string>
-    <string name="chat_restart_task">Mulai ulang</string>
-    <string name="chat_resume_request">Lanjutkan dari titik terakhir: %1$s</string>
-    <string name="chat_restart_request">Mulai ulang dari awal: %1$s</string>
     <string name="chat_open">Buka</string>
     <string name="chat_stop">Hentikan</string>
     <string name="chat_send">Kirim</string>
@@ -173,9 +161,6 @@
     <string name="step_declined_not_requested">Tidak ditulis: pesan ini tidak meminta untuk mengingat</string>
     <string name="step_number">Langkah %1$d</string>
     <string name="source_label">Sumber</string>
-    <plurals name="screenshots">
-        <item quantity="other">%1$d tangkapan layar</item>
-    </plurals>
     <string name="attach_add">Tambah lampiran</string>
     <string name="attach_blocked_running">Tidak bisa menambah lampiran saat tugas berjalan — pindah ke mode antre dulu</string>
     <string name="attach_camera">Kamera</string>
@@ -239,6 +224,8 @@
     <string name="chat_retry_failed">%1$s: tidak dapat disalin</string>
     <string name="chat_select_hint">Tekan lama teks untuk memilihnya</string>
     <string name="chat_quote_remove">Hapus kutipan</string>
+    <string name="chat_quote_note_hint">Tambahkan catatan</string>
+    <string name="chat_quote_select">Kutip dan catat</string>
     <string name="chat_quoting_mika">Mengutip Nusa: %1$s</string>
     <string name="chat_quoting_you">Mengutip Anda: %1$s</string>
     <string name="chat_edit_message">Ubah pesan</string>
@@ -249,14 +236,13 @@
     <string name="pip_back">Kembali di layar virtual</string>
     <string name="pip_reopen">Tampilkan layar</string>
     <string name="pip_closed_needs_you">Perlu Anda</string>
-    <string name="pip_closed_hint">Ditutup untuk tugas ini. Ketuk “Tampilkan layar” di kanan bawah, atau buka “Layar latar belakang” di menu samping.</string>
+    <string name="pip_closed_hint">Ditutup untuk tugas ini. Ketuk “Tampilkan layar” di kanan bawah untuk melihatnya lagi.</string>
     <string name="chat_conversation_tokens">Percakapan ini: %1$s</string>
     <string name="chat_conversation_tokens_partial">Percakapan ini: setidaknya %1$s</string>
     <string name="chat_current_model">Model saat ini</string>
     <string name="chat_usage_view_details">Lihat penggunaan token</string>
     <string name="chat_task_cost_estimate">Perkiraan %1$s</string>
     <string name="chat_task_cost_partial">%1$s (sebagian)</string>
-    <string name="chat_task_cost_unavailable">Biaya tidak tersedia</string>
     <string name="follow_up_steer">Arahkan</string>
     <string name="follow_up_queue">Antrekan</string>
     <string name="follow_up_queue_hint">Dimulai setelah tugas saat ini selesai</string>
@@ -282,7 +268,6 @@
     <string name="chat_example_schedule_title">Atur pengingat harian</string>
     <string name="chat_example_pdf">Ringkas PDF yang saya kirim menjadi intisari singkat.</string>
     <string name="chat_example_schedule">Setiap pagi jam 8, ingatkan saya untuk memeriksa cuaca.</string>
-    <string name="chat_empty_value">Cukup satu kalimat, Nusa yang menyelesaikannya</string>
     <string name="saved_task_save">Simpan sebagai tugas</string>
     <string name="task_field_add">Isian yang diisi tiap kali</string>
     <string name="task_field_hint">Misalnya "kota": setiap kali tugas ini dipakai, kamu ditanya dulu mau diisi apa.</string>
@@ -294,6 +279,11 @@
     <string name="chat_audio">Audio</string>
     <string name="chat_audio_play">Putar</string>
     <string name="chat_audio_stop">Hentikan</string>
+    <string name="chat_auto_read">Baca otomatis di obrolan ini</string>
+    <string name="chat_auto_read_default">Ikuti setelan default</string>
+    <string name="chat_auto_read_on">Aktif</string>
+    <string name="chat_auto_read_off">Nonaktif</string>
+    <string name="chat_stop_reading">Hentikan pembacaan</string>
     <string name="plus_clipboard">Papan klip</string>
     <string name="plus_sub_teach">Tunjukkan sekali, Nusa akan belajar</string>
     <string name="plus_skills_empty">Belum ada skill pribadi. Skill yang dipelajari Nusa dari tugas yang selesai akan muncul di sini.</string>
@@ -311,12 +301,8 @@
     <string name="chat_idea_screenshot">Temukan tangkapan layar terbaru saya</string>
     <string name="chat_idea_meeting">Tambahkan rapat besok pukul 15.00</string>
     <!-- 空对话推广卡上的一句话说明;完整提示词点了才填进输入框 -->
-    <string name="chat_example_github_star_blurb">Dukung proyek sumber terbuka Nusa</string>
-    <string name="chat_example_follow_blurb">Ikuti pembuatnya dan gabung obrolan</string>
-    <string name="chat_example_group_summary_blurb">Ringkas pesan belum dibaca hari ini</string>
     <string name="chat_example_share_title">Bagikan Nusa ke teman</string>
-    <string name="chat_example_share_blurb">Rekomendasikan ke yang butuh</string>
-    <string name="chat_example_share">Bagikan tautan proyek Mika https://github.com/wangzan101/mika ke seorang teman, dan bilang Mika bisa mengoperasikan ponsel untuknya.</string>
+    <string name="chat_example_share">Bagikan tautan proyek Nusa https://github.com/wangzan101/mika ke seorang teman, dan bilang Nusa bisa mengoperasikan ponsel untuknya.</string>
     <string name="chat_video">Video</string>
     <string name="chat_video_play">Putar</string>
     <string name="chat_editing_message">Mengedit pesan</string>
@@ -333,4 +319,9 @@
     <string name="recommendations_edit_list">Edit</string>
     <string name="drawer_nav_drag_hint">Tekan lama untuk mengurutkan</string>
     <string name="drawer_update">Perbarui</string>
+    <string name="plus_no_attach">Ponsel ini tidak bisa mengirim foto dan file: runtime yang dipakai Nusa untuk file hanya mendukung ponsel ARM 64-bit.</string>
+    <string name="chat_source_mcp">Dari komputer</string>
+    <string name="chat_source_via">lewat %1$s</string>
+    <string name="chat_source_channel">Dari kanal</string>
+    <string name="chat_source_trigger">Tugas terjadwal</string>
 </resources>

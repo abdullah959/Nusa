@@ -6,6 +6,8 @@
     <string name="screen_control_failed">کنترل در دسترس نیست یا صفحه تغییر کرده است. دوباره تلاش کنید.</string>
     <string name="screen_control_resume">ادامه با Nusa</string>
     <string name="screen_control_start">در دست گرفتن کنترل</string>
+    <string name="pip_control_hint">کنترل با Nusa است · پس از در دست گرفتن کنترل خودتان ضربه بزنید و بکشید</string>
+    <string name="pip_control_active">کنترل با شماست · برای عملکرد صفحه را لمس کنید</string>
     <string name="screen_control_text">متن برای کادر فعال</string>
     <string name="screen_control_send_text">وارد کردن متن</string>
     <string name="screen_resize_panes">تغییر اندازهٔ بخش‌ها</string>

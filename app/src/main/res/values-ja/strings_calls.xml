@@ -12,7 +12,6 @@
     <string name="calls_sim">発信に使う SIM</string>
     <string name="calls_default">既定</string>
     <string name="calls_key_missing">未設定</string>
-    <string name="calls_profile">あいさつと通話の目的</string>
     <string name="calls_auto_answer">着信に自動応答</string>
     <string name="calls_all_incoming">すべての着信に応答</string>
     <string name="calls_all_note">リストにない番号や非通知の着信も含みます</string>
@@ -33,8 +32,7 @@
     <string name="calls_save">保存</string>
     <string name="calls_cancel">キャンセル</string>
     <string name="calls_greeting">あいさつ</string>
-    <string name="calls_instructions">通話の目的と指示</string>
-    <string name="calls_duration">AI の対応時間の上限（0 = 無制限、15～600 秒）</string>
+    <string name="calls_greeting_empty">あいさつなし。相手が先に話すのを待つ</string>
     <string name="calls_speaker">音声 ID</string>
     <string name="calls_audio_route">通話音声の経路</string>
     <string name="calls_tool_state">通話の状態</string>
@@ -88,6 +86,9 @@
     <string name="calls_history_search">番号・結果・文字起こしを検索</string>
     <string name="calls_history_write_failed">この端末に通話履歴を保存できませんでした。最近の変更が残らない可能性があります。</string>
     <string name="calls_instructions_entry">AI への指示</string>
+    <string name="calls_notes_moved_situation">すべての電話</string>
+    <string name="calls_notes_moved_title">通話の説明</string>
+    <string name="calls_instructions_count">%1$d 件</string>
     <string name="calls_live_transcript">リアルタイム文字起こし</string>
     <string name="calls_live_waiting">会話を待っています…</string>
     <string name="calls_cancel_ai_answer">AI 応答を取り消す</string>
@@ -130,11 +131,12 @@
     <string name="calls_delete_digit">削除</string>
     <string name="calls_clear_draft">下書きを消去</string>
     <string name="calls_reset_history_filters">絞り込みをリセット</string>
-    <string name="calls_default_greeting">こんにちは、AI電話アシスタントのMikaです。お伝えしたいご用件はありますか？</string>
-    <string name="calls_task_greeting">こんにちは、AI電話アシスタントのMikaです。今お話ししてもよろしいでしょうか？</string>
+    <string name="calls_default_greeting">こんにちは、AI電話アシスタントのNusaです。お伝えしたいご用件はありますか？</string>
+    <string name="calls_task_greeting">こんにちは、AI電話アシスタントのNusaです。今お話ししてもよろしいでしょうか？</string>
     <string name="calls_closing_line">そろそろお時間ですので、このあたりで失礼いたします。</string>
     <string name="calls_audio_probe_ready">音声経路の準備は整っています</string>
     <string name="calls_audio_probe_unavailable">内蔵ヘルパーが通話音声を検出できませんでした</string>
+    <string name="calls_audio_needs_shell">通話音声は shell として動作する必要がありますが、ヘルパーが root として動作しています。Shizuku は root ではなくワイヤレスデバッグで起動するか、Nusa の「接続方法」を「ワイヤレスデバッグ」に変更してください。</string>
     <string name="calls_history_summary_updated">要約を更新しました</string>
     <string name="calls_voice_briefing_left_foreground">フォアグラウンドを離れたため発信しませんでした</string>
     <string name="calls_voice_briefing_greeting">この電話でお願いしたい用件を教えてください。お聞きしています。</string>

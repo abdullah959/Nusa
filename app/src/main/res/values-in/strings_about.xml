@@ -110,6 +110,7 @@
     <string name="licenses_note_kotlin">%1$s dan lainnya, serta %2$s. %3$s</string>
     <string name="licenses_note_otel">Definisi pesan OTLP untuk trace terperinci. %1$s</string>
     <string name="licenses_note_protobuf">Pengodean Protobuf untuk trace terperinci. %1$s</string>
+    <string name="licenses_note_webrtc">Versi %1$s; kontrol langsung dengan Skydive dari ChatGPT memakainya untuk mengirim layar dan bertukar perintah. Teks lisensi ada di assets/licenses/WebRTC.txt. %2$s</string>
     <string name="licenses_note_okhttp">Versi %1$s; dipakai untuk mengakses API model. %2$s</string>
     <string name="licenses_note_okio">Versi %1$s; dependensi OkHttp. %2$s</string>
     <string name="licenses_note_androidx">%1$s dan pustaka komponen antarmuka serta sistem lainnya. %2$s</string>
@@ -130,4 +131,5 @@
     <string name="licenses_note_models_dev">Data model bawaan (konteks, penglihatan, panggilan alat, penalaran) dibuat dari datanya. %1$s</string>
     <string name="about_update_download_size">Unduh pembaruan · %1$s</string>
     <string name="about_update_wifi_hint">Diunduh otomatis saat terhubung Wi-Fi</string>
+    <string name="licenses_note_tailscale">Pustaka klien (tsnet) untuk akses jarak jauh “Pakai Tailscale”, disertakan dalam libmikats.so. %1$s</string>
 </resources>

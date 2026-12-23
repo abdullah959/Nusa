@@ -24,6 +24,7 @@
     <string name="voicecall_idle_line">¿Sigues ahí? Si no oigo nada, voy a colgar.</string>
     <string name="voicecall_ended_background">Vuelve a Nusa para continuar</string>
     <string name="voicecall_error_auth">Las credenciales de voz fueron rechazadas — revisa la configuración</string>
+    <string name="voicecall_error_model_unavailable">El modelo de voz seleccionado no está disponible — elige otro modelo</string>
     <string name="voicecall_error_timeout">Tiempo de conexión agotado — inténtalo de nuevo</string>
     <string name="voicecall_error_disconnected">Se cortó la conexión</string>
     <string name="voicecall_error_rate_limited">Demasiadas solicitudes — inténtalo en un rato</string>

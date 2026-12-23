@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="report_title">گزارش کار</string>
-    <string name="report_entry_hint">نتیجه، جزئیات و تصاویر</string>
     <string name="report_no_answer">پاسخ نهایی برای این کار ذخیره نشده است.</string>
     <string name="report_screens">تصاویر کلیدی</string>
     <string name="report_view_step">مرحلهٔ %1$d · مشاهدهٔ بازپخش</string>

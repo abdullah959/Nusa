@@ -34,7 +34,7 @@
     <string name="tool_job_status">بررسی فرمان پس‌زمینه</string>
     <string name="tool_job_output">خواندن خروجی پس‌زمینه</string>
     <string name="tool_job_stop">توقف فرمان پس‌زمینه</string>
-    <string name="tool_export_file">دریافت خروجی فایل</string>
+    <string name="tool_hand_over_file">تحویل فایل</string>
     <string name="tool_open_page">باز کردن صفحهٔ وب</string>
     <string name="tool_switch_tab">تغییر زبانه</string>
     <string name="tool_switch_version">تغییر نسخهٔ صفحه</string>
@@ -109,6 +109,5 @@
     <string name="tool_task_memory_search">جست‌وجو در کارهای گذشته</string>
     <string name="tool_task_memory_timeline">خواندن مرحله‌های یک کار گذشته</string>
     <string name="tool_task_memory_step">خواندن یک مرحله از کار گذشته</string>
-    <string name="tool_list_directory_hints">بررسی پوشه‌های دستگاه</string>
     <string name="tool_update_directory_description">به‌روزرسانی توضیح پوشه</string>
 </resources>

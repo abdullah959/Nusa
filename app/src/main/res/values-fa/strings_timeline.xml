@@ -22,7 +22,6 @@
     <string name="guard_stop">محافظ متوقف کرد</string>
     <string name="guard_warn">هشدار محافظ</string>
     <string name="guard_with_what">%1$s: %2$s</string>
-    <string name="guard_repeating">تکرار یک اقدام</string>
     <string name="guard_no_progress">صفحه تغییر نمی‌کند</string>
     <string name="guard_failures">اقدام‌ها پی‌درپی ناموفق‌اند</string>
     <string name="err_ref_expired">صفحه تغییر کرد؛ باید دوباره بررسی شود</string>
@@ -94,6 +93,4 @@
     <string name="timeline_running">در حال اجرا</string>
     <string name="timeline_step_limit">مراحل</string>
     <string name="timeline_step_limit_value">%1$d / %2$d</string>
-    <string name="timeline_token_budget">سقف توکن</string>
-    <string name="timeline_token_budget_value">%1$s / %2$s</string>
 </resources>

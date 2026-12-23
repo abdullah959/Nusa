@@ -46,10 +46,10 @@
     <string name="selfcheck_advice_a11y_off">La accesibilidad está desactivada. Activa la accesibilidad de Nusa en Ajustes › Control del teléfono.</string>
     <string name="selfcheck_advice_a11y_restart">La accesibilidad está activada pero no se está ejecutando. Desactiva y vuelve a activar la accesibilidad de Nusa en los ajustes del sistema.</string>
     <string name="selfcheck_advice_notifications">Las notificaciones están bloqueadas, así que no verás el progreso de las tareas ni los avisos de “te necesita”.</string>
-    <string name="selfcheck_advice_battery">El uso de batería está restringido, así que Nusa puede detenerse en segundo plano. Puedes quitar la restricción en Recuperación y reparación.</string>
+    <string name="selfcheck_advice_battery">El uso de batería está restringido, así que Nusa puede detenerse en segundo plano. Puedes quitar la restricción en Ajustes › Permisos.</string>
     <string name="selfcheck_advice_setup">El asistente integrado no se está ejecutando. Termina la configuración en Ajustes › Control del teléfono y vuelve a ejecutar esto.</string>
     <string name="selfcheck_advice_display">No se pudo crear la pantalla virtual de Nusa. Vuelve a conectar el asistente e inténtalo de nuevo; si sigue fallando, infórmalo.</string>
-    <string name="selfcheck_advice_root_helper">El asistente de Nusa se está ejecutando como root, y Android no permite que root cree pantallas virtuales. Inicia Shizuku con la depuración inalámbrica en lugar de root, o en Nusa cambia Transporte de shell a Depuración inalámbrica.</string>
+    <string name="selfcheck_advice_root_helper">El asistente de Nusa se está ejecutando como root, y Android no permite que root cree pantallas virtuales. Inicia Shizuku con la depuración inalámbrica en lugar de root, o en Nusa cambia Conexión a Depuración inalámbrica.</string>
     <string name="selfcheck_advice_focus">La pantalla virtual de Nusa no tiene foco propio, así que tu pantalla puede perder brevemente el foco de entrada mientras Nusa trabaja. Todo sigue funcionando.</string>
     <string name="selfcheck_advice_launch">Una página no se abrió en la pantalla virtual de Nusa. Infórmalo, por favor.</string>
     <string name="selfcheck_advice_on_main">Los Ajustes del sistema se abrieron en tu pantalla en lugar de en la pantalla virtual de Nusa. Infórmalo, por favor.</string>
@@ -64,7 +64,7 @@
     <string name="selfcheck_advice_web">El navegador integrado no pudo leer ni tocar la página de prueba local. Infórmalo, por favor.</string>
     <string name="selfcheck_advice_sandbox_unsupported">El sandbox solo está disponible en teléfonos ARM de 64 bits.</string>
     <string name="selfcheck_advice_sandbox_not_prepared">El sandbox aún no está preparado. Se prepara la primera vez que una tarea lo usa; entonces vuelve a ejecutar esto.</string>
-    <string name="selfcheck_advice_sandbox_failed">Los comandos del sandbox no dieron el resultado esperado. Puedes restablecer el entorno en Archivos y entorno de cómputo e intentarlo de nuevo.</string>
+    <string name="selfcheck_advice_sandbox_failed">Los comandos del sandbox no dieron el resultado esperado. Puedes restablecer el entorno en Entorno de ejecución e intentarlo de nuevo.</string>
     <string name="selfcheck_advice_timeout">Esta comprobación tardó demasiado. Ejecútala de nuevo; si sigue agotando el tiempo, infórmalo.</string>
     <string name="selfcheck_advice_error">Esta comprobación encontró un error. Infórmalo, por favor.</string>
     <string name="selfcheck_advice_out_of_time">La autocomprobación se quedó sin tiempo antes de esta comprobación.</string>
@@ -79,8 +79,9 @@
     <string name="selfcheck_target_row">Fila %1$d</string>
 
     <string name="selfcheck_screen_off_start">Prueba con la pantalla apagada</string>
-    <string name="selfcheck_screen_off_wait">Pulsa el botón de encendido para apagar la pantalla y bloquear el teléfono en 45 segundos. Vuelve aquí después de la prueba para ver el resultado.</string>
+    <string name="selfcheck_screen_off_wait">Apaga la pantalla en 45 segundos. Si usas un bloqueo seguro, espera a que el teléfono se bloquee. Vuelve al terminar la prueba para ver el resultado.</string>
     <string name="selfcheck_screen_off_interrupted">La pantalla se encendió, el teléfono se desbloqueó o empezó otra tarea durante la prueba.</string>
+    <string name="selfcheck_screen_off_no_lock">Pantalla apagada (sin bloqueo seguro configurado)</string>
     <string name="selfcheck_screen_off_lock">Pantalla apagada y teléfono bloqueado</string>
     <string name="selfcheck_screen_off_capture">Captura de la pantalla virtual</string>
     <string name="selfcheck_screen_off_no_app_window">Accesibilidad no informó de ninguna ventana de aplicación en la pantalla virtual</string>

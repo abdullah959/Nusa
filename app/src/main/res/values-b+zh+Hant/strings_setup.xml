@@ -16,7 +16,7 @@
     <string name="hide">隱藏</string>
     <string name="show">顯示</string>
     <string name="model_setup_title">設定模型</string>
-    <string name="model_setup_lead">Nusa 用你自己的模型服務來思考。先連一家服務商，再給每件事選模型。</string>
+    <string name="model_setup_lead">Nusa 用你自己的模型服務來思考。先連一家服務商，連好後會自動選好主模型。</string>
     <string name="model_setup_onboarding_note">只有主模型必須選，看圖模型可以以後再說。</string>
     <string name="model_kind">介面</string>
     <string name="model_base_url">介面網址</string>
@@ -31,7 +31,6 @@
     <string name="model_key_website">前往官網申請 Key</string>
     <string name="model_test_save">測試並儲存</string>
     <string name="model_testing">正在測試…</string>
-    <string name="model_test_catalog_note">取得並儲存服務商的模型列表。還沒有主模型時，再讓推薦的模型試呼叫一次工具，通過才設為主模型。</string>
     <string name="next">下一步</string>
     <string name="model_failed">連線失敗：%1$s</string>
     <string name="model_list_fail_auth">API Key 無效或沒有權限</string>

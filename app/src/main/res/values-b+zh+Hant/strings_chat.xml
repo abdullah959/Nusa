@@ -36,7 +36,7 @@
     <string name="recommendations_unreadable">沒能讀取已儲存的常用任務，暫時不能修改。</string>
     <string name="recommendations_reset">清空並重新開始</string>
     <string name="recommendations_reset_body">讀不出來的檔案會被一份空清單取代。</string>
-    <string name="recommendations_footer">在新對話首頁點一條任務，會把提示詞填進輸入框，不會自動送出。</string>
+    <string name="recommendations_footer">點一條，開一個新對話、把它填進輸入框，你看過再送出。要修改、刪除、調整順序，點右上「編輯」。</string>
     <string name="share_draft_replace_body">分享的內容會取代目前草稿。</string>
     <string name="chat_working_on">正在操作%1$s</string>
     <string name="chat_working">正在處理</string>
@@ -45,10 +45,6 @@
     <string name="chat_waiting_for_you">等你處理</string>
     <string name="chat_paused">已暫停</string>
     <string name="chat_queued">排隊中</string>
-    <plurals name="chat_earlier_steps">
-        <item quantity="other">前面還有 %1$d 步</item>
-    </plurals>
-    <string name="chat_background_note">在背景進行，可以繼續用手機。點小畫面可以放大看。</string>
     <string name="chat_placeholder_busy">補充或改要求…</string>
     <string name="chat_placeholder_answer">回答 Nusa 的問題</string>
     <string name="chat_placeholder_more">繼續說點什麼…</string>
@@ -58,19 +54,11 @@
     <string name="chat_menu">選單</string>
     <string name="personal_history_title">個人助理</string>
     <string name="chat_new">新對話</string>
-    <string name="chat_expand_steps">展開步驟</string>
     <string name="chat_view_process">檢視過程</string>
     <string name="chat_unlock_body">手機螢幕鎖定了，解鎖後會自動繼續。</string>
-    <string name="chat_input_body">%1$s\n可以點選項，也可以在下面輸入。%2$s</string>
     <string name="chat_refuse">拒絕</string>
     <string name="chat_allow_once">允許這一次</string>
     <string name="chat_continue">繼續</string>
-    <string name="chat_not_done">沒有完成</string>
-    <string name="chat_stopped">已停止。</string>
-    <string name="chat_resume_checkpoint">從斷點繼續</string>
-    <string name="chat_restart_task">重新開始</string>
-    <string name="chat_resume_request">從斷點繼續：%1$s</string>
-    <string name="chat_restart_request">重新開始：%1$s</string>
     <string name="chat_open">開啟</string>
     <string name="chat_stop">停止</string>
     <string name="chat_send">傳送</string>
@@ -173,9 +161,6 @@
     <string name="step_declined_not_requested">這句話沒讓它記，沒有寫入</string>
     <string name="step_number">第 %1$d 步</string>
     <string name="source_label">來源</string>
-    <plurals name="screenshots">
-        <item quantity="other">%1$d 張截圖</item>
-    </plurals>
     <string name="attach_add">新增附件</string>
     <string name="attach_blocked_running">任務執行中暫不支援新增附件，可切換到排隊模式</string>
     <string name="attach_camera">相機</string>
@@ -239,6 +224,8 @@
     <string name="chat_retry_failed">%1$s：複製失敗</string>
     <string name="chat_select_hint">長按文字就能選取</string>
     <string name="chat_quote_remove">移除引用</string>
+    <string name="chat_quote_note_hint">寫句批註</string>
+    <string name="chat_quote_select">引用並批註</string>
     <string name="chat_quoting_mika">引用 Nusa:%1$s</string>
     <string name="chat_quoting_you">引用你的話：%1$s</string>
     <string name="chat_edit_message">編輯訊息</string>
@@ -249,14 +236,13 @@
     <string name="pip_back">在虛擬螢幕上返回</string>
     <string name="pip_reopen">顯示畫面</string>
     <string name="pip_closed_needs_you">等你處理</string>
-    <string name="pip_closed_hint">這個任務不再浮出小畫面。點右下角「顯示畫面」，或在側欄「背景螢幕」裡看。</string>
+    <string name="pip_closed_hint">這個任務不再浮出小畫面。點右下角「顯示畫面」可以再看。</string>
     <string name="chat_conversation_tokens">本對話共 %1$s</string>
     <string name="chat_conversation_tokens_partial">本對話至少 %1$s</string>
     <string name="chat_current_model">目前模型</string>
     <string name="chat_usage_view_details">查看 Token 用量</string>
     <string name="chat_task_cost_estimate">約 %1$s</string>
     <string name="chat_task_cost_partial">%1$s（部分）</string>
-    <string name="chat_task_cost_unavailable">暫無法估算費用</string>
     <string name="follow_up_steer">引導</string>
     <string name="follow_up_queue">排隊</string>
     <string name="follow_up_queue_hint">目前任務結束後自動開始</string>
@@ -282,7 +268,6 @@
     <string name="chat_example_schedule_title">設定每日提醒</string>
     <string name="chat_example_pdf">把傳來的 PDF 整理成一段摘要</string>
     <string name="chat_example_schedule">每天早上 8 點提醒我查今天的天氣</string>
-    <string name="chat_empty_value">說一句話，Nusa 幫你把事辦成</string>
     <string name="saved_task_save">存為常用任務</string>
     <string name="task_field_add">每次要填的空格</string>
     <string name="task_field_hint">比如「城市」：每次用這條任務時，先問你填什麼。</string>
@@ -294,6 +279,11 @@
     <string name="chat_audio">音訊</string>
     <string name="chat_audio_play">播放</string>
     <string name="chat_audio_stop">停止</string>
+    <string name="chat_auto_read">本對話自動朗讀</string>
+    <string name="chat_auto_read_default">跟隨預設</string>
+    <string name="chat_auto_read_on">開啟</string>
+    <string name="chat_auto_read_off">關閉</string>
+    <string name="chat_stop_reading">停止朗讀</string>
     <string name="plus_clipboard">剪貼簿</string>
     <string name="plus_sub_teach">做一遍，讓它學會</string>
     <string name="plus_skills_empty">還沒有個人技能。Nusa 從做成的任務裡學會的技能會出現在這裡。</string>
@@ -311,12 +301,8 @@
     <string name="chat_idea_screenshot">找出相簿裡最近的截圖</string>
     <string name="chat_idea_meeting">明天下午三點加個會議行程</string>
     <!-- 空对话推广卡上的一句话说明;完整提示词点了才填进输入框 -->
-    <string name="chat_example_github_star_blurb">支持一下 Nusa 開源專案</string>
-    <string name="chat_example_follow_blurb">去小紅書關注，再進群交流</string>
-    <string name="chat_example_group_summary_blurb">一句話看完內測群今天聊了啥</string>
     <string name="chat_example_share_title">把 Nusa 分享給朋友</string>
-    <string name="chat_example_share_blurb">推薦給用得上的朋友</string>
-    <string name="chat_example_share">把 Mika 的專案連結 https://github.com/wangzan101/mika 分享給一位朋友，告訴他 Mika 能幫人操作手機</string>
+    <string name="chat_example_share">把 Nusa 的專案連結 https://github.com/wangzan101/mika 分享給一位朋友，告訴他 Nusa 能幫人操作手機</string>
     <string name="chat_video">影片</string>
     <string name="chat_video_play">播放</string>
     <string name="chat_editing_message">正在編輯訊息</string>
@@ -333,4 +319,9 @@
     <string name="recommendations_edit_list">編輯</string>
     <string name="drawer_nav_drag_hint">長按拖動排序</string>
     <string name="drawer_update">更新</string>
+    <string name="plus_no_attach">這台手機不能傳送圖片和檔案（Nusa 處理檔案的執行環境只支援 64 位元 ARM 手機）。</string>
+    <string name="chat_source_mcp">電腦交來</string>
+    <string name="chat_source_via">經 %1$s</string>
+    <string name="chat_source_channel">渠道發來</string>
+    <string name="chat_source_trigger">定時任務</string>
 </resources>

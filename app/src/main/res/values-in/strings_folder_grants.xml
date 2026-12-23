@@ -2,5 +2,4 @@
 <resources>
     <string name="folder_grant_writable">Baca dan tulis</string>
     <string name="folder_grant_error">Tidak dapat mengakses folder. Pilih folder yang dapat dibaca dan coba lagi.</string>
-    <string name="tool_list_folder_files">Lihat folder yang diizinkan</string>
 </resources>

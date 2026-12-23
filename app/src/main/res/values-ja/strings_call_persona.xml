@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="call_persona_title">通話のペルソナ</string>
-    <string name="call_persona_off">オフ</string>
+    <string name="call_persona_none_sub">Nusa のふだんの話し方</string>
+    <string name="call_persona_none">ペルソナなし</string>
     <string name="call_persona_intro">中国語の通話で、Nusa が選んだペルソナで話し、許可した個人情報を使えるようにします。中国語の通話だけで使われ、ほかの言語の通話は変わりません。</string>
     <string name="call_persona_honest">ロボットかと本気で聞かれたら、Nusa は AI だと正直に答えます。</string>
-    <string name="call_persona_enable">ペルソナで話す</string>
-    <string name="call_persona_scripted">セリフを先に準備</string>
-    <string name="call_persona_scripted_sub">用件のある標準の発信では、発信中に用件と予想される返事を書いておき、相手が話し終えたら判断サービスが選んですぐ再生します。判断サービスの設定が必要です。</string>
-    <string name="call_persona_focus">用件に集中</string>
-    <string name="call_persona_focus_sub">標準の通話では、Nusa に向けたこの用件に関する話だけに応え、周りの人の会話やテレビの音には応えません。</string>
     <string name="call_persona_owner_name">あなたの呼び方</string>
     <string name="call_persona_owner_name_empty">未設定</string>
     <string name="call_persona_owner_name_note">通話中にあなたをどう呼ぶか（例：名字＋様）。ペルソナカードの {owner} がこれに置き換わります。</string>
     <string name="call_persona_cards">ペルソナカード</string>
-    <string name="call_persona_in_use">使用中</string>
-    <string name="call_persona_use">このカードを使う</string>
     <string name="call_persona_card_add">新しいペルソナカード</string>
     <string name="call_persona_card_edit">ペルソナカードを編集</string>
     <string name="call_persona_card_delete">削除</string>

@@ -27,7 +27,6 @@
     <string name="chat_menu_tasks">Tugas di obrolan ini</string>
     <string name="desk_tasks_empty">Belum ada tugas yang dikirim di obrolan ini.</string>
     <string name="desk_card_earlier">%1$d langkah sebelumnya</string>
-    <string name="desk_card_steps">%1$d langkah</string>
     <string name="desk_card_detail">Lihat proses ›</string>
     <string name="desk_pill_many">%1$d sedang berjalan</string>
     <string name="desk_pill_waiting">· %1$d perlu Anda</string>

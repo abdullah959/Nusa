@@ -8,19 +8,16 @@
     <string name="task_fail_tool_call_as_text">El servidor no reconoció la llamada a herramienta del modelo y la devolvió como texto, así que no se pudo ejecutar.</string>
     <string name="task_fail_model_exception">Error al llamar al modelo: %1$s</string>
     <string name="task_fail_guard_stop">Detenido por seguridad (%1$s): %2$s.</string>
-    <string name="task_fail_guard_repeating">la misma acción se repitió sin efecto</string>
+    <string name="task_fail_guard_circling">volvió una y otra vez a las mismas pantallas sin avanzar</string>
     <string name="task_fail_guard_unresponsive">no se pueden leer los controles de esta pantalla y los toques y deslizamientos no tienen efecto; puede que esta app no responda a la automatización de Nusa</string>
     <string name="task_fail_guard_no_progress">la pantalla no cambió tras varias acciones</string>
     <string name="task_fail_guard_read_loop">la página no cambió y leerla de nuevo no encontró lo buscado</string>
     <string name="task_fail_guard_failures">las acciones fallaron varias veces seguidas</string>
     <string name="task_fail_guard_sandbox_loop">el mismo comando siguió fallando al repetirse sin cambios</string>
-    <string name="task_fail_guard_other">se activó una protección de acciones</string>
     <string name="task_fail_auth">El servicio del modelo rechazó la solicitud: la clave de API no es válida o no tiene permiso. Comprueba en Ajustes que la clave sea correcta y pueda usar este modelo.</string>
     <string name="task_fail_illegal_header">La clave de API contiene caracteres no válidos. En Ajustes › Modelo, pega solo la clave, sin notas, saltos de línea ni emojis.</string>
     <string name="task_fail_quota">Se agotó la cuota de la cuenta del modelo. Revisa el saldo o el plan de tu cuenta del proveedor.</string>
-    <string name="task_fail_task_budget">Se alcanzó el presupuesto de %1$d tokens de esta tarea; la tarea no se completó.</string>
-    <string name="task_fail_daily_budget">El proveedor «%1$s» alcanzó hoy su presupuesto de %2$d tokens; la tarea no se completó. Se restablece automáticamente al cambiar la fecha local.</string>
-    <string name="task_fail_proactive_budget">Las funciones proactivas alcanzaron el presupuesto de hoy. Se restablece automáticamente al cambiar la fecha local.</string>
+    <string name="task_fail_proactive_budget">Leer notificaciones alcanzó el presupuesto de hoy. Se restablece automáticamente al cambiar la fecha local.</string>
     <string name="task_fail_check_generic">Revisa el nombre del modelo y la Base URL en Ajustes › Modelo.</string>
     <string name="task_fail_check_named">En Ajustes › Modelo, revisa el nombre del modelo (usa el ID completo; en Gemini es como gemini-flash-latest) o cambia al preajuste correspondiente.</string>
     <string name="task_fail_not_found_said_named">Al llamar al modelo «%1$s», el servidor respondió: %2$s. Puede que el nombre del modelo sea incorrecto o que el servicio no esté disponible temporalmente. %3$s</string>
@@ -46,8 +43,8 @@
     <string name="task_fail_bad_response_stream">%1$s. Ocurrió a mitad de la respuesta en streaming del modelo y persistió tras reintentar; probablemente el intermediario o el proveedor tiene un problema temporal. Inténtalo más tarde o usa otro modelo.</string>
     <string name="task_fail_bad_response_config">%1$s. Comprueba que la Base URL y el tipo de API coincidan.</string>
     <string name="task_fail_chatgpt_limit">Has alcanzado el límite de uso de ChatGPT; inténtalo más tarde. Puedes ver el uso en Ajustes de ChatGPT / Uso (chatgpt.com/settings/usage). La cuota de Plus cada 5 horas se comparte con otras apps que inician sesión con ChatGPT. También puedes cambiar a otro modelo por ahora.</string>
-    <string name="task_fail_chatgpt_not_eligible">Esta cuenta no puede usar su cuota de ChatGPT en otras apps (necesita Plus o Pro, y tu región y la configuración de la cuenta deben permitirlo). Puedes usar otro modelo.</string>
-    <string name="task_fail_chatgpt_not_eligible_detail">Esta cuenta no puede usar su cuota de ChatGPT en otras apps (necesita Plus o Pro, y tu región y la configuración de la cuenta deben permitirlo). El servidor indicó: %1$s. Puedes usar otro modelo.</string>
+    <string name="task_fail_chatgpt_not_eligible">Esta cuenta no puede usar su cuota de ChatGPT en otras apps (necesita Go / Plus / Pro / Business, y tu región y la configuración de la cuenta deben permitirlo). Puedes usar otro modelo. En ChatGPT Business, además, un administrador del espacio de trabajo debe permitir usar el plan en otras apps (consola de administración › External access).</string>
+    <string name="task_fail_chatgpt_not_eligible_detail">Esta cuenta no puede usar su cuota de ChatGPT en otras apps (necesita Go / Plus / Pro / Business, y tu región y la configuración de la cuenta deben permitirlo). El servidor indicó: %1$s. Puedes usar otro modelo. En ChatGPT Business, además, un administrador del espacio de trabajo debe permitir usar el plan en otras apps (consola de administración › External access).</string>
     <string name="task_fail_sign_in_expired">Tu sesión de %1$s ha caducado. Vuelve a iniciar sesión con %1$s en Ajustes › Modelo.</string>
     <string name="task_fail_plan_not_allowed">Tu plan de suscripción de %1$s no puede usar esta API (HTTP 403). Usa una clave de API de %1$s o elige otro modelo en Ajustes › Modelo.</string>
     <string name="task_fail_plan_not_allowed_detail">Tu plan de suscripción de %1$s no puede usar esta API (HTTP 403). El servidor indicó: %2$s. Usa una clave de API de %1$s o elige otro modelo en Ajustes › Modelo.</string>
@@ -59,5 +56,4 @@
     <string name="task_fail_group_exhausted_detail">Todos los modelos del grupo «%1$s» alcanzaron su límite (%2$s). Inténtalo más tarde o ajusta la configuración del grupo.</string>
     <string name="task_fail_cancelled">Cancelada</string>
     <string name="task_fail_aborted">La tarea se detuvo de forma inesperada</string>
-    <string name="task_fail_auth_detail">The model service rejected the request for 「%3$s」 (HTTP %1$d: %2$s). Check in Settings that the API key is correct and allowed to use this model.</string>
 </resources>

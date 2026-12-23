@@ -13,7 +13,7 @@
     <string name="chat_example_group_summary">WhatsApp を開いて今日の未読メッセージをまとめ、返信が必要なものを拾って</string>
     <string name="chat_example_alarms">明日の朝 9:40、9:50、10:00 にアラームをセットして</string>
     <string name="chat_example_replace_title">現在の下書きを置き換えますか？</string>
-    <string name="chat_example_replace_body">おすすめのタスクで、入力済みの内容が置き換えられます。</string>
+    <string name="chat_example_replace_body">このタスクで、入力済みの内容が置き換えられます。</string>
     <string name="chat_example_replace_action">下書きを置き換える</string>
     <string name="recommendations_title">保存したタスク</string>
     <string name="recommendations_drag">ドラッグして順序を変更</string>
@@ -22,21 +22,21 @@
     <string name="recommendations_move_down">下に移動</string>
     <string name="recommendations_add">タスクを追加</string>
     <string name="recommendations_edit">タスクを編集</string>
-    <string name="recommendations_empty">おすすめタスクはまだありません</string>
+    <string name="recommendations_empty">保存したタスクはまだありません</string>
     <string name="recommendations_title_label">タイトル</string>
     <string name="recommendations_prompt_label">プロンプト</string>
     <string name="recommendations_delete">削除</string>
-    <string name="recommendations_delete_title">このおすすめタスクを削除しますか？</string>
+    <string name="recommendations_delete_title">このタスクを削除しますか？</string>
     <string name="recommendations_delete_body">削除するとホームに表示されなくなります。</string>
     <string name="recommendations_save_failed">保存できませんでした。もう一度お試しください。</string>
     <string name="recommendations_title_required">タイトルを入力してください</string>
     <string name="recommendations_prompt_required">プロンプトを入力してください</string>
     <string name="recommendations_too_long">タイトルまたはプロンプトが長すぎます</string>
-    <string name="recommendations_too_many">おすすめタスクは %1$d 件まで保存できます</string>
-    <string name="recommendations_unreadable">保存したおすすめタスクを読み取れないため、まだ変更できません。</string>
+    <string name="recommendations_too_many">タスクは %1$d 件まで保存できます</string>
+    <string name="recommendations_unreadable">保存したタスクを読み取れないため、まだ変更できません。</string>
     <string name="recommendations_reset">消去して最初から始める</string>
     <string name="recommendations_reset_body">読み取れないファイルは空のリストに置き換えられます。</string>
-    <string name="recommendations_footer">新しいチャットのホームでタスクをタップすると、プロンプトが入力欄に入ります。自動では送信されません。</string>
+    <string name="recommendations_footer">タップすると新しいチャットを開いて入力欄に入れます。確認してから送信してください。変更・削除・並べ替えは右上の「編集」から。</string>
     <string name="share_draft_replace_body">共有された内容で現在の下書きが置き換えられます。</string>
     <string name="chat_working_on">%1$s で作業中</string>
     <string name="chat_working">作業中</string>
@@ -45,10 +45,6 @@
     <string name="chat_waiting_for_you">あなたの対応を待っています</string>
     <string name="chat_paused">一時停止中</string>
     <string name="chat_queued">待機中</string>
-    <plurals name="chat_earlier_steps">
-        <item quantity="other">これまでの %1$d ステップ</item>
-    </plurals>
-    <string name="chat_background_note">バックグラウンドで実行中です。そのままスマホを使えます。小さな表示をタップすると拡大します。</string>
     <string name="chat_placeholder_busy">補足や変更を入力…</string>
     <string name="chat_placeholder_answer">Nusa の質問に答える</string>
     <string name="chat_placeholder_more">さらにひとこと…</string>
@@ -58,19 +54,11 @@
     <string name="chat_menu">メニュー</string>
     <string name="personal_history_title">パーソナルアシスタント</string>
     <string name="chat_new">新しいチャット</string>
-    <string name="chat_expand_steps">ステップを表示</string>
     <string name="chat_view_process">経過を見る</string>
     <string name="chat_unlock_body">スマホがロックされています。ロックを解除すると、Nusa が続きを進めます。</string>
-    <string name="chat_input_body">%1$s\n選択肢をタップするか、下に入力してください。%2$s</string>
     <string name="chat_refuse">拒否</string>
     <string name="chat_allow_once">今回だけ許可</string>
     <string name="chat_continue">続ける</string>
-    <string name="chat_not_done">未完了</string>
-    <string name="chat_stopped">停止しました。</string>
-    <string name="chat_resume_checkpoint">中断箇所から続ける</string>
-    <string name="chat_restart_task">最初からやり直す</string>
-    <string name="chat_resume_request">中断箇所から続ける：%1$s</string>
-    <string name="chat_restart_request">最初からやり直す：%1$s</string>
     <string name="chat_open">開く</string>
     <string name="chat_stop">停止</string>
     <string name="chat_send">送信</string>
@@ -173,9 +161,6 @@
     <string name="step_declined_not_requested">このメッセージでは覚えるよう頼まれていないため、書き込みませんでした</string>
     <string name="step_number">ステップ %1$d</string>
     <string name="source_label">ソース</string>
-    <plurals name="screenshots">
-        <item quantity="other">スクリーンショット %1$d 枚</item>
-    </plurals>
     <string name="attach_add">添付を追加</string>
     <string name="attach_blocked_running">タスク実行中は添付を追加できません。先に待機モードに切り替えてください</string>
     <string name="attach_camera">カメラ</string>
@@ -239,6 +224,8 @@
     <string name="chat_retry_failed">%1$s: コピーできませんでした</string>
     <string name="chat_select_hint">テキストを長押しして選択します</string>
     <string name="chat_quote_remove">引用を削除</string>
+    <string name="chat_quote_note_hint">メモを書く</string>
+    <string name="chat_quote_select">引用とメモ</string>
     <string name="chat_quoting_mika">Nusa を引用: %1$s</string>
     <string name="chat_quoting_you">自分を引用: %1$s</string>
     <string name="chat_edit_message">メッセージを編集</string>
@@ -249,14 +236,13 @@
     <string name="pip_back">仮想画面で戻る</string>
     <string name="pip_reopen">画面を表示</string>
     <string name="pip_closed_needs_you">あなたの対応が必要</string>
-    <string name="pip_closed_hint">このタスクでは閉じました。右下の「画面を表示」をタップするか、サイドメニューの「バックグラウンドの画面」を開いてください。</string>
+    <string name="pip_closed_hint">このタスクでは閉じました。右下の「画面を表示」をタップすると、もう一度見られます。</string>
     <string name="chat_conversation_tokens">この会話: %1$s</string>
     <string name="chat_conversation_tokens_partial">この会話: %1$s 以上</string>
     <string name="chat_current_model">現在のモデル</string>
     <string name="chat_usage_view_details">トークン使用量を表示</string>
     <string name="chat_task_cost_estimate">約 %1$s</string>
     <string name="chat_task_cost_partial">%1$s（一部）</string>
-    <string name="chat_task_cost_unavailable">費用を見積もれません</string>
     <string name="follow_up_steer">ガイド</string>
     <string name="follow_up_queue">待機</string>
     <string name="follow_up_queue_hint">現在のタスクが終わると自動で開始します</string>
@@ -282,7 +268,6 @@
     <string name="chat_example_schedule_title">毎日のリマインダーを設定</string>
     <string name="chat_example_pdf">送った PDF を短い要約にまとめて</string>
     <string name="chat_example_schedule">毎朝 8 時に今日の天気を確認するようリマインドして</string>
-    <string name="chat_empty_value">ひとこと言えば、Nusa が片づけます</string>
     <string name="saved_task_save">タスクとして保存</string>
     <string name="task_field_add">毎回入れる空欄</string>
     <string name="task_field_hint">たとえば「都市」：このタスクを使うたびに、まず何を入れるか聞きます。</string>
@@ -294,6 +279,11 @@
     <string name="chat_audio">音声</string>
     <string name="chat_audio_play">再生</string>
     <string name="chat_audio_stop">停止</string>
+    <string name="chat_auto_read">この会話の自動読み上げ</string>
+    <string name="chat_auto_read_default">既定の設定に従う</string>
+    <string name="chat_auto_read_on">オン</string>
+    <string name="chat_auto_read_off">オフ</string>
+    <string name="chat_stop_reading">読み上げを停止</string>
     <string name="plus_clipboard">クリップボード</string>
     <string name="plus_sub_teach">一度見せれば Nusa が覚えます</string>
     <string name="plus_skills_empty">個人スキルはまだありません。やり遂げたタスクから Nusa が覚えたスキルがここに表示されます。</string>
@@ -311,12 +301,8 @@
     <string name="chat_idea_screenshot">最近のスクリーンショットを探して</string>
     <string name="chat_idea_meeting">明日15時に会議の予定を入れて</string>
     <!-- 空对话推广卡上的一句话说明;完整提示词点了才填进输入框 -->
-    <string name="chat_example_github_star_blurb">オープンソースの Nusa を応援</string>
-    <string name="chat_example_follow_blurb">作者をフォローしてチャットに参加</string>
-    <string name="chat_example_group_summary_blurb">今日の未読をひとことでまとめる</string>
     <string name="chat_example_share_title">Nusa を友だちにシェア</string>
-    <string name="chat_example_share_blurb">役立ちそうな友だちに紹介</string>
-    <string name="chat_example_share">Mika のプロジェクトリンク https://github.com/wangzan101/mika を友だちにシェアして、スマホを代わりに操作してくれると伝えて</string>
+    <string name="chat_example_share">Nusa のプロジェクトリンク https://github.com/wangzan101/mika を友だちにシェアして、スマホを代わりに操作してくれると伝えて</string>
     <string name="chat_video">動画</string>
     <string name="chat_video_play">再生</string>
     <string name="chat_editing_message">メッセージを編集中</string>
@@ -333,4 +319,9 @@
     <string name="recommendations_edit_list">編集</string>
     <string name="drawer_nav_drag_hint">長押しで並べ替え</string>
     <string name="drawer_update">更新</string>
+    <string name="plus_no_attach">この端末では画像やファイルを送れません（Nusa がファイルを扱うランタイムは 64 ビット ARM 端末のみ対応）。</string>
+    <string name="chat_source_mcp">パソコンから</string>
+    <string name="chat_source_via">%1$s 経由</string>
+    <string name="chat_source_channel">チャネルから</string>
+    <string name="chat_source_trigger">スケジュールされたタスク</string>
 </resources>

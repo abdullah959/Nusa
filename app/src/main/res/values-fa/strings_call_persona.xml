@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="call_persona_title">شخصیت تماس</string>
-    <string name="call_persona_off">خاموش</string>
+    <string name="call_persona_none_sub">Nusa به روش همیشگی صحبت می‌کند</string>
+    <string name="call_persona_none">بدون پرسونا</string>
     <string name="call_persona_intro">در تماس‌های چینی، Nusa می‌تواند با شخصیتی که انتخاب می‌کنید صحبت کند و از اطلاعات شخصی‌ای که اجازه می‌دهید استفاده کند. فقط در تماس‌های چینی به کار می‌رود و تماس‌ها به زبان‌های دیگر تغییری نمی‌کنند.</string>
     <string name="call_persona_honest">اگر جدی بپرسند ربات است یا نه، Nusa صادقانه می‌گوید هوش مصنوعی است.</string>
-    <string name="call_persona_enable">صحبت با شخصیت</string>
-    <string name="call_persona_scripted">آماده کردن جمله‌ها از قبل</string>
-    <string name="call_persona_scripted_sub">در تماس‌های خروجی استاندارد که کاری دارند، Nusa هنگام شماره‌گیری هدف و پاسخ‌های محتمل را می‌نویسد و سرویس تصمیم یکی را برای پخش فوری انتخاب می‌کند. سرویس تصمیم باید راه‌اندازی شده باشد.</string>
-    <string name="call_persona_focus">تمرکز روی موضوع</string>
-    <string name="call_persona_focus_sub">در تماس‌های استاندارد فقط به حرف‌هایی جواب می‌دهد که آشکارا درباره این تماس به Nusa گفته می‌شود، نه به صحبت اطرافیان یا صدای تلویزیون.</string>
     <string name="call_persona_owner_name">چطور شما را صدا کند</string>
     <string name="call_persona_owner_name_empty">تنظیم نشده</string>
     <string name="call_persona_owner_name_note">اینکه Nusa در تماس‌ها چطور از شما نام ببرد، مثلاً نام خانوادگی با عنوان. {owner} در کارت‌های شخصیت با این جایگزین می‌شود.</string>
     <string name="call_persona_cards">کارت‌های شخصیت</string>
-    <string name="call_persona_in_use">در حال استفاده</string>
-    <string name="call_persona_use">استفاده از این کارت</string>
     <string name="call_persona_card_add">کارت شخصیت جدید</string>
     <string name="call_persona_card_edit">ویرایش کارت شخصیت</string>
     <string name="call_persona_card_delete">حذف</string>

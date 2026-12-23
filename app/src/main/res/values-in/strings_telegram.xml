@@ -43,9 +43,6 @@
 
     <string name="telegram_connection">Koneksi</string>
     <string name="telegram_receive">Terima pesan Telegram</string>
-    <string name="telegram_allow_unlock">Izinkan buka kunci jarak jauh</string>
-    <string name="telegram_allow_unlock_sub">Mati secara default. Jika ponsel terkunci saat Anda mengirim pesan di Telegram, izinkan Nusa membangunkan dan membuka layar dengan PIN atau sandi tersimpan.</string>
-    <string name="telegram_allow_unlock_foot">Simpan PIN atau kata sandi layar kunci di %1$s › %2$s › %3$s sebelum mengaktifkan buka kunci jarak jauh.</string>
     <string name="telegram_bot_label">Bot</string>
     <string name="telegram_owner_label">Pemilik tertaut</string>
     <string name="telegram_test_send">Kirim tes</string>
@@ -61,7 +58,7 @@
     <string name="telegram_cap_text">Tugas teks &amp; balasan lanjutan</string>
     <string name="telegram_cap_images">Kirim &amp; terima gambar</string>
     <string name="telegram_cap_long_replies">Pisahkan balasan panjang otomatis (4096+ karakter)</string>
-    <string name="telegram_cap_phone">Otomatisasi ponsel &amp; buka kunci jarak jauh</string>
+    <string name="telegram_cap_phone">Tugas ponsel jarak jauh</string>
     <string name="telegram_footer">Obrolan pribadi: di sini hanya akun Telegram Anda yang terpasang yang bisa berbicara dengan Nusa. Grup dan orang lain diabaikan, kecuali Anda mengaktifkan Server &amp; grup.</string>
 
     <string name="telegram_notif_title">Nusa Telegram aktif</string>

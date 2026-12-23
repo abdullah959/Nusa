@@ -27,7 +27,6 @@
     <string name="chat_menu_tasks">Tareas de este chat</string>
     <string name="desk_tasks_empty">Aún no se ha encargado ninguna tarea en este chat.</string>
     <string name="desk_card_earlier">%1$d pasos anteriores</string>
-    <string name="desk_card_steps">%1$d pasos</string>
     <string name="desk_card_detail">Ver proceso ›</string>
     <string name="desk_pill_many">%1$d en curso</string>
     <string name="desk_pill_waiting">· %1$d te necesitan</string>

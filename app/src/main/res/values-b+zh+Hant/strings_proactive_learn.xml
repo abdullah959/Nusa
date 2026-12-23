@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="proactive_learn_state">待歸納 %1$d · 記憶體裡 %2$d</string>
-    <string name="proactive_learn_state_budget">今天主動能力的預算用完了，歸納明天繼續。</string>
+    <string name="proactive_learn_state_budget">今天讀取通知的預算用完了，歸納明天繼續。</string>
     <string name="proactive_learn_state_store">話題庫現在打不開，稍後再試。</string>
     <string name="proactive_learn_state_sending">正在發一批</string>
     <string name="proactive_learn_last">上次歸納 %1$s</string>

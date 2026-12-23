@@ -7,7 +7,6 @@
     <string name="messaging_channels_none_connected">متصل نیست</string>
     <string name="messaging_wechat_subtitle">کنترل Nusa از چت خصوصی WeChat</string>
     <string name="messaging_telegram_subtitle">کنترل Nusa از طریق پیام خصوصی ربات Telegram</string>
-    <string name="channel_unlock_failed">کار %1$s نتوانست صفحهٔ گوشی را روشن کند یا قفل آن را باز کند. قفل را دستی باز کنید، یا «اجازهٔ روشن کردن صفحه و باز کردن قفل توسط کارها» را در تنظیمات %1$s میکا و «اجازهٔ روشن کردن صفحه و باز کردن قفل از راه دور» و اطلاعات قفل ذخیره‌شده را در تنظیمات › اتصال رایانه بررسی کنید.</string>
     <string name="channel_unsupported_message">این نوع پیام هنوز پشتیبانی نمی‌شود. لطفاً متن یا تصویر بفرستید.</string>
     <string name="channel_confirm_ask">Nusa اول به تأیید تو نیاز دارد: %1$s\nبرای ادامه ۱ را بفرست؛ هر پاسخ دیگر یا پاسخ ندادن یعنی نه.</string>
 </resources>

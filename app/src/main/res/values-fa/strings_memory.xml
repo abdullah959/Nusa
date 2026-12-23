@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ok_yes">تأیید</string>
-    <string name="no_thanks">نه، ممنون</string>
     <string name="undo">بازگردانی</string>
     <string name="take_a_look">بررسی کنید</string>
     <string name="restore">بازیابی</string>
     <string name="memory_about_you">دربارهٔ شما</string>
     <string name="memory_preferences">ترجیحات</string>
     <string name="memory_procedures">روش انجام کارها</string>
-    <string name="memory_fact">اطلاعات</string>
     <string name="search">جست‌وجو</string>
     <string name="memory_unreadable">خواندن حافظهٔ قبلی ممکن نشد؛ کنار گذاشته شد و میکا از نو شروع می‌کند.</string>
     <string name="memory_memory">حافظه</string>
@@ -56,4 +54,5 @@
     <string name="skills_imported">وارد شد</string>
     <string name="skill_builtin_name">یک مهارت داخلی از قبل این نام را دارد. نام را تغییر دهید و دوباره تلاش کنید.</string>
     <string name="skill_draft_pending">پیش‌نویسی با این نام از قبل در انتظار بررسی است. ابتدا به آن رسیدگی کنید.</string>
+    <string name="skills_teach_sub">یک بار روی گوشی انجامش دهید تا Nusa آن را به‌عنوان مهارت یاد بگیرد</string>
 </resources>

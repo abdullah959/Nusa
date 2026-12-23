@@ -3,7 +3,7 @@
     <string name="backup_title">バックアップとデータ</string>
     <string name="backup_included_label">含まれるもの</string>
     <string name="backup_included_body">プロバイダーとキー、チャット、ペルソナ、スキル、メモリ、ワークフロー、タスク実行、ミニアプリとそのデータ、設定。</string>
-    <string name="backup_excluded_body">含まれないもの：ワイヤレスデバッグのペアリング（インポート後に再ペアリング）、アクセシビリティサービス設定（Android 設定で再び有効化）、サンドボックスワークスペース、ファイルライブラリの添付。音声パックはサイズが大きいためバックアップされません。復元後に再ダウンロードしてください。この端末の通話録音は含まれません。タスク実行で保存されたスクリーンショットと個人モードの再生画面も含まれません。</string>
+    <string name="backup_excluded_body">含まれないもの：ワイヤレスデバッグのペアリング（インポート後に再ペアリング）、アクセシビリティサービス設定（Android 設定で再び有効化）、サンドボックスワークスペース、ファイルライブラリの添付。音声パックはサイズが大きいためバックアップされません。復元後に再ダウンロードしてください。この端末の通話録音は含まれません。タスク実行で保存されたスクリーンショットも含まれません。</string>
     <string name="backup_export">バックアップを書き出す</string>
     <string name="backup_export_sub">暗号化されず、API キーを含みます。共有しないでください</string>
     <string name="backup_import">バックアップをインポート</string>

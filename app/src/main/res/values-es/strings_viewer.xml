@@ -17,4 +17,7 @@
     <string name="viewer_copied">Copiado</string>
     <string name="viewer_copied_part">Copiado (solo el principio)</string>
     <string name="viewer_copy_failed">Demasiado grande para copiar</string>
+    <string name="viewer_save_to_phone">Guardar en el teléfono</string>
+    <string name="viewer_saved_to_phone">Guardado en Download/Nusa</string>
+    <string name="viewer_save_failed">No se pudo guardar en el teléfono</string>
 </resources>

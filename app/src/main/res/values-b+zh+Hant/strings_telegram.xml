@@ -43,9 +43,6 @@
 
     <string name="telegram_connection">連線設定</string>
     <string name="telegram_receive">接收 Telegram 訊息</string>
-    <string name="telegram_allow_unlock">允許遠端亮屏與解鎖</string>
-    <string name="telegram_allow_unlock_sub">預設關閉。開啟後，當你在 Telegram 傳訊息且手機處於鎖定狀態時，允許 Nusa 使用已儲存的鎖屏密碼解鎖螢幕。</string>
-    <string name="telegram_allow_unlock_foot">開啟遠端解鎖前，請先在「%1$s › %2$s › %3$s」儲存鎖屏 PIN 或密碼。</string>
     <string name="telegram_bot_label">機器人</string>
     <string name="telegram_owner_label">已配對機主</string>
     <string name="telegram_test_send">傳送測試訊息</string>
@@ -61,7 +58,7 @@
     <string name="telegram_cap_text">文字任務與追問回覆</string>
     <string name="telegram_cap_images">收發圖片附件</string>
     <string name="telegram_cap_long_replies">超長回覆自動分段（4096+ 字元）</string>
-    <string name="telegram_cap_phone">手機自動化與遠端解鎖</string>
+    <string name="telegram_cap_phone">遠端控制手機任務</string>
     <string name="telegram_footer">私訊：只有你配對的 Telegram 帳號能在這裡與 Nusa 對話。群組與其他人都會被忽略，除非你開啟了「伺服器與群組」。</string>
 
     <string name="telegram_notif_title">Nusa Telegram 運行中</string>

@@ -25,7 +25,6 @@
     <string name="capsule_stopped">Detenido</string>
     <string name="capsule_stop">Dejar de hacerlo</string>
     <string name="capsule_expand">Ampliar esta tarea</string>
-    <string name="capsule_talk">Hablar con Nusa</string>
     <string name="capsule_swap_side">Mover al otro lado</string>
     <string name="capsule_desc_needs">%1$s, toca para atenderlo</string>
     <string name="capsule_desc_running">Nusa está trabajando: %1$s, toca para ver detalles</string>
@@ -66,7 +65,6 @@
     <string name="region_capture_arrow">Flecha</string>
     <string name="region_capture_text">Texto</string>
     <string name="region_capture_text_hint">Escribe un texto</string>
-    <string name="region_capture_text_place">Colocar texto</string>
     <string name="region_capture_frozen">Pantalla congelada</string>
     <string name="region_capture_rotated">La pantalla giró, así que se canceló esta captura de zona</string>
     <string name="capsule_look_group">Aspecto</string>

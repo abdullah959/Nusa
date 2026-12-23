@@ -58,6 +58,7 @@
     <string name="voice_catalog_protocol_tts_chat_completions_audio">صدای Chat Completions</string>
     <string name="voice_catalog_protocol_realtime_volc_duplex">Volc دوطرفه</string>
     <string name="voice_catalog_protocol_realtime_openai_realtime">OpenAI بلادرنگ</string>
+    <string name="voice_catalog_protocol_realtime_gemini_live">Gemini زنده</string>
     <string name="voice_catalog_tts_sample">سلام، این یک آزمایش صوتی است.</string>
     <string name="voice_catalog_provider_id_placeholder">مثلاً openai-main</string>
     <string name="voice_catalog_account_owned_placeholder">مثلاً صدای زنده Volc</string>

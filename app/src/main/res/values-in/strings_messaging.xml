@@ -7,7 +7,6 @@
     <string name="messaging_channels_none_connected">Belum terhubung</string>
     <string name="messaging_wechat_subtitle">Kontrol Nusa dari obrolan pribadi WeChat</string>
     <string name="messaging_telegram_subtitle">Kontrol Nusa melalui DM bot Telegram pribadi</string>
-    <string name="channel_unlock_failed">Tugas %1$s tidak dapat membangunkan atau membuka kunci ponsel. Buka kuncinya secara manual, atau periksa izin membangunkan dan membuka kunci di pengaturan %1$s dalam Nusa, serta izin buka kunci jarak jauh dan kredensial tersimpan di Pengaturan › Hubungkan komputer.</string>
     <string name="channel_unsupported_message">Jenis pesan ini belum didukung. Kirim teks atau gambar.</string>
     <string name="channel_confirm_ask">Nusa perlu persetujuanmu dulu: %1$s\nBalas 1 untuk lanjut; balasan lain atau tidak membalas berarti tidak.</string>
 </resources>

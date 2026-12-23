@@ -6,7 +6,6 @@
     <string name="appaccess_reset">بازنشانی دسترسی به برنامه‌ها</string>
     <string name="appaccess_search">جستجوی برنامه‌ها</string>
     <string name="appaccess_blocked">مسدود</string>
-    <string name="appaccess_allowed">مجاز</string>
     <string name="appaccess_revoke_share">لغو اشتراک‌گذاری صفحه برای %1$s</string>
 
 

@@ -17,4 +17,7 @@
     <string name="viewer_copied">رونوشت شد</string>
     <string name="viewer_copied_part">رونوشت شد (فقط ابتدا)</string>
     <string name="viewer_copy_failed">محتوا برای رونوشت بیش از حد بزرگ است</string>
+    <string name="viewer_save_to_phone">ذخیره در گوشی</string>
+    <string name="viewer_saved_to_phone">در Download/Nusa ذخیره شد</string>
+    <string name="viewer_save_failed">ذخیره در گوشی ممکن نشد</string>
 </resources>

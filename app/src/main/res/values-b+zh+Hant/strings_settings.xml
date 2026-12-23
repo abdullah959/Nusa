@@ -11,10 +11,8 @@
     <string name="settings_model">模型</string>
     <string name="settings_not_set">未設定</string>
     <string name="settings_phone_ops">手機操作</string>
-    <string name="settings_during_work">任務運行</string>
-    <string name="settings_saved_data">儲存的資料</string>
     <string name="settings_advanced">進階</string>
-    <string name="settings_sandbox">檔案與計算環境</string>
+    <string name="settings_sandbox">執行環境</string>
     <string name="settings_developer">開發人員選項</string>
     <string name="settings_about">關於 Nusa</string>
     <string name="pill_unsupported">不支援</string>
@@ -23,9 +21,9 @@
     <string name="sandbox_ready">已就緒</string>
     <string name="sandbox_preparing">準備中</string>
     <string name="sandbox_not_prepared">未準備</string>
-    <string name="settings_status">狀態</string>
     <string name="settings_a11y">無障礙服務</string>
     <string name="settings_pace">操作節奏</string>
+    <string name="settings_pace_all_apps">所有 App</string>
     <string name="settings_pace_fast">快（預設）</string>
     <string name="settings_pace_fast_short">快</string>
     <string name="settings_pace_fast_detail">步與步之間不停</string>
@@ -41,7 +39,6 @@
     <string name="settings_pace_follow_global">跟隨全域</string>
     <string name="settings_pace_follow_global_now">跟隨全域（%1$s）</string>
     <string name="capsule_settings_title">浮動膠囊</string>
-    <string name="capsule_settings_sub">用別的 App 時，在螢幕上看任務進展</string>
     <string name="capsule_settings_background">有的手機會關掉背景的 App；膠囊不見了的話，請在系統設定裡允許 Nusa 在背景執行、自動啟動。</string>
     <string name="capsule_mode_off">關閉</string>
     <string name="capsule_mode_tasks">有任務時顯示</string>
@@ -50,9 +47,7 @@
     <string name="capsule_mode_tasks_detail">有任務在跑或等你時出現，做完幾秒後消失</string>
     <string name="capsule_mode_always_detail">沒有任務時也留一顆 Nusa 圖示</string>
     <string name="capsule_idle_opacity">靜置不透明度</string>
-    <string name="capsule_idle_opacity_detail">幾秒沒碰後的顯示程度；需要你處理時始終完整顯示</string>
     <string name="capsule_card_size">卡片大小</string>
-    <string name="capsule_card_size_detail">展開的膠囊卡片與文字整體縮放；收起的一顆不變</string>
     <string name="capsule_card_size_small">小</string>
     <string name="capsule_card_size_normal">標準</string>
     <string name="capsule_card_size_large">大</string>
@@ -60,11 +55,11 @@
     <string name="loading">正在讀取</string>
     <string name="clear">清除</string>
     <string name="net_proxy">網路代理</string>
-    <string name="net_proxy_hint">Nusa 呼叫模型（對話、模型清單、帳號登入）、在 App 裡下載更新、內建瀏覽器，以及「檔案與計算環境」裡的指令（那裡允許連網時）都走這個代理。這台手機和區域網路裡的位址（localhost、192.168.x.x、10.x.x.x、以 .local 結尾的名稱）一律直連，本機模型照常能用。可以帶「使用者:密碼@」，加密保存在這台手機上。留空表示直連。</string>
+    <string name="net_proxy_hint">Nusa 呼叫模型（對話、模型清單、帳號登入）、在 App 裡下載更新、內建瀏覽器，以及「執行環境」裡的指令（那裡允許連網時）都走這個代理。這台手機和區域網路裡的位址（localhost、192.168.x.x、10.x.x.x、以 .local 結尾的名稱）一律直連，本機模型照常能用。可以帶「使用者:密碼@」，加密保存在這台手機上。留空表示直連。</string>
     <string name="net_proxy_summary">模型請求、更新、內建瀏覽器和檔案環境的命令走這個代理</string>
     <string name="details">詳情</string>
     <string name="net_proxy_invalid">寫成 http://主機:連接埠 的樣子（也可以是 socks5、socks5h、https），主機前面可以帶「使用者:密碼@」。</string>
-    <string name="net_proxy_container_only">https:// 代理只給「檔案與計算環境」裡的指令用，Mika 自己的連線照舊直連。想全部走代理，請用 http:// 或 socks5://。</string>
+    <string name="net_proxy_container_only">https:// 代理只給「執行環境」裡的指令用，Nusa 自己的連線照舊直連。想全部走代理，請用 http:// 或 socks5://。</string>
     <string name="net_proxy_browser_unsupported">這台手機的 WebView 不支援單獨設定代理，內建瀏覽器直連。</string>
     <string name="net_proxy_browser_socks_auth">內建瀏覽器用不了需要帳號密碼的 SOCKS 代理，它直連。</string>
     <string name="net_proxy_unreachable">連不上網路代理，或代理沒有轉送這個請求。請檢查代理是否開著、設定 › 進階 › 網路代理 裡的位址是否正確。</string>
@@ -96,7 +91,6 @@
     <string name="accent_teal">青色</string>
     <string name="accent_graphite">石墨</string>
     <string name="skin_group">背景圖片</string>
-    <string name="skin_pick">從相簿選一張</string>
     <string name="skin_clear">換回純色背景</string>
     <string name="skin_failed">這張圖片讀不出來</string>
     <string name="skin_change">換一張</string>
@@ -193,13 +187,6 @@
     <string name="mcp_custom_timeout">連線逾時（秒）</string>
     <string name="mcp_custom_preview">結果預覽長度</string>
     <string name="mcp_custom_budget">單次任務成本預算</string>
-    <string name="settings_show_task_cost">顯示任務費用</string>
-    <string name="settings_task_token_budget">每個任務的 Token 預算</string>
-    <string name="settings_task_token_budget_sub">只統計服務商回報的輸入與輸出 Token。達到預算後不再發起下一次請求；進行中的請求可能讓用量超過預算，未回報用量的請求按 0 計。</string>
-    <string name="settings_token_budget_unlimited">不限制</string>
-    <string name="settings_token_budget_custom">自訂 Token 預算</string>
-    <string name="settings_token_budget_apply">使用</string>
-    <string name="settings_token_budget_invalid">請輸入 %1$s 到 %2$s 的整數。</string>
     <string name="settings_path_sidebar">側欄</string>
     <string name="settings_extensions">擴充</string>
     <string name="settings_advanced_other">其他</string>
@@ -211,7 +198,6 @@
     <string name="settings_search_empty">沒有符合的設定項目</string>
     <string name="settings_splash_skip">自動跳過開屏廣告</string>
     <string name="settings_splash_skip_sub">你自己開 App 時替你點「跳過」</string>
-    <string name="settings_work_group_pocket">放在口袋裡</string>
     <plurals name="settings_memory_count">
         <item quantity="other">%1$d 條</item>
     </plurals>
@@ -222,19 +208,15 @@
     <string name="mcp_servers_added">已新增 · %1$d</string>
     <string name="mcp_catalog_section">服務目錄 · %1$d</string>
     <string name="mcp_catalog_added">已新增</string>
-    <string name="settings_auto_archive">自動歸檔對話</string>
-    <string name="settings_auto_archive_hint">超過選定的時間沒有新訊息的對話會收進歸檔。</string>
-    <plurals name="settings_auto_archive_days">
-        <item quantity="other">%1$d 天</item>
-    </plurals>
-    <string name="settings_keep_run_screens">儲存操作截圖</string>
-    <string name="settings_notif_master">允許通知</string>
-    <string name="settings_notif_off_note">開啟後，需要你確認、回答或任務完成時會提醒你。</string>
-    <string name="settings_task_notifs">任務通知</string>
-    <string name="settings_live_task_updates">即時任務通知</string>
-    <string name="settings_live_task_updates_detail">在系統設定中選擇是否在狀態列顯示進行中的任務</string>
-    <string name="settings_scheduled_quiet">定時任務勿擾時段</string>
-    <string name="settings_scheduled_quiet_start">開始時間</string>
-    <string name="settings_scheduled_quiet_end">結束時間</string>
-    <string name="settings_scheduled_quiet_equal">請設定不同的開始與結束時間，通知才會靜音。</string>
+    <string name="settings_sandbox_sub">Nusa 處理檔案、執行腳本的地方</string>
+    <string name="settings_sandbox_aliases">沙盒 計算環境 檔案與計算環境</string>
+    <string name="provider_custom_headers">自訂請求標頭</string>
+    <string name="provider_custom_headers_hint">在值中輸入 {{apiKey}}，傳送時會替換為這次請求使用的 API Key。</string>
+    <string name="provider_custom_header_delete">刪除請求標頭</string>
+    <string name="provider_custom_header_enabled">啟用此標頭</string>
+    <string name="provider_header_invalid_name">請輸入有效的標頭名稱，避開系統保留的名稱。</string>
+    <string name="provider_header_duplicate">標頭名稱不得重複，不區分大小寫。</string>
+    <string name="provider_header_invalid_value">請輸入非空白的 ASCII 值，不能換行。</string>
+    <string name="provider_custom_headers_saved">已儲存請求標頭</string>
+    <string name="provider_custom_headers_failed">無法儲存請求標頭，請重試。</string>
 </resources>

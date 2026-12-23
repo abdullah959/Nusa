@@ -58,6 +58,7 @@
     <string name="voice_catalog_protocol_tts_chat_completions_audio">Chat Completions 語音</string>
     <string name="voice_catalog_protocol_realtime_volc_duplex">火山雙工</string>
     <string name="voice_catalog_protocol_realtime_openai_realtime">OpenAI 即時</string>
+    <string name="voice_catalog_protocol_realtime_gemini_live">Gemini 即時</string>
     <string name="voice_catalog_tts_sample">你好，這是一次語音測試。</string>
     <string name="voice_catalog_provider_id_placeholder">例如 openai-main</string>
     <string name="voice_catalog_account_owned_placeholder">例如 豆包即時語音</string>

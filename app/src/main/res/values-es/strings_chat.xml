@@ -13,7 +13,7 @@
     <string name="chat_example_group_summary">Abre WhatsApp y resume los mensajes no leídos de hoy, destacando todo lo que necesite mi respuesta.</string>
     <string name="chat_example_alarms">Pon alarmas mañana por la mañana a las 9:40, 9:50 y 10:00.</string>
     <string name="chat_example_replace_title">¿Reemplazar el borrador actual?</string>
-    <string name="chat_example_replace_body">La tarea recomendada reemplazará lo que ya escribiste.</string>
+    <string name="chat_example_replace_body">Esta tarea reemplazará lo que ya escribiste.</string>
     <string name="chat_example_replace_action">Reemplazar borrador</string>
     <string name="recommendations_title">Tareas guardadas</string>
     <string name="recommendations_drag">Arrastra para cambiar el orden</string>
@@ -22,21 +22,21 @@
     <string name="recommendations_move_down">Bajar</string>
     <string name="recommendations_add">Añadir tarea</string>
     <string name="recommendations_edit">Editar tarea</string>
-    <string name="recommendations_empty">No hay tareas recomendadas</string>
+    <string name="recommendations_empty">No hay tareas guardadas</string>
     <string name="recommendations_title_label">Título</string>
     <string name="recommendations_prompt_label">Prompt</string>
     <string name="recommendations_delete">Eliminar</string>
-    <string name="recommendations_delete_title">¿Eliminar esta tarea recomendada?</string>
+    <string name="recommendations_delete_title">¿Eliminar esta tarea guardada?</string>
     <string name="recommendations_delete_body">Dejará de aparecer en la pantalla de inicio.</string>
     <string name="recommendations_save_failed">No se pudo guardar. Inténtalo de nuevo.</string>
     <string name="recommendations_title_required">Escribe un título</string>
     <string name="recommendations_prompt_required">Escribe un prompt</string>
     <string name="recommendations_too_long">El título o el prompt es demasiado largo</string>
-    <string name="recommendations_too_many">Puedes guardar hasta %1$d tareas recomendadas</string>
+    <string name="recommendations_too_many">Puedes guardar hasta %1$d tareas</string>
     <string name="recommendations_unreadable">No se pudieron leer las tareas guardadas, así que aún no se pueden cambiar.</string>
     <string name="recommendations_reset">Borrar y empezar de nuevo</string>
     <string name="recommendations_reset_body">El archivo ilegible se reemplazará por una lista vacía.</string>
-    <string name="recommendations_footer">En un chat nuevo, toca una tarea para poner su prompt en el campo de texto. No se envía automáticamente.</string>
+    <string name="recommendations_footer">Toca una tarea para abrir un chat nuevo con ella en el cuadro de texto; la envías cuando quieras. Para cambiar, borrar u ordenar, toca Editar.</string>
     <string name="share_draft_replace_body">El contenido compartido reemplazará el borrador actual.</string>
     <string name="chat_working_on">Trabajando en %1$s</string>
     <string name="chat_working">Trabajando</string>
@@ -45,12 +45,6 @@
     <string name="chat_waiting_for_you">Esperándote</string>
     <string name="chat_paused">En pausa</string>
     <string name="chat_queued">En cola</string>
-    <plurals name="chat_earlier_steps">
-        <item quantity="one">%1$d paso anterior</item>
-        <item quantity="many">%1$d pasos anteriores</item>
-        <item quantity="other">%1$d pasos anteriores</item>
-    </plurals>
-    <string name="chat_background_note">Se ejecuta en segundo plano: sigue usando tu teléfono. Toca la vista pequeña para ampliarla.</string>
     <string name="chat_placeholder_busy">Añade o cambia detalles…</string>
     <string name="chat_placeholder_answer">Responde a la pregunta de Nusa</string>
     <string name="chat_placeholder_more">Di algo más…</string>
@@ -60,19 +54,11 @@
     <string name="chat_menu">Menú</string>
     <string name="personal_history_title">Asistente personal</string>
     <string name="chat_new">Chat nuevo</string>
-    <string name="chat_expand_steps">Mostrar pasos</string>
     <string name="chat_view_process">Ver cómo fue</string>
     <string name="chat_unlock_body">Tu teléfono está bloqueado. Nusa continuará cuando lo desbloquees.</string>
-    <string name="chat_input_body">%1$s\nToca una opción o escribe abajo. %2$s</string>
     <string name="chat_refuse">Rechazar</string>
     <string name="chat_allow_once">Permitir solo esta vez</string>
     <string name="chat_continue">Continuar</string>
-    <string name="chat_not_done">Sin terminar</string>
-    <string name="chat_stopped">Detenida.</string>
-    <string name="chat_resume_checkpoint">Continuar desde el punto de interrupción</string>
-    <string name="chat_restart_task">Empezar de nuevo</string>
-    <string name="chat_resume_request">Continúa desde el punto de interrupción: %1$s</string>
-    <string name="chat_restart_request">Empieza de nuevo: %1$s</string>
     <string name="chat_open">Abrir</string>
     <string name="chat_stop">Detener</string>
     <string name="chat_send">Enviar</string>
@@ -195,11 +181,6 @@
     <string name="step_declined_not_requested">No se guardó: este mensaje no pedía recordarlo</string>
     <string name="step_number">Paso %1$d</string>
     <string name="source_label">Origen</string>
-    <plurals name="screenshots">
-        <item quantity="one">%1$d captura de pantalla</item>
-        <item quantity="many">%1$d capturas de pantalla</item>
-        <item quantity="other">%1$d capturas de pantalla</item>
-    </plurals>
     <string name="attach_add">Añadir adjunto</string>
     <string name="attach_blocked_running">No puedes añadir adjuntos mientras se ejecuta una tarea; cambia al modo de cola para adjuntar</string>
     <string name="attach_camera">Cámara</string>
@@ -265,6 +246,8 @@
     <string name="chat_retry_failed">%1$s: no se pudo copiar</string>
     <string name="chat_select_hint">Mantén pulsado el texto para seleccionarlo</string>
     <string name="chat_quote_remove">Quitar cita</string>
+    <string name="chat_quote_note_hint">Añade una nota</string>
+    <string name="chat_quote_select">Citar y anotar</string>
     <string name="chat_quoting_mika">Citando a Nusa: %1$s</string>
     <string name="chat_quoting_you">Citándote a ti: %1$s</string>
     <string name="chat_edit_message">Editar mensaje</string>
@@ -275,14 +258,13 @@
     <string name="pip_back">Atrás en la pantalla virtual</string>
     <string name="pip_reopen">Mostrar pantalla</string>
     <string name="pip_closed_needs_you">Te necesita</string>
-    <string name="pip_closed_hint">Cerrada para esta tarea. Toca “Mostrar pantalla” abajo a la derecha, o abre “Pantallas en segundo plano” en el menú lateral.</string>
+    <string name="pip_closed_hint">Cerrada para esta tarea. Toca “Mostrar pantalla” abajo a la derecha para volver a verla.</string>
     <string name="chat_conversation_tokens">Esta conversación: %1$s</string>
     <string name="chat_conversation_tokens_partial">Esta conversación: al menos %1$s</string>
     <string name="chat_current_model">Modelo actual</string>
     <string name="chat_usage_view_details">Ver uso de tokens</string>
     <string name="chat_task_cost_estimate">Aprox. %1$s</string>
     <string name="chat_task_cost_partial">%1$s (parcial)</string>
-    <string name="chat_task_cost_unavailable">Coste no disponible</string>
     <string name="follow_up_steer">Guiar</string>
     <string name="follow_up_queue">En cola</string>
     <string name="follow_up_queue_hint">Empieza cuando termine la tarea actual</string>
@@ -312,7 +294,6 @@
     <string name="chat_example_schedule_title">Pon un recordatorio diario</string>
     <string name="chat_example_pdf">Resume el PDF que te envío en un resumen corto.</string>
     <string name="chat_example_schedule">Cada mañana a las 8, recuérdame consultar el tiempo.</string>
-    <string name="chat_empty_value">Dilo una vez y Nusa lo resuelve</string>
     <string name="saved_task_save">Guardar como tarea</string>
     <string name="task_field_add">Hueco para rellenar cada vez</string>
     <string name="task_field_hint">Por ejemplo «ciudad»: cada vez que uses esta tarea, primero te pregunta qué poner.</string>
@@ -324,6 +305,11 @@
     <string name="chat_audio">Audio</string>
     <string name="chat_audio_play">Reproducir</string>
     <string name="chat_audio_stop">Detener</string>
+    <string name="chat_auto_read">Lectura automática en este chat</string>
+    <string name="chat_auto_read_default">Usar el ajuste predeterminado</string>
+    <string name="chat_auto_read_on">Activada</string>
+    <string name="chat_auto_read_off">Desactivada</string>
+    <string name="chat_stop_reading">Detener lectura</string>
     <string name="plus_clipboard">Portapapeles</string>
     <string name="plus_sub_teach">Muéstraselo una vez y Nusa lo aprende</string>
     <string name="plus_skills_empty">Aún no hay habilidades personales. Las que Nusa aprenda de tareas completadas aparecerán aquí.</string>
@@ -341,12 +327,8 @@
     <string name="chat_idea_screenshot">Busca mi captura de pantalla más reciente</string>
     <string name="chat_idea_meeting">Añade una reunión mañana a las 3 p. m.</string>
     <!-- 空对话推广卡上的一句话说明;完整提示词点了才填进输入框 -->
-    <string name="chat_example_github_star_blurb">Apoya el proyecto de código abierto Nusa</string>
-    <string name="chat_example_follow_blurb">Sigue al autor y únete al chat</string>
-    <string name="chat_example_group_summary_blurb">Ponte al día con los mensajes de hoy</string>
     <string name="chat_example_share_title">Comparte Nusa con un amigo</string>
-    <string name="chat_example_share_blurb">Recomiéndalo a quien le sirva</string>
-    <string name="chat_example_share">Comparte el enlace del proyecto Mika https://github.com/wangzan101/mika con un amigo y cuéntale que puede manejar el teléfono por él.</string>
+    <string name="chat_example_share">Comparte el enlace del proyecto Nusa https://github.com/wangzan101/mika con un amigo y cuéntale que puede manejar el teléfono por él.</string>
     <string name="chat_video">Vídeo</string>
     <string name="chat_video_play">Reproducir</string>
     <string name="chat_editing_message">Editando mensaje</string>
@@ -363,4 +345,9 @@
     <string name="recommendations_edit_list">Editar</string>
     <string name="drawer_nav_drag_hint">Mantén pulsado para ordenar</string>
     <string name="drawer_update">Actualizar</string>
+    <string name="plus_no_attach">Este teléfono no puede enviar fotos ni archivos: el entorno de ejecución que Nusa usa para archivos solo funciona en teléfonos ARM de 64 bits.</string>
+    <string name="chat_source_mcp">Desde un ordenador</string>
+    <string name="chat_source_via">vía %1$s</string>
+    <string name="chat_source_channel">Desde un canal</string>
+    <string name="chat_source_trigger">Tarea programada</string>
 </resources>

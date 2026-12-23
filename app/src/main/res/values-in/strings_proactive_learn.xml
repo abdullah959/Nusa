@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="proactive_learn_state">Menunggu %1$d · di memori %2$d</string>
-    <string name="proactive_learn_state_budget">Anggaran proaktif hari ini sudah habis. Pembelajaran lanjut besok.</string>
+    <string name="proactive_learn_state_budget">Anggaran membaca notifikasi hari ini sudah habis. Pembelajaran lanjut besok.</string>
     <string name="proactive_learn_state_store">Penyimpanan topik tidak bisa dibuka sekarang. Akan dicoba lagi nanti.</string>
     <string name="proactive_learn_state_sending">mengirim satu batch</string>
     <string name="proactive_learn_last">terakhir dipelajari %1$s</string>

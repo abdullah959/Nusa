@@ -12,7 +12,6 @@
     <string name="calls_sim">撥出使用的 SIM 卡</string>
     <string name="calls_default">預設</string>
     <string name="calls_key_missing">尚未設定</string>
-    <string name="calls_profile">通話配置</string>
     <string name="calls_auto_answer">自動接聽來電</string>
     <string name="calls_all_incoming">接聽所有來電</string>
     <string name="calls_all_note">包含名單外號碼及隱藏號碼的來電</string>
@@ -33,8 +32,7 @@
     <string name="calls_save">儲存</string>
     <string name="calls_cancel">取消</string>
     <string name="calls_greeting">開場白</string>
-    <string name="calls_instructions">通話目的與指示</string>
-    <string name="calls_duration">AI 最長通話時間（0 為不限，15–600 秒）</string>
+    <string name="calls_greeting_empty">不說開場白，等對方先開口</string>
     <string name="calls_speaker">音色 ID</string>
     <string name="calls_audio_route">通話音訊路徑</string>
     <string name="calls_tool_state">通話狀態</string>
@@ -88,6 +86,9 @@
     <string name="calls_history_search">搜尋號碼、結果或原文</string>
     <string name="calls_history_write_failed">本機通話記錄儲存失敗，最近的變動可能無法保留。</string>
     <string name="calls_instructions_entry">給 AI 交代</string>
+    <string name="calls_notes_moved_situation">所有電話</string>
+    <string name="calls_notes_moved_title">通話說明</string>
+    <string name="calls_instructions_count">%1$d 條</string>
     <string name="calls_live_transcript">即時文字</string>
     <string name="calls_live_waiting">正在等待對話…</string>
     <string name="calls_cancel_ai_answer">取消 AI 接聽</string>
@@ -135,6 +136,7 @@
     <string name="calls_closing_line">時間差不多了，那我們先這樣吧</string>
     <string name="calls_audio_probe_ready">音訊路徑具備運作條件</string>
     <string name="calls_audio_probe_unavailable">內建助手無法偵測電話音訊</string>
+    <string name="calls_audio_needs_shell">通話音訊必須以 shell 身分執行，但內建助手正以 root 執行。請在 Shizuku 裡改用無線偵錯啟動（不要用 root 啟動）；或者在 Nusa 裡把「連線方式」改成「無線偵錯」。</string>
     <string name="calls_history_summary_updated">摘要已更新</string>
     <string name="calls_voice_briefing_left_foreground">已離開前景，未撥號</string>
     <string name="calls_voice_briefing_greeting">請交代這通電話要辦的事，我在聽。</string>

@@ -37,8 +37,6 @@
     <string name="discord_bot_label">Bot</string>
     <string name="discord_owner_label">Pemilik terpasang</string>
     <string name="discord_receive_title">Terima pesan Discord</string>
-    <string name="discord_unlock_title">Buka kunci layar jarak jauh</string>
-    <string name="discord_unlock_subtitle">Mati secara default. Jika ponsel terkunci saat Anda DM Nusa, izinkan Nusa membuka layar dengan PIN atau sandi tersimpan.</string>
     <string name="discord_actions_section">Tindakan</string>
     <string name="discord_send_test">Kirim pesan uji</string>
     <string name="discord_sending_test">Mengirim uji…</string>

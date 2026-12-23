@@ -24,6 +24,7 @@
     <string name="voicecall_idle_line">هنوز هستی؟ اگر چیزی نشنوم، تماس را قطع می‌کنم.</string>
     <string name="voicecall_ended_background">برای ادامه به Nusa برگردید</string>
     <string name="voicecall_error_auth">اعتبارنامهٔ صدا رد شد — تنظیمات را بررسی کنید</string>
+    <string name="voicecall_error_model_unavailable">مدل صوتی انتخاب‌شده در دسترس نیست — مدل دیگری انتخاب کنید</string>
     <string name="voicecall_error_timeout">مهلت اتصال تمام شد — دوباره تلاش کنید</string>
     <string name="voicecall_error_disconnected">اتصال قطع شد</string>
     <string name="voicecall_error_rate_limited">درخواست‌ها بیش از حد است — کمی بعد تلاش کنید</string>

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="report_title">任務報告</string>
-    <string name="report_entry_hint">任務結果 · 詳細說明 · 關鍵截圖</string>
     <string name="report_no_answer">本次任務沒有儲存最終回答。</string>
     <string name="report_screens">關鍵畫面</string>
     <string name="report_view_step">第 %1$d 步 · 查看對應回放</string>

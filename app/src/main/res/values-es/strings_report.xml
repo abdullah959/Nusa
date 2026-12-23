@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="report_title">Informe de tarea</string>
-    <string name="report_entry_hint">Resultados · Detalles · Capturas</string>
     <string name="report_no_answer">No se guardó una respuesta final para esta tarea.</string>
     <string name="report_screens">Capturas clave</string>
     <string name="report_view_step">Paso %1$d · Abrir reproducción</string>

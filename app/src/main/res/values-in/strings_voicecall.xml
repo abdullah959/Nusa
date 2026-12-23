@@ -24,6 +24,7 @@
     <string name="voicecall_idle_line">Masih di sana? Kalau tidak ada suara, aku tutup dulu ya.</string>
     <string name="voicecall_ended_background">Kembali ke Nusa untuk melanjutkan</string>
     <string name="voicecall_error_auth">Kredensial suara ditolak — periksa pengaturan</string>
+    <string name="voicecall_error_model_unavailable">Model suara yang dipilih tidak tersedia — pilih model lain</string>
     <string name="voicecall_error_timeout">Koneksi kedaluwarsa — coba lagi</string>
     <string name="voicecall_error_disconnected">Koneksi terputus</string>
     <string name="voicecall_error_rate_limited">Terlalu banyak permintaan — coba lagi nanti</string>

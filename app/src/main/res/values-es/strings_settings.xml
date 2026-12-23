@@ -11,10 +11,8 @@
     <string name="settings_model">Modelo</string>
     <string name="settings_not_set">Sin configurar</string>
     <string name="settings_phone_ops">Control del teléfono</string>
-    <string name="settings_during_work">Ejecución de tareas</string>
-    <string name="settings_saved_data">Datos guardados</string>
     <string name="settings_advanced">Avanzado</string>
-    <string name="settings_sandbox">Archivos y entorno de cómputo</string>
+    <string name="settings_sandbox">Entorno de ejecución</string>
     <string name="settings_developer">Opciones de desarrollador</string>
     <string name="settings_about">Acerca de Nusa</string>
     <string name="pill_unsupported">No compatible</string>
@@ -23,9 +21,9 @@
     <string name="sandbox_ready">Listo</string>
     <string name="sandbox_preparing">Preparando</string>
     <string name="sandbox_not_prepared">Sin configurar</string>
-    <string name="settings_status">Estado</string>
     <string name="settings_a11y">Servicio de accesibilidad</string>
     <string name="settings_pace">Ritmo de manejo</string>
+    <string name="settings_pace_all_apps">Todas las apps</string>
     <string name="settings_pace_fast">Rápido (predeterminado)</string>
     <string name="settings_pace_fast_short">Rápido</string>
     <string name="settings_pace_fast_detail">Sin pausa entre pasos</string>
@@ -41,7 +39,6 @@
     <string name="settings_pace_follow_global">Ritmo general</string>
     <string name="settings_pace_follow_global_now">Ritmo general (%1$s)</string>
     <string name="capsule_settings_title">Cápsula flotante</string>
-    <string name="capsule_settings_sub">Ve el progreso de las tareas en pantalla mientras usas otras apps</string>
     <string name="capsule_settings_background">Algunos teléfonos cierran las apps en segundo plano. Si la cápsula desaparece, permite que Nusa se ejecute en segundo plano y se inicie automáticamente en los ajustes del sistema de tu teléfono.</string>
     <string name="capsule_mode_off">Desactivada</string>
     <string name="capsule_mode_tasks">Durante las tareas</string>
@@ -50,9 +47,7 @@
     <string name="capsule_mode_tasks_detail">Aparece mientras una tarea se ejecuta o espera por ti, y desaparece unos segundos después</string>
     <string name="capsule_mode_always_detail">Mantiene un icono de Nusa en pantalla incluso sin tareas</string>
     <string name="capsule_idle_opacity">Opacidad en reposo</string>
-    <string name="capsule_idle_opacity_detail">Tras unos segundos sin tocarla; lo que necesite tu atención permanece totalmente visible</string>
     <string name="capsule_card_size">Tamaño de la tarjeta</string>
-    <string name="capsule_card_size_detail">La tarjeta desplegada y su texto escalan juntas; la cápsula plegada no cambia</string>
     <string name="capsule_card_size_small">Pequeño</string>
     <string name="capsule_card_size_normal">Normal</string>
     <string name="capsule_card_size_large">Grande</string>
@@ -60,11 +55,11 @@
     <string name="loading">Cargando</string>
     <string name="clear">Borrar</string>
     <string name="net_proxy">Proxy de red</string>
-    <string name="net_proxy_hint">Se usa para las llamadas de Nusa al modelo (chat, listas de modelos, inicio de sesión con cuenta), las descargas de actualizaciones dentro de la app, el navegador integrado y los comandos de Archivos y entorno de cómputo mientras allí está activado el acceso a la red. Las direcciones de este teléfono o de tu red local (localhost, 192.168.x.x, 10.x.x.x, nombres que terminan en .local) siempre se conectan directamente, así que los modelos locales siguen funcionando. Puede incluir usuario:contraseña@, que se guarda cifrado en este teléfono. Déjalo vacío para una conexión directa.</string>
+    <string name="net_proxy_hint">Se usa para las llamadas de Nusa al modelo (chat, listas de modelos, inicio de sesión con cuenta), las descargas de actualizaciones dentro de la app, el navegador integrado y los comandos del Entorno de ejecución mientras allí está activado el acceso a la red. Las direcciones de este teléfono o de tu red local (localhost, 192.168.x.x, 10.x.x.x, nombres que terminan en .local) siempre se conectan directamente, así que los modelos locales siguen funcionando. Puede incluir usuario:contraseña@, que se guarda cifrado en este teléfono. Déjalo vacío para una conexión directa.</string>
     <string name="net_proxy_summary">Las solicitudes del modelo, las actualizaciones, el navegador integrado y los comandos del entorno de archivos pasan por este proxy.</string>
     <string name="details">Detalles</string>
     <string name="net_proxy_invalid">Escríbelo como http://host:puerto (también valen socks5, socks5h y https), opcionalmente con usuario:contraseña@ antes del host.</string>
-    <string name="net_proxy_container_only">Los proxies https:// solo los usan los comandos de Archivos y entorno de cómputo; las conexiones propias de Mika siguen siendo directas. Usa http:// o socks5:// para cubrirlo todo.</string>
+    <string name="net_proxy_container_only">Los proxies https:// solo los usan los comandos del Entorno de ejecución; las conexiones propias de Nusa siguen siendo directas. Usa http:// o socks5:// para cubrirlo todo.</string>
     <string name="net_proxy_browser_unsupported">El WebView de este teléfono no admite un proxy propio para la app, así que el navegador integrado se conecta directamente.</string>
     <string name="net_proxy_browser_socks_auth">El navegador integrado no puede usar un proxy SOCKS que pida usuario y contraseña, así que se conecta directamente.</string>
     <string name="net_proxy_unreachable">No se pudo conectar con el proxy de red, o no reenvió la solicitud. Comprueba que el proxy esté en marcha y que la dirección en Ajustes › Avanzado › Proxy de red sea correcta.</string>
@@ -96,7 +91,6 @@
     <string name="accent_teal">Verde azulado</string>
     <string name="accent_graphite">Grafito</string>
     <string name="skin_group">Imagen de fondo</string>
-    <string name="skin_pick">Elegir de las fotos</string>
     <string name="skin_clear">Usar el fondo liso</string>
     <string name="skin_failed">No se pudo leer esa imagen</string>
     <string name="skin_change">Elegir otra imagen</string>
@@ -193,13 +187,6 @@
     <string name="mcp_custom_timeout">Tiempo de espera de conexión (segundos)</string>
     <string name="mcp_custom_preview">Longitud de vista previa del resultado</string>
     <string name="mcp_custom_budget">Presupuesto de coste por tarea</string>
-    <string name="settings_show_task_cost">Mostrar coste de la tarea</string>
-    <string name="settings_task_token_budget">Presupuesto de tokens por tarea</string>
-    <string name="settings_task_token_budget_sub">Solo cuentan los tokens de entrada y salida informados por el proveedor. Al alcanzar el presupuesto no se envían más solicitudes. Una solicitud en curso puede superarlo; las llamadas sin uso informado cuentan como 0.</string>
-    <string name="settings_token_budget_unlimited">Sin límite</string>
-    <string name="settings_token_budget_custom">Presupuesto de tokens personalizado</string>
-    <string name="settings_token_budget_apply">Usar</string>
-    <string name="settings_token_budget_invalid">Introduce un número entero entre %1$s y %2$s.</string>
     <string name="settings_path_sidebar">Barra lateral</string>
     <string name="settings_extensions">Extensiones</string>
     <string name="settings_advanced_other">Otros</string>
@@ -213,7 +200,6 @@
     <string name="settings_search_empty">No hay ajustes coincidentes</string>
     <string name="settings_splash_skip">Omitir anuncios de inicio</string>
     <string name="settings_splash_skip_sub">Al abrir tú una app, Nusa pulsa «Omitir»</string>
-    <string name="settings_work_group_pocket">En el bolsillo</string>
     <plurals name="settings_memory_count">
         <item quantity="one">%1$d elemento</item>
         <item quantity="many">%1$d elementos</item>
@@ -228,21 +214,15 @@
     <string name="mcp_servers_added">Añadidos · %1$d</string>
     <string name="mcp_catalog_section">Directorio de servicios · %1$d</string>
     <string name="mcp_catalog_added">Añadido</string>
-    <string name="settings_auto_archive">Archivar chats automáticamente</string>
-    <string name="settings_auto_archive_hint">Los chats sin mensajes nuevos durante el tiempo elegido pasan al archivo.</string>
-    <plurals name="settings_auto_archive_days">
-        <item quantity="one">%1$d día</item>
-        <item quantity="many">%1$d días</item>
-        <item quantity="other">%1$d días</item>
-    </plurals>
-    <string name="settings_keep_run_screens">Guardar capturas de los pasos</string>
-    <string name="settings_notif_master">Permitir notificaciones</string>
-    <string name="settings_notif_off_note">Actívalo para que Nusa te avise cuando necesite que confirmes o respondas y cuando termine una tarea.</string>
-    <string name="settings_task_notifs">Notificaciones de tareas</string>
-    <string name="settings_live_task_updates">Actualizaciones de tareas en directo</string>
-    <string name="settings_live_task_updates_detail">Elige si quieres mostrar las tareas en curso en la barra de estado</string>
-    <string name="settings_scheduled_quiet">Horas de silencio para tareas programadas</string>
-    <string name="settings_scheduled_quiet_start">Hora de inicio</string>
-    <string name="settings_scheduled_quiet_end">Hora de fin</string>
-    <string name="settings_scheduled_quiet_equal">Elige horas de inicio y fin distintas para silenciar las notificaciones.</string>
+    <string name="settings_sandbox_sub">Donde Nusa procesa archivos y ejecuta scripts</string>
+    <string name="settings_sandbox_aliases">sandbox entorno de cálculo</string>
+    <string name="provider_custom_headers">Cabeceras personalizadas</string>
+    <string name="provider_custom_headers_hint">Usa {{apiKey}} en el valor para insertar la clave de API de cada solicitud.</string>
+    <string name="provider_custom_header_delete">Eliminar cabecera</string>
+    <string name="provider_custom_header_enabled">Activar cabecera</string>
+    <string name="provider_header_invalid_name">Introduce un nombre válido que no esté reservado.</string>
+    <string name="provider_header_duplicate">Los nombres deben ser únicos, sin distinguir mayúsculas y minúsculas.</string>
+    <string name="provider_header_invalid_value">Introduce un valor ASCII no vacío y sin saltos de línea.</string>
+    <string name="provider_custom_headers_saved">Cabeceras guardadas</string>
+    <string name="provider_custom_headers_failed">No se pudieron guardar las cabeceras. Inténtalo de nuevo.</string>
 </resources>

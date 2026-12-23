@@ -24,7 +24,6 @@
     <string name="capsule_stopped">متوقف شد</string>
     <string name="capsule_stop">توقف این کار</string>
     <string name="capsule_expand">باز کردن نمای این کار</string>
-    <string name="capsule_talk">گفتگو با میکا</string>
     <string name="capsule_swap_side">انتقال به طرف دیگر</string>
     <string name="capsule_desc_needs">%1$s، برای رسیدگی بزنید</string>
     <string name="capsule_desc_running">میکا در حال انجام کار است: %1$s، برای جزئیات بزنید</string>
@@ -64,7 +63,6 @@
     <string name="region_capture_arrow">پیکان</string>
     <string name="region_capture_text">متن</string>
     <string name="region_capture_text_hint">متن را بنویسید</string>
-    <string name="region_capture_text_place">قرار دادن متن</string>
     <string name="region_capture_frozen">صفحه ثابت شده است</string>
     <string name="region_capture_rotated">صفحه چرخید، پس این گرفتن ناحیه لغو شد</string>
     <string name="capsule_look_group">ظاهر</string>

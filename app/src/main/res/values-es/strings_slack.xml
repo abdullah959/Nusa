@@ -42,8 +42,6 @@
     <string name="slack_workspace_label">Espacio de trabajo</string>
     <string name="slack_owner_label">Propietario vinculado</string>
     <string name="slack_receive_title">Recibir mensajes de Slack</string>
-    <string name="slack_unlock_title">Desbloqueo remoto de pantalla</string>
-    <string name="slack_unlock_subtitle">Desactivado por defecto. Si tu teléfono está bloqueado cuando escribes por DM en Slack, permite desbloquear la pantalla con tu PIN o contraseña guardados.</string>
     <string name="slack_actions_section">Acciones</string>
     <string name="slack_send_test">Enviar mensaje de prueba</string>
     <string name="slack_sending_test">Enviando prueba…</string>

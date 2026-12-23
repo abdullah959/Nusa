@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ok_yes">Aceptar</string>
-    <string name="no_thanks">No, gracias</string>
     <string name="undo">Deshacer</string>
     <string name="take_a_look">Echar un vistazo</string>
     <string name="restore">Restaurar</string>
     <string name="memory_about_you">Sobre ti</string>
     <string name="memory_preferences">Preferencias</string>
     <string name="memory_procedures">Cómo hacerlo</string>
-    <string name="memory_fact">Datos</string>
     <string name="search">Buscar</string>
     <string name="memory_unreadable">No se pudo leer la memoria anterior; se apartó y Nusa empieza de cero.</string>
     <string name="memory_memory">Memoria</string>
@@ -56,4 +54,5 @@
     <string name="skills_imported">Importada</string>
     <string name="skill_builtin_name">Ya hay una habilidad integrada con este nombre. Cámbialo y vuelve a intentarlo.</string>
     <string name="skill_draft_pending">Ya hay un borrador con este nombre esperando revisión. Resuelve ese primero.</string>
+    <string name="skills_teach_sub">Hazlo una vez en el teléfono y Nusa lo aprende como habilidad</string>
 </resources>

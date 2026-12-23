@@ -3,7 +3,7 @@
     <string name="backup_title">Copia de seguridad y datos</string>
     <string name="backup_included_label">Qué se incluye</string>
     <string name="backup_included_body">Proveedores y claves, chats, personas, habilidades, memoria, flujos de trabajo, ejecuciones de tareas, miniaplicaciones con sus datos y ajustes.</string>
-    <string name="backup_excluded_body">No se incluye: el emparejamiento de depuración inalámbrica (vuelve a emparejar tras importar), el ajuste del servicio de accesibilidad (actívalo de nuevo en los ajustes de Android), el espacio de trabajo aislado y los adjuntos de la biblioteca de archivos. Los paquetes de voz sin conexión ocupan mucho y no se incluyen en la copia; vuelve a descargarlos después de restaurar. Las grabaciones de llamadas de este teléfono no se incluyen. Tampoco se incluyen las capturas guardadas con las ejecuciones de tareas ni los fotogramas de repetición del modo personal.</string>
+    <string name="backup_excluded_body">No se incluye: el emparejamiento de depuración inalámbrica (vuelve a emparejar tras importar), el ajuste del servicio de accesibilidad (actívalo de nuevo en los ajustes de Android), el espacio de trabajo aislado y los adjuntos de la biblioteca de archivos. Los paquetes de voz sin conexión ocupan mucho y no se incluyen en la copia; vuelve a descargarlos después de restaurar. Las grabaciones de llamadas de este teléfono no se incluyen. Tampoco se incluyen las capturas guardadas con las ejecuciones de tareas.</string>
     <string name="backup_export">Exportar copia de seguridad</string>
     <string name="backup_export_sub">Sin cifrar e incluye tus claves de API. No la compartas</string>
     <string name="backup_import">Importar copia de seguridad</string>

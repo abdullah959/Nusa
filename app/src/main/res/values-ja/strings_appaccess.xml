@@ -6,7 +6,6 @@
     <string name="appaccess_reset">アプリのアクセスをリセット</string>
     <string name="appaccess_search">アプリを検索</string>
     <string name="appaccess_blocked">ブロック中</string>
-    <string name="appaccess_allowed">許可</string>
     <string name="appaccess_revoke_share">%1$s の画面共有を取り消す</string>
 
 

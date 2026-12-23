@@ -23,7 +23,6 @@
     <string name="capsule_stopped">停止しました</string>
     <string name="capsule_stop">この作業を止める</string>
     <string name="capsule_expand">このタスクを開く</string>
-    <string name="capsule_talk">Nusa と話す</string>
     <string name="capsule_swap_side">反対側に移動</string>
     <string name="capsule_desc_needs">%1$s、タップして対応</string>
     <string name="capsule_desc_running">Nusa が作業中: %1$s、タップで詳細</string>
@@ -62,7 +61,6 @@
     <string name="region_capture_arrow">矢印</string>
     <string name="region_capture_text">文字</string>
     <string name="region_capture_text_hint">文字を入力</string>
-    <string name="region_capture_text_place">文字を置く</string>
     <string name="region_capture_frozen">画面を固定しました</string>
     <string name="region_capture_rotated">画面が回転したため、範囲の切り取りを取り消しました</string>
     <string name="capsule_look_group">見た目</string>

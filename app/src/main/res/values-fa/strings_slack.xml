@@ -42,8 +42,6 @@
     <string name="slack_workspace_label">فضای کاری</string>
     <string name="slack_owner_label">مالک جفت‌شده</string>
     <string name="slack_receive_title">دریافت پیام‌های Slack</string>
-    <string name="slack_unlock_title">باز کردن قفل صفحه از راه دور</string>
-    <string name="slack_unlock_subtitle">به‌طور پیش‌فرض خاموش است. اگر هنگام پیام در Slack گوشی قفل باشد، به Nusa اجازه می‌دهد با پین یا رمز ذخیره‌شده صفحه را باز کند.</string>
     <string name="slack_actions_section">اقدامات</string>
     <string name="slack_send_test">ارسال پیام آزمایشی</string>
     <string name="slack_sending_test">در حال ارسال…</string>

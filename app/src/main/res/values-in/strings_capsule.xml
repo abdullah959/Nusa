@@ -23,7 +23,6 @@
     <string name="capsule_stopped">Dihentikan</string>
     <string name="capsule_stop">Hentikan</string>
     <string name="capsule_expand">Buka tugas ini</string>
-    <string name="capsule_talk">Bicara dengan Nusa</string>
     <string name="capsule_swap_side">Pindah ke sisi lain</string>
     <string name="capsule_desc_needs">%1$s, ketuk untuk menangani</string>
     <string name="capsule_desc_running">Nusa sedang bekerja: %1$s, ketuk untuk melihat detail</string>
@@ -62,7 +61,6 @@
     <string name="region_capture_arrow">Panah</string>
     <string name="region_capture_text">Teks</string>
     <string name="region_capture_text_hint">Ketik teks</string>
-    <string name="region_capture_text_place">Taruh teks</string>
     <string name="region_capture_frozen">Layar dibekukan</string>
     <string name="region_capture_rotated">Layar berputar, jadi pengambilan area ini dibatalkan</string>
     <string name="capsule_look_group">Tampilan</string>

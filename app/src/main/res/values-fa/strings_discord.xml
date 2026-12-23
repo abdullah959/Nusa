@@ -37,8 +37,6 @@
     <string name="discord_bot_label">ربات</string>
     <string name="discord_owner_label">مالک جفت‌شده</string>
     <string name="discord_receive_title">دریافت پیام‌های Discord</string>
-    <string name="discord_unlock_title">باز کردن قفل صفحه از راه دور</string>
-    <string name="discord_unlock_subtitle">به‌طور پیش‌فرض خاموش است. اگر هنگام پیام خصوصی در Discord گوشی قفل باشد، به Nusa اجازه می‌دهد با پین یا رمز ذخیره‌شده صفحه را باز کند.</string>
     <string name="discord_actions_section">اقدامات</string>
     <string name="discord_send_test">ارسال پیام آزمایشی</string>
     <string name="discord_sending_test">در حال ارسال…</string>

@@ -24,6 +24,7 @@
     <string name="voicecall_idle_line">還在嗎？沒動靜的話我就先掛了。</string>
     <string name="voicecall_ended_background">請回到 Nusa 再繼續</string>
     <string name="voicecall_error_auth">即時語音憑據未通過，去設定裡檢查</string>
+    <string name="voicecall_error_model_unavailable">選定的語音模型不可用，請換一個模型</string>
     <string name="voicecall_error_timeout">連線逾時，再試一次</string>
     <string name="voicecall_error_disconnected">連線中斷了</string>
     <string name="voicecall_error_rate_limited">請求太密，稍後再試</string>

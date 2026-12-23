@@ -16,7 +16,7 @@
     <string name="hide">پنهان کردن</string>
     <string name="show">نمایش</string>
     <string name="model_setup_title">تنظیم مدل</string>
-    <string name="model_setup_lead">میکا با سرویس مدل شما فکر می‌کند. ابتدا یک ارائه‌دهنده متصل کنید، سپس برای هر نقش یک مدل انتخاب کنید.</string>
+    <string name="model_setup_lead">میکا با سرویس مدل شما فکر می‌کند. ابتدا یک ارائه‌دهنده متصل کنید؛ پس از اتصال، مدل اصلی خودکار انتخاب می‌شود.</string>
     <string name="model_setup_onboarding_note">فقط مدل اصلی لازم است؛ مدل بینایی را می‌توانید بعداً تنظیم کنید.</string>
     <string name="model_kind">نوع API</string>
     <string name="model_base_url">نشانی پایه</string>
@@ -31,7 +31,6 @@
     <string name="model_key_website">دریافت کلید API</string>
     <string name="model_test_save">آزمون و ذخیره</string>
     <string name="model_testing">در حال آزمون…</string>
-    <string name="model_test_catalog_note">Nusa فهرست مدل‌های ارائه‌دهنده را دریافت و ذخیره می‌کند. اگر هنوز مدل اصلی ندارید، از مدل پیشنهادی می‌خواهد یک بار یک ابزار آزمایشی را فراخوانی کند و فقط در صورت موفقیت آن را مدل اصلی می‌کند.</string>
     <string name="next">بعدی</string>
     <string name="model_failed">اتصال ناموفق بود: %1$s</string>
     <string name="model_list_fail_auth">کلید API نامعتبر است یا دسترسی ندارد</string>

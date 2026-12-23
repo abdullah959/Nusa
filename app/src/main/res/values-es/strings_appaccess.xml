@@ -6,7 +6,6 @@
     <string name="appaccess_reset">Restablecer acceso a apps</string>
     <string name="appaccess_search">Buscar apps</string>
     <string name="appaccess_blocked">Bloqueada</string>
-    <string name="appaccess_allowed">Permitida</string>
     <string name="appaccess_revoke_share">Revocar el uso compartido de pantalla de %1$s</string>
 
 

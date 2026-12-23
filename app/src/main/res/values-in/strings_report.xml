@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="report_title">Laporan tugas</string>
-    <string name="report_entry_hint">Hasil · Detail · Tangkapan layar</string>
     <string name="report_no_answer">Jawaban akhir tugas ini tidak tersimpan.</string>
     <string name="report_screens">Tangkapan layar utama</string>
     <string name="report_view_step">Langkah %1$d · Buka pemutaran</string>

@@ -7,7 +7,6 @@
     <string name="messaging_channels_none_connected">Sin conectar</string>
     <string name="messaging_wechat_subtitle">Controla Nusa desde tu chat privado de WeChat</string>
     <string name="messaging_telegram_subtitle">Controla Nusa mediante DMs privados de Telegram</string>
-    <string name="channel_unlock_failed">La tarea de %1$s no pudo activar o desbloquear el teléfono. Desbloquéalo manualmente o comprueba el permiso de activación y desbloqueo en los ajustes de %1$s de Nusa, además del permiso de desbloqueo remoto y las credenciales guardadas en Ajustes › Conectar un ordenador.</string>
     <string name="channel_unsupported_message">Nusa todavía no admite este tipo de mensaje. Envía texto o imágenes.</string>
     <string name="channel_confirm_ask">Nusa necesita tu visto bueno: %1$s\nResponde 1 para continuar; cualquier otra respuesta, o ninguna, significa que no.</string>
 </resources>

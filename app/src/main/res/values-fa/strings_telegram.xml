@@ -43,9 +43,6 @@
 
     <string name="telegram_connection">اتصال</string>
     <string name="telegram_receive">دریافت پیام‌های Telegram</string>
-    <string name="telegram_allow_unlock">اجازه بازگشایی قفل از راه دور</string>
-    <string name="telegram_allow_unlock_sub">به‌طور پیش‌فرض خاموش است. اگر هنگام پیام در Telegram صفحه گوشی قفل باشد، به Nusa اجازه می‌دهد با پین یا رمز ذخیره‌شده صفحه را باز کند.</string>
-    <string name="telegram_allow_unlock_foot">پیش از روشن کردن بازگشایی از راه دور، یک PIN یا رمز قفل صفحه در %1$s › %2$s › %3$s ذخیره کنید.</string>
     <string name="telegram_bot_label">ربات</string>
     <string name="telegram_owner_label">مالک متصل</string>
     <string name="telegram_test_send">ارسال آزمایشی</string>
@@ -61,7 +58,7 @@
     <string name="telegram_cap_text">کارهای متنی و پاسخ‌های پیگیری</string>
     <string name="telegram_cap_images">ارسال و دریافت تصویر</string>
     <string name="telegram_cap_long_replies">تقسیم خودکار پاسخ‌های طولانی (بیش از 4096 نویسه)</string>
-    <string name="telegram_cap_phone">خودکارسازی گوشی و بازگشایی از راه دور</string>
+    <string name="telegram_cap_phone">کارهای از راه دور گوشی</string>
     <string name="telegram_footer">گفتگوهای خصوصی: اینجا فقط حساب Telegram جفت‌شده شما می‌تواند با Nusa گفتگو کند. گروه‌ها و دیگران نادیده گرفته می‌شوند، مگر اینکه «سرورها و گروه‌ها» را روشن کنید.</string>
 
     <string name="telegram_notif_title">Nusa Telegram فعال است</string>

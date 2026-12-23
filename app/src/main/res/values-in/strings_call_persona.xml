@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="call_persona_title">Persona panggilan</string>
-    <string name="call_persona_off">Nonaktif</string>
+    <string name="call_persona_none_sub">Nusa bicara seperti biasa</string>
+    <string name="call_persona_none">Tanpa persona</string>
     <string name="call_persona_intro">Dalam panggilan berbahasa Mandarin, Nusa bisa berbicara dengan persona yang Anda pilih dan memakai data pribadi yang Anda izinkan. Hanya dipakai di panggilan berbahasa Mandarin; panggilan dalam bahasa lain tidak berubah.</string>
     <string name="call_persona_honest">Jika ditanya serius apakah ia robot, Nusa menjawab jujur bahwa ia adalah AI.</string>
-    <string name="call_persona_enable">Bicara dengan persona</string>
-    <string name="call_persona_scripted">Siapkan kalimat lebih dulu</string>
-    <string name="call_persona_scripted_sub">Pada panggilan keluar standar dengan tugas, Nusa menulis tujuan dan kemungkinan jawaban saat memanggil, lalu layanan keputusan memilih satu untuk langsung diputar. Perlu layanan keputusan yang sudah disiapkan.</string>
-    <string name="call_persona_focus">Fokus pada urusan</string>
-    <string name="call_persona_focus_sub">Pada panggilan standar, hanya menanggapi hal yang jelas ditujukan ke Nusa tentang panggilan ini, bukan orang lain yang bicara di dekatnya atau suara TV.</string>
     <string name="call_persona_owner_name">Panggilan untuk Anda</string>
     <string name="call_persona_owner_name_empty">Belum diatur</string>
     <string name="call_persona_owner_name_note">Cara Nusa menyebut Anda di panggilan, misalnya nama keluarga dengan sapaan. {owner} di kartu persona diganti dengan ini.</string>
     <string name="call_persona_cards">Kartu persona</string>
-    <string name="call_persona_in_use">Dipakai</string>
-    <string name="call_persona_use">Pakai kartu ini</string>
     <string name="call_persona_card_add">Kartu persona baru</string>
     <string name="call_persona_card_edit">Edit kartu persona</string>
     <string name="call_persona_card_delete">Hapus</string>

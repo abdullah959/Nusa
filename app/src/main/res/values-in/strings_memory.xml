@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ok_yes">OK</string>
-    <string name="no_thanks">Tidak, terima kasih</string>
     <string name="undo">Urungkan</string>
     <string name="take_a_look">Lihat</string>
     <string name="restore">Pulihkan</string>
     <string name="memory_about_you">Tentang Anda</string>
     <string name="memory_preferences">Preferensi</string>
     <string name="memory_procedures">Cara-cara</string>
-    <string name="memory_fact">Fakta</string>
     <string name="search">Cari</string>
     <string name="memory_unreadable">Memori sebelumnya tidak bisa dibaca; disisihkan dan Nusa mulai dari awal.</string>
     <string name="memory_memory">Memori</string>
@@ -56,4 +54,5 @@
     <string name="skills_imported">Diimpor</string>
     <string name="skill_builtin_name">Sudah ada keterampilan bawaan dengan nama ini. Ganti namanya lalu coba lagi.</string>
     <string name="skill_draft_pending">Draf dengan nama ini masih menunggu ditinjau. Selesaikan yang itu dulu.</string>
+    <string name="skills_teach_sub">Lakukan sekali di ponsel, Nusa mempelajarinya sebagai keterampilan</string>
 </resources>

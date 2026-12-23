@@ -42,8 +42,6 @@
     <string name="slack_workspace_label">工作區</string>
     <string name="slack_owner_label">已綁定擁有者</string>
     <string name="slack_receive_title">接收 Slack 訊息</string>
-    <string name="slack_unlock_title">遠端喚醒與解鎖</string>
-    <string name="slack_unlock_subtitle">預設關閉。開啟後，當你在 Slack 私訊傳任務且手機鎖定時，允許 Nusa 用已儲存的密碼解鎖螢幕。</string>
     <string name="slack_actions_section">操作</string>
     <string name="slack_send_test">傳送測試訊息</string>
     <string name="slack_sending_test">傳送中…</string>

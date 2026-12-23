@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="call_persona_title">Personalidad en llamadas</string>
-    <string name="call_persona_off">Desactivada</string>
+    <string name="call_persona_none_sub">Nusa habla como siempre</string>
+    <string name="call_persona_none">Sin personaje</string>
     <string name="call_persona_intro">En llamadas en chino, Nusa puede hablar con la personalidad que elijas y usar los datos personales que permitas. Solo se usa en llamadas en chino; las llamadas en otros idiomas no cambian.</string>
     <string name="call_persona_honest">Si le preguntan en serio si es un robot, Nusa dice con sinceridad que es una IA.</string>
-    <string name="call_persona_enable">Hablar con una personalidad</string>
-    <string name="call_persona_scripted">Preparar frases</string>
-    <string name="call_persona_scripted_sub">En llamadas salientes estándar con una tarea, Nusa escribe el motivo y las respuestas probables mientras marca, y el servicio de decisión elige una para reproducirla al momento. Requiere configurar el servicio de decisión.</string>
-    <string name="call_persona_focus">Centrarse en el asunto</string>
-    <string name="call_persona_focus_sub">En llamadas estándar, solo responde a lo que claramente se le dice a Nusa sobre esta llamada, no a gente que habla cerca ni a la televisión.</string>
     <string name="call_persona_owner_name">Cómo llamarte</string>
     <string name="call_persona_owner_name_empty">Sin definir</string>
     <string name="call_persona_owner_name_note">Cómo se refiere Nusa a ti en las llamadas, por ejemplo tu apellido con un tratamiento. {owner} en las tarjetas se sustituye por esto.</string>
     <string name="call_persona_cards">Tarjetas de personalidad</string>
-    <string name="call_persona_in_use">En uso</string>
-    <string name="call_persona_use">Usar esta tarjeta</string>
     <string name="call_persona_card_add">Nueva tarjeta</string>
     <string name="call_persona_card_edit">Editar tarjeta</string>
     <string name="call_persona_card_delete">Eliminar</string>

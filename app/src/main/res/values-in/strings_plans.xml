@@ -6,7 +6,6 @@
     <string name="trigger_not_started">Tugas terjadwal tidak dimulai</string>
     <string name="trigger_interrupted_body">Tugas terjadwal terhenti dan hasilnya tidak bisa dipastikan. Periksa dulu apa yang sebenarnya terjadi; Nusa tidak akan mengulanginya otomatis.</string>
     <string name="trigger_unconfirmed">Hasil tugas terjadwal perlu diperiksa</string>
-    <string name="trigger_unlock_failed">Tugas terjadwal tidak dapat membangunkan atau membuka kunci ponsel. Buka kunci sebelum eksekusi berikutnya, atau periksa “Izinkan bangun dan buka kunci jarak jauh” serta kredensial kunci layar tersimpan di Setelan › Hubungkan komputer.</string>
     <string name="trigger_alarm_title">Tugas terjadwal memerlukan izin “Alarm &amp; pengingat”</string>
     <string name="trigger_alarm_body">Tanpanya, tugas terjadwal bisa terlambat atau tidak berjalan sama sekali. Ketuk di sini untuk mengaktifkannya.</string>
     <string name="op_failed">Terjadi kesalahan</string>
@@ -93,13 +92,8 @@
     <string name="plans_timezone">Zona waktu</string>
     <string name="plans_timezone_search">Cari kota, wilayah, atau offset GMT</string>
     <string name="plans_timezone_empty">Zona waktu tidak ditemukan</string>
-    <string name="plans_screen_off_title">Jalankan saat layar mati</string>
-    <string name="plans_screen_off_row">Tetap tepat waktu saat layar mati</string>
-    <string name="plans_screen_off_all_set">Semua siap</string>
-    <string name="plans_screen_off_ready">Membangunkan dan membuka kunci ponsel saat rencana membutuhkannya</string>
-    <string name="plans_screen_off_needs_setup">Simpan dulu PIN atau sandi kunci layar</string>
-    <string name="plans_screen_off_blocked">Dihentikan setelah gagal membuka kunci. Ketuk untuk memeriksa PIN atau sandi yang disimpan</string>
-    <string name="plans_screen_off_disabled">Langkah di ponsel menunggu sampai kamu membuka kunci</string>
+    <string name="plans_screen_off_title">Saat layar mati dan terkunci</string>
+    <string name="plans_screen_off_row">Mungkin tidak tepat waktu saat layar mati</string>
     <string name="plans_next_in">Berjalan %1$s (dalam %2$s)</string>
     <string name="plans_time_past_hint">Waktu yang dipilih sudah lewat</string>
     <string name="plans_use_tomorrow">Gunakan besok</string>
@@ -107,24 +101,44 @@
     <string name="plans_when_idle_sub">Tunda jika ada tugas lain yang berjalan</string>
     <string name="plans_quick_in">Dalam %1$s</string>
     <string name="plans_screen_off_alarm">Alarm tepat waktu</string>
-    <string name="plans_screen_off_battery">Penggunaan baterai</string>
-    <string name="plans_screen_off_battery_unrestricted">Tidak dibatasi</string>
     <string name="plans_screen_off_battery_optimized">Dioptimalkan</string>
     <string name="plans_screen_off_battery_restricted">Dibatasi</string>
-    <string name="plans_screen_off_battery_restricted_sub">Rencana mungkin tidak berjalan tepat waktu. Ketuk dan izinkan penggunaan di latar belakang.</string>
-    <string name="plans_screen_off_unlock">Buka kunci untuk langkah di ponsel</string>
-    <string name="plans_screen_off_fix">Perbaiki</string>
     <string name="plans_screen_off_foot">Pengingat, langkah web, dan sandbox berjalan saat layar mati tanpa membuka kunci. Kunci pola tidak dapat dibuka otomatis.</string>
-    <string name="plans_screen_off_open_failed">Halaman setelan tidak dapat dibuka. Cari Nusa di Setelan sistem.</string>
     <string name="plans_preauth_call_title">Izinkan langsung menelepon satu nomor</string>
     <string name="plans_preauth_call_sub">Saat tugas ini perlu menelepon, kamu tidak ditanya lagi. Hanya nomor ini.</string>
     <string name="plans_preauth_call_number">Nomor yang disetujui</string>
     <string name="plans_preauth_call_number_hint">mis. +1 202 555 0123</string>
     <string name="plans_preauth_call_foot">Hanya nomor persis ini yang dapat dihubungi otomatis saat jadwal berjalan. Nomor lain tetap memerlukan konfirmasi langsung.</string>
     <string name="plans_preauth_call_invalid">Masukkan nomor telepon: 7–15 digit, boleh diawali +</string>
-    <string name="plans_screen_off_unsupported">Ponsel ini tidak bisa berjalan saat terkunci (di bawah Android 13). Langkah ponsel menunggu hingga Anda membuka kunci</string>
-    <string name="plans_screen_off_unsupported_value">Tidak didukung</string>
     <plurals name="plans_screen_off_pending">
         <item quantity="other">%1$d hal perlu diurus</item>
     </plurals>
+    <string name="settings_permissions">Izin</string>
+    <string name="perm_intro">Izin sistem yang perlu selalu aktif untuk Nusa. Saat asisten bawaan terhubung, Nusa mengaktifkan sendiri yang bisa.</string>
+    <string name="perm_group_work">Dibutuhkan Nusa untuk bekerja</string>
+    <string name="perm_group_features">Dipakai fitur</string>
+    <string name="perm_a11y_sub">Melihat layar dan mengetuk untuk mengoperasikan ponsel ini</string>
+    <string name="perm_notifications">Notifikasi</string>
+    <string name="perm_notifications_sub">Menampilkan progres dan hasil tugas</string>
+    <string name="perm_battery">Baterai tanpa batasan</string>
+    <string name="perm_battery_sub">Tetap bekerja setelah layar mati</string>
+    <string name="perm_alarm_sub">Memulai tugas terjadwal tepat waktu</string>
+    <string name="perm_listener">Akses notifikasi</string>
+    <string name="perm_listener_sub">Membaca notifikasi</string>
+    <string name="perm_phone">Telepon</string>
+    <string name="perm_phone_sub">Panggilan AI menjawab dan melakukan panggilan</string>
+    <string name="perm_contacts">Kontak</string>
+    <string name="perm_contacts_sub">Panggilan AI mengenali siapa yang menelepon</string>
+    <string name="perm_unused">Tidak dipakai</string>
+    <string name="perm_unused_foot">“Tidak dipakai” berarti fitur yang membutuhkannya mati; tidak dihitung kurang. Aktifkan saat Anda menyalakan fitur itu.</string>
+    <string name="perm_all_on">Semua aktif</string>
+    <string name="perm_go">Aktifkan</string>
+    <plurals name="perm_missing">
+        <item quantity="other">%1$d perlu ditangani</item>
+    </plurals>
+    <plurals name="perm_screen_off_hint">
+        <item quantity="other">Bisa berhenti saat layar mati: %1$d izin belum aktif</item>
+    </plurals>
+    <string name="reminder_notifications_off">Notifikasi pengingat nonaktif. Tanpa saluran pesan yang terhubung, pengingat hanya muncul di obrolan. Ketuk untuk membuka setelan notifikasi.</string>
+    <string name="reminder_not_delivered">Pengingat tidak terkirim. Periksa notifikasi dan saluran pesan.</string>
 </resources>

@@ -12,7 +12,6 @@
     <string name="calls_sim">SIM untuk panggilan keluar</string>
     <string name="calls_default">Bawaan</string>
     <string name="calls_key_missing">Belum dikonfigurasi</string>
-    <string name="calls_profile">Salam dan tujuan panggilan</string>
     <string name="calls_auto_answer">Jawab panggilan masuk secara otomatis</string>
     <string name="calls_all_incoming">Sertakan semua nomor panggilan masuk</string>
     <string name="calls_all_note">Termasuk nomor di luar daftar dan penelepon tanpa nomor yang ditampilkan</string>
@@ -33,8 +32,7 @@
     <string name="calls_save">Simpan</string>
     <string name="calls_cancel">Batal</string>
     <string name="calls_greeting">Salam pembuka</string>
-    <string name="calls_instructions">Tujuan dan petunjuk</string>
-    <string name="calls_duration">Durasi maksimum AI (0 = tanpa batas, 15–600 detik)</string>
+    <string name="calls_greeting_empty">Tanpa salam; tunggu lawan bicara bicara dulu</string>
     <string name="calls_speaker">ID suara layanan suara yang dipilih</string>
     <string name="calls_audio_route">Rute audio panggilan</string>
     <string name="calls_tool_state">Status panggilan</string>
@@ -88,6 +86,9 @@
     <string name="calls_history_search">Cari nomor, hasil, atau transkrip</string>
     <string name="calls_history_write_failed">Riwayat gagal disimpan di ponsel ini. Perubahan terbaru mungkin tidak bertahan.</string>
     <string name="calls_instructions_entry">Instruksi untuk AI</string>
+    <string name="calls_notes_moved_situation">Semua panggilan</string>
+    <string name="calls_notes_moved_title">Catatan panggilan</string>
+    <string name="calls_instructions_count">%1$d aktif</string>
     <string name="calls_live_transcript">Transkrip langsung</string>
     <string name="calls_live_waiting">Menunggu percakapan…</string>
     <string name="calls_cancel_ai_answer">Batalkan jawaban AI</string>
@@ -135,6 +136,7 @@
     <string name="calls_closing_line">Waktu kita hampir habis, mari kita akhiri di sini. Sampai jumpa.</string>
     <string name="calls_audio_probe_ready">Jalur audio siap</string>
     <string name="calls_audio_probe_unavailable">Asisten bawaan tidak dapat mendeteksi audio panggilan</string>
+    <string name="calls_audio_needs_shell">Audio panggilan harus berjalan sebagai shell, tetapi pembantu berjalan sebagai root. Mulai Shizuku lewat debugging nirkabel, bukan root; atau di Nusa setel Koneksi ke Wireless debugging.</string>
     <string name="calls_history_summary_updated">Ringkasan diperbarui</string>
     <string name="calls_voice_briefing_left_foreground">Meninggalkan layar depan, panggilan tidak dilakukan</string>
     <string name="calls_voice_briefing_greeting">Silakan sampaikan apa keperluan panggilan ini, saya mendengarkan.</string>

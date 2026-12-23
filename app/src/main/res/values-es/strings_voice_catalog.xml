@@ -58,6 +58,7 @@
     <string name="voice_catalog_protocol_tts_chat_completions_audio">Audio de Chat Completions</string>
     <string name="voice_catalog_protocol_realtime_volc_duplex">Volc dúplex</string>
     <string name="voice_catalog_protocol_realtime_openai_realtime">OpenAI en tiempo real</string>
+    <string name="voice_catalog_protocol_realtime_gemini_live">Gemini en vivo</string>
     <string name="voice_catalog_tts_sample">Hola, esta es una prueba de voz.</string>
     <string name="voice_catalog_provider_id_placeholder">p. ej., openai-main</string>
     <string name="voice_catalog_account_owned_placeholder">p. ej., Voz en vivo de Volc</string>

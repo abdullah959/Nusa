@@ -34,7 +34,7 @@
     <string name="tool_job_status">Periksa perintah latar belakang</string>
     <string name="tool_job_output">Baca keluaran latar belakang</string>
     <string name="tool_job_stop">Hentikan perintah latar belakang</string>
-    <string name="tool_export_file">Ekspor berkas</string>
+    <string name="tool_hand_over_file">Serahkan berkas</string>
     <string name="tool_open_page">Buka halaman web</string>
     <string name="tool_switch_tab">Ganti tab</string>
     <string name="tool_switch_version">Ganti versi halaman</string>
@@ -109,6 +109,5 @@
     <string name="tool_task_memory_search">Cari tugas sebelumnya</string>
     <string name="tool_task_memory_timeline">Baca langkah tugas sebelumnya</string>
     <string name="tool_task_memory_step">Baca satu langkah tugas sebelumnya</string>
-    <string name="tool_list_directory_hints">Periksa folder perangkat</string>
     <string name="tool_update_directory_description">Perbarui deskripsi folder</string>
 </resources>

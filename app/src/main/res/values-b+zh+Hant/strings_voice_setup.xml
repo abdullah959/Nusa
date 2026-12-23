@@ -5,8 +5,7 @@
     <string name="voice_hub_tts">朗讀回覆</string>
     <string name="voice_hub_realtime">語音通話</string>
     <string name="voice_hub_services">語音服務</string>
-    <string name="voice_hub_services_sub">%1$d 個可用</string>
-    <string name="voice_hub_footer">為每件事選一個來做。語音服務是這些選項的來源帳號。</string>
+    <string name="voice_hub_footer">為每件事選一個來做。語音的帳號在「服務商」裡新增。</string>
     <string name="voice_hub_setup">去設定</string>
     <string name="voice_hub_off">已關閉</string>
     <string name="voice_hub_none">未選擇</string>
@@ -82,7 +81,6 @@
     <string name="calls_audio_lead">打電話時 Nusa 怎麼聽、怎麼說。各手機不一樣，選在這支手機上能用的方式。</string>
     <string name="calls_audio_direct_note">Nusa 直接播放和錄製通話音訊，大多數手機可用。</string>
     <string name="calls_audio_redirect_note">透過揚聲器和麥克風轉接通話音訊。對方聽不到 Nusa 時試試這個。</string>
-    <string name="voice_stt_footer">手機內建的辨識免費；線上的選項來自語音服務，選之前可以先說一句試試。</string>
     <string name="voice_audition">試聽 %1$s</string>
     <string name="voice_fallback_footer_stt">語音輸入被限流、服務過載或遲遲沒有回應時，Nusa 會把同一段錄音依序交給下一個模型。只有說完再轉寫的模型能當備援。</string>
     <string name="voice_fallback_footer_tts">朗讀被限流、服務過載或遲遲沒有回應時，Nusa 會在開始播放前依序換下一個模型。備援用它自己的預設音色。</string>
@@ -94,4 +92,10 @@
     <string name="voice_service_delete_confirm">刪除</string>
     <string name="voice_service_delete_cancel">取消</string>
     <string name="voice_service_deleted">已刪除「%1$s」</string>
+    <string name="voice_this_phone">這支手機</string>
+    <string name="voice_system_stt">系統辨識</string>
+    <string name="voice_trait_offline">不需連網</string>
+    <string name="voice_trait_paid">按用量計費</string>
+    <string name="voice_try_listening">在聽…</string>
+    <string name="voice_heard">聽到：「%1$s」</string>
 </resources>

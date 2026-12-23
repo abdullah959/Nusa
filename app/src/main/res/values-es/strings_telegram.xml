@@ -43,9 +43,6 @@
 
     <string name="telegram_connection">Conexión</string>
     <string name="telegram_receive">Recibir mensajes de Telegram</string>
-    <string name="telegram_allow_unlock">Permitir desbloqueo remoto</string>
-    <string name="telegram_allow_unlock_sub">Desactivado por defecto. Si tu teléfono está bloqueado cuando escribes a Nusa por Telegram, permite desbloquear la pantalla con tu PIN o contraseña guardados.</string>
-    <string name="telegram_allow_unlock_foot">Guarda un PIN o contraseña de bloqueo en %1$s › %2$s › %3$s antes de activar el desbloqueo remoto.</string>
     <string name="telegram_bot_label">Bot</string>
     <string name="telegram_owner_label">Propietario vinculado</string>
     <string name="telegram_test_send">Enviar prueba</string>
@@ -61,7 +58,7 @@
     <string name="telegram_cap_text">Tareas de texto y respuestas</string>
     <string name="telegram_cap_images">Enviar y recibir imágenes</string>
     <string name="telegram_cap_long_replies">Dividir respuestas largas (4096+ caracteres)</string>
-    <string name="telegram_cap_phone">Automatización y desbloqueo remoto</string>
+    <string name="telegram_cap_phone">Tareas remotas del teléfono</string>
     <string name="telegram_footer">Chats privados: aquí solo tu cuenta vinculada de Telegram puede hablar con Nusa. Los grupos y otras personas se ignoran, salvo que actives Servidores y grupos.</string>
 
     <string name="telegram_notif_title">Nusa Telegram activo</string>

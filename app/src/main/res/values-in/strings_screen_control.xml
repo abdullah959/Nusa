@@ -6,6 +6,8 @@
     <string name="screen_control_failed">Kendali tidak tersedia atau layar berubah. Coba lagi.</string>
     <string name="screen_control_resume">Lanjutkan Nusa</string>
     <string name="screen_control_start">Ambil kendali</string>
+    <string name="pip_control_hint">Nusa mengontrol · Ambil kendali untuk mengetuk dan menggeser sendiri</string>
+    <string name="pip_control_active">Anda mengontrol · Ketuk layar untuk mengoperasikan</string>
     <string name="screen_control_text">Teks untuk kolom yang dipilih</string>
     <string name="screen_control_send_text">Masukkan teks</string>
     <string name="screen_resize_panes">Ubah ukuran panel</string>

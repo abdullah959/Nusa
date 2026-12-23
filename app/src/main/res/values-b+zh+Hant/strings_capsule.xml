@@ -23,7 +23,6 @@
     <string name="capsule_stopped">已停止</string>
     <string name="capsule_stop">不做了</string>
     <string name="capsule_expand">展開看這件事</string>
-    <string name="capsule_talk">和 Nusa 說話</string>
     <string name="capsule_swap_side">移到螢幕另一邊</string>
     <string name="capsule_desc_needs">%1$s，點開處理</string>
     <string name="capsule_desc_running">Nusa 在幹活：%1$s，點開看詳情</string>
@@ -62,7 +61,6 @@
     <string name="region_capture_arrow">箭頭</string>
     <string name="region_capture_text">文字</string>
     <string name="region_capture_text_hint">輸入文字</string>
-    <string name="region_capture_text_place">放上文字</string>
     <string name="region_capture_frozen">已凍結的螢幕</string>
     <string name="region_capture_rotated">螢幕轉了，這次區域截圖已取消</string>
     <string name="capsule_look_group">樣子</string>

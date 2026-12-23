@@ -22,10 +22,8 @@
     <string name="settings_model">مدل</string>
     <string name="settings_not_set">تنظیم نشده</string>
     <string name="settings_phone_ops">کنترل گوشی</string>
-    <string name="settings_during_work">هنگام اجرای کار</string>
-    <string name="settings_saved_data">داده‌های ذخیره‌شده</string>
     <string name="settings_advanced">پیشرفته</string>
-    <string name="settings_sandbox">محیط فایل‌ها و پردازش</string>
+    <string name="settings_sandbox">محیط اجرا</string>
     <string name="settings_developer">گزینه‌های توسعه‌دهنده</string>
     <string name="settings_about">دربارهٔ میکا</string>
     <string name="pill_unsupported">پشتیبانی نمی‌شود</string>
@@ -34,9 +32,9 @@
     <string name="sandbox_ready">آماده</string>
     <string name="sandbox_preparing">در حال آماده‌سازی</string>
     <string name="sandbox_not_prepared">راه‌اندازی نشده</string>
-    <string name="settings_status">وضعیت</string>
     <string name="settings_a11y">سرویس دسترس‌پذیری</string>
     <string name="settings_pace">سرعت انجام کار</string>
+    <string name="settings_pace_all_apps">همهٔ برنامه‌ها</string>
     <string name="settings_pace_fast">سریع (پیش‌فرض)</string>
     <string name="settings_pace_fast_short">سریع</string>
     <string name="settings_pace_fast_detail">بدون مکث بین مراحل</string>
@@ -52,7 +50,6 @@
     <string name="settings_pace_follow_global">سرعت کلی</string>
     <string name="settings_pace_follow_global_now">سرعت کلی (%1$s)</string>
     <string name="capsule_settings_title">کپسول شناور</string>
-    <string name="capsule_settings_sub">هنگام استفاده از برنامه‌های دیگر، پیشرفت کار را روی صفحه ببینید</string>
     <string name="capsule_settings_background">بعضی گوشی‌ها برنامه‌ها را در پس‌زمینه می‌بندند. اگر کپسول ناپدید شد، در تنظیمات سیستم اجازهٔ اجرا در پس‌زمینه و شروع خودکار را به میکا بدهید.</string>
     <string name="capsule_mode_off">خاموش</string>
     <string name="capsule_mode_tasks">هنگام انجام کار</string>
@@ -61,9 +58,7 @@
     <string name="capsule_mode_tasks_detail">هنگام اجرای کار یا انتظار برای شما ظاهر می‌شود و چند ثانیه پس از آن ناپدید می‌شود</string>
     <string name="capsule_mode_always_detail">حتی بدون کار، نماد میکا را روی صفحه نگه می‌دارد</string>
     <string name="capsule_idle_opacity">میزان وضوح در حالت غیرفعال</string>
-    <string name="capsule_idle_opacity_detail">پس از چند ثانیه بدون لمس اعمال می‌شود؛ موارد نیازمند توجه شما کاملاً قابل مشاهده می‌مانند</string>
     <string name="capsule_card_size">اندازهٔ کارت</string>
-    <string name="capsule_card_size_detail">کارت بازشده و متنش با هم کوچک و بزرگ می‌شوند؛ کپسول جمع‌شده تغییر نمی‌کند</string>
     <string name="capsule_card_size_small">کوچک</string>
     <string name="capsule_card_size_normal">استاندارد</string>
     <string name="capsule_card_size_large">بزرگ</string>
@@ -71,11 +66,11 @@
     <string name="loading">در حال بارگذاری</string>
     <string name="clear">پاک کردن</string>
     <string name="net_proxy">پروکسی شبکه</string>
-    <string name="net_proxy_hint">برای درخواست‌های مدل میکا (گفتگو، فهرست مدل‌ها و ورود به حساب)، دانلود به‌روزرسانی، مرورگر داخلی و دستورهای محیط فایل‌ها و پردازش، هنگامی که دسترسی شبکهٔ آن روشن است، استفاده می‌شود. نشانی‌های همین گوشی یا شبکهٔ محلی شما (localhost، ‎192.168.x.x، ‎10.x.x.x و نام‌های پایان‌یافته به ‎.local) همیشه مستقیم متصل می‌شوند تا مدل‌های محلی کار کنند. می‌تواند شامل user:password@ باشد که به‌صورت رمزگذاری‌شده در این گوشی ذخیره می‌شود. برای اتصال مستقیم خالی بگذارید.</string>
+    <string name="net_proxy_hint">برای درخواست‌های مدل میکا (گفتگو، فهرست مدل‌ها و ورود به حساب)، دانلود به‌روزرسانی، مرورگر داخلی و دستورهای محیط اجرا، هنگامی که دسترسی شبکهٔ آن روشن است، استفاده می‌شود. نشانی‌های همین گوشی یا شبکهٔ محلی شما (localhost، ‎192.168.x.x، ‎10.x.x.x و نام‌های پایان‌یافته به ‎.local) همیشه مستقیم متصل می‌شوند تا مدل‌های محلی کار کنند. می‌تواند شامل user:password@ باشد که به‌صورت رمزگذاری‌شده در این گوشی ذخیره می‌شود. برای اتصال مستقیم خالی بگذارید.</string>
     <string name="net_proxy_summary">درخواست‌های مدل، به‌روزرسانی‌ها، مرورگر داخلی و دستورهای محیط فایل از این پروکسی می‌گذرند.</string>
     <string name="details">جزئیات</string>
     <string name="net_proxy_invalid">به شکل http://host:port وارد کنید (socks5، socks5h و https نیز پشتیبانی می‌شوند). در صورت نیاز می‌توانید user:password@ را پیش از نام میزبان قرار دهید.</string>
-    <string name="net_proxy_container_only">پروکسی‌های https:// فقط برای دستورهای محیط فایل‌ها و پردازش استفاده می‌شوند و اتصال‌های خود میکا مستقیم می‌مانند. برای پوشش همهٔ اتصال‌ها از http:// یا socks5:// استفاده کنید.</string>
+    <string name="net_proxy_container_only">پروکسی‌های https:// فقط برای دستورهای محیط اجرا استفاده می‌شوند و اتصال‌های خود میکا مستقیم می‌مانند. برای پوشش همهٔ اتصال‌ها از http:// یا socks5:// استفاده کنید.</string>
     <string name="net_proxy_browser_unsupported">WebView این گوشی نمی‌تواند از پروکسی جداگانه استفاده کند، بنابراین مرورگر داخلی مستقیم متصل می‌شود.</string>
     <string name="net_proxy_browser_socks_auth">مرورگر داخلی نمی‌تواند از پروکسی SOCKS نیازمند نام کاربری و گذرواژه استفاده کند، بنابراین مستقیم متصل می‌شود.</string>
     <string name="net_proxy_unreachable">اتصال به پروکسی شبکه ممکن نشد یا پروکسی درخواست را منتقل نکرد. بررسی کنید پروکسی فعال باشد و نشانی آن در تنظیمات › پیشرفته › پروکسی شبکه درست باشد.</string>
@@ -107,7 +102,6 @@
     <string name="accent_teal">سبزآبی</string>
     <string name="accent_graphite">گرافیتی</string>
     <string name="skin_group">تصویر پس‌زمینه</string>
-    <string name="skin_pick">انتخاب از عکس‌ها</string>
     <string name="skin_clear">استفاده از پس‌زمینهٔ ساده</string>
     <string name="skin_failed">این تصویر خوانده نشد</string>
     <string name="skin_change">انتخاب تصویر دیگر</string>
@@ -204,13 +198,6 @@
     <string name="mcp_custom_timeout">مهلت اتصال (ثانیه)</string>
     <string name="mcp_custom_preview">طول پیش‌نمایش نتیجه</string>
     <string name="mcp_custom_budget">بودجه هزینه هر کار</string>
-    <string name="settings_task_token_budget">سقف توکن برای هر کار</string>
-    <string name="settings_task_token_budget_sub">فقط توکن‌های ورودی و خروجی گزارش‌شده توسط ارائه‌دهنده حساب می‌شوند. با رسیدن به سقف، درخواست دیگری ارسال نمی‌شود. درخواست در حال اجرا ممکن است مصرف را از سقف بگذراند؛ تماس‌های بدون مصرف گزارش‌شده صفر حساب می‌شوند.</string>
-    <string name="settings_token_budget_apply">استفاده</string>
-    <string name="settings_token_budget_custom">سقف توکن دلخواه</string>
-    <string name="settings_token_budget_invalid">یک عدد صحیح از %1$s تا %2$s وارد کنید.</string>
-    <string name="settings_token_budget_unlimited">بدون محدودیت</string>
-    <string name="settings_show_task_cost">نمایش هزینه کار</string>
     <string name="settings_path_sidebar">نوار کناری</string>
     <string name="settings_extensions">افزونه‌ها</string>
     <string name="settings_advanced_other">سایر</string>
@@ -223,7 +210,6 @@
     <string name="settings_search_empty">تنظیمات مطابقی یافت نشد</string>
     <string name="settings_splash_skip">رد کردن تبلیغ شروع</string>
     <string name="settings_splash_skip_sub">وقتی خودتان برنامه‌ای را باز می‌کنید، Nusa «رد کردن» را می‌زند</string>
-    <string name="settings_work_group_pocket">در جیب</string>
     <plurals name="settings_memory_count">
         <item quantity="one">%1$d مورد</item>
         <item quantity="other">%1$d مورد</item>
@@ -236,20 +222,15 @@
     <string name="mcp_servers_added">افزوده‌شده · %1$d</string>
     <string name="mcp_catalog_section">فهرست سرویس‌ها · %1$d</string>
     <string name="mcp_catalog_added">افزوده شد</string>
-    <string name="settings_auto_archive">بایگانی خودکار گفتگوها</string>
-    <string name="settings_auto_archive_hint">گفتگوهایی که در مدت انتخاب‌شده پیام جدیدی ندارند به بایگانی منتقل می‌شوند.</string>
-    <plurals name="settings_auto_archive_days">
-        <item quantity="one">%1$d روز</item>
-        <item quantity="other">%1$d روز</item>
-    </plurals>
-    <string name="settings_keep_run_screens">ذخیرهٔ نماگرفت مراحل</string>
-    <string name="settings_notif_master">اجازه به اعلان‌ها</string>
-    <string name="settings_notif_off_note">روشنش کنید تا Nusa وقتی به تأیید یا پاسخ شما نیاز دارد و وقتی کاری تمام شد خبرتان کند.</string>
-    <string name="settings_task_notifs">اعلان‌های کار</string>
-    <string name="settings_live_task_updates">اعلان زندهٔ کارها</string>
-    <string name="settings_live_task_updates_detail">انتخاب کنید که کارهای در حال اجرا در نوار وضعیت نمایش داده شوند یا نه</string>
-    <string name="settings_scheduled_quiet">ساعات سکوت کارهای زمان‌بندی‌شده</string>
-    <string name="settings_scheduled_quiet_start">زمان شروع</string>
-    <string name="settings_scheduled_quiet_end">زمان پایان</string>
-    <string name="settings_scheduled_quiet_equal">برای بی‌صدا کردن اعلان‌ها، زمان شروع و پایان متفاوتی انتخاب کنید.</string>
+    <string name="settings_sandbox_sub">جایی که Nusa فایل‌ها را پردازش و اسکریپت اجرا می‌کند</string>
+    <string name="settings_sandbox_aliases">سندباکس محیط محاسبه</string>
+    <string name="provider_custom_headers">سرآیندهای سفارشی درخواست</string>
+    <string name="provider_custom_headers_hint">برای درج کلید API هر درخواست، {{apiKey}} را در مقدار وارد کنید.</string>
+    <string name="provider_custom_header_delete">حذف سرآیند</string>
+    <string name="provider_custom_header_enabled">فعال کردن سرآیند</string>
+    <string name="provider_header_invalid_name">نامی معتبر و رزرو نشده برای سرآیند وارد کنید.</string>
+    <string name="provider_header_duplicate">نام‌ها باید بدون توجه به بزرگی و کوچکی حروف یکتا باشند.</string>
+    <string name="provider_header_invalid_value">یک مقدار ASCII غیرخالی و بدون شکست خط وارد کنید.</string>
+    <string name="provider_custom_headers_saved">سرآیندها ذخیره شدند</string>
+    <string name="provider_custom_headers_failed">ذخیرهٔ سرآیندها انجام نشد. دوباره تلاش کنید.</string>
 </resources>

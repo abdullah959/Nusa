@@ -37,8 +37,6 @@
     <string name="discord_bot_label">機器人</string>
     <string name="discord_owner_label">已綁定擁有者</string>
     <string name="discord_receive_title">接收 Discord 訊息</string>
-    <string name="discord_unlock_title">遠端喚醒與解鎖</string>
-    <string name="discord_unlock_subtitle">預設關閉。開啟後，當你在 Discord 私訊傳任務且手機鎖定時，允許 Nusa 用已儲存的密碼解鎖螢幕。</string>
     <string name="discord_actions_section">操作</string>
     <string name="discord_send_test">傳送測試訊息</string>
     <string name="discord_sending_test">傳送中…</string>

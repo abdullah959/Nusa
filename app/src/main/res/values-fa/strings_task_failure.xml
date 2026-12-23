@@ -8,19 +8,16 @@
     <string name="task_fail_tool_call_as_text">سرور فراخوانی ابزار مدل را تشخیص نداد و آن را به‌صورت متن برگرداند، بنابراین اجرا نشد.</string>
     <string name="task_fail_model_exception">خطا در فراخوانی مدل: %1$s</string>
     <string name="task_fail_guard_stop">به‌طور ایمن متوقف شد (%1$s): %2$s.</string>
-    <string name="task_fail_guard_repeating">همان کار بارها تکرار شد ولی اثری نداشت</string>
+    <string name="task_fail_guard_circling">مدام به همان چند صفحه برمی‌گشت و پیشرفتی نکرد</string>
     <string name="task_fail_guard_unresponsive">کنترل‌های این صفحه خوانده نمی‌شوند و لمس و کشیدن هم اثری ندارد؛ شاید این برنامه به خودکارسازی Nusa پاسخ ندهد</string>
     <string name="task_fail_guard_no_progress">پس از چند کار، صفحه تغییری نکرد</string>
     <string name="task_fail_guard_read_loop">صفحه تغییری نکرد و خواندن دوباره هم چیز موردنظر را پیدا نکرد</string>
     <string name="task_fail_guard_failures">کارها پشت سر هم ناموفق بودند</string>
     <string name="task_fail_guard_sandbox_loop">همان فرمان با تکرار بی‌تغییر همچنان ناموفق بود</string>
-    <string name="task_fail_guard_other">محافظت از کارها فعال شد</string>
     <string name="task_fail_auth">سرویس مدل درخواست را رد کرد: کلید API نامعتبر است یا مجوز ندارد. در تنظیمات بررسی کنید که کلید درست باشد و اجازه استفاده از این مدل را داشته باشد.</string>
     <string name="task_fail_illegal_header">کلید API نویسه‌های غیرمجاز دارد. در تنظیمات › مدل فقط خود کلید را بچسبانید، بدون توضیح، شکست خط یا ایموجی.</string>
     <string name="task_fail_quota">سهمیه حساب مدل تمام شده است. موجودی یا طرح حساب خود نزد ارائه‌دهنده را بررسی کنید.</string>
-    <string name="task_fail_task_budget">به بودجه %1$d توکنی این کار رسید و کار تمام نشد.</string>
-    <string name="task_fail_daily_budget">ارائه‌دهنده «%1$s» به بودجه امروز (%2$d توکن) رسید و کار تمام نشد. با تغییر تاریخ محلی خودکار بازمی‌گردد.</string>
-    <string name="task_fail_proactive_budget">قابلیت‌های پیش‌دستانه به بودجه امروز رسیدند. با تغییر تاریخ محلی خودکار بازمی‌گردد.</string>
+    <string name="task_fail_proactive_budget">خواندن اعلان‌ها به بودجه امروز رسید. با تغییر تاریخ محلی خودکار بازمی‌گردد.</string>
     <string name="task_fail_check_generic">نام مدل و Base URL را در تنظیمات › مدل بررسی کنید.</string>
     <string name="task_fail_check_named">در تنظیمات › مدل نام مدل را بررسی کنید (شناسه کامل مدل؛ برای Gemini چیزی مثل gemini-flash-latest) یا به پیش‌تنظیم مربوط بروید.</string>
     <string name="task_fail_not_found_said_named">هنگام فراخوانی مدل «%1$s» سرور پاسخ داد: %2$s. شاید نام مدل اشتباه باشد یا سرویس موقتاً در دسترس نباشد. %3$s</string>
@@ -46,8 +43,8 @@
     <string name="task_fail_bad_response_stream">%1$s. این خطا در میانه پاسخ جریانی مدل رخ داد و پس از تلاش دوباره هم ماند؛ احتمالاً واسط یا ارائه‌دهنده مشکل موقتی دارد. بعداً امتحان کنید یا مدل دیگری به کار ببرید.</string>
     <string name="task_fail_bad_response_config">%1$s. بررسی کنید Base URL و نوع API با هم جور باشند.</string>
     <string name="task_fail_chatgpt_limit">سهمیه استفاده ChatGPT تمام شد؛ بعداً امتحان کنید. میزان استفاده را در تنظیمات ChatGPT / استفاده (chatgpt.com/settings/usage) ببینید. سهمیه ۵ ساعته Plus با برنامه‌های دیگری که با ChatGPT وارد شده‌اند مشترک است. فعلاً می‌توانید مدل دیگری انتخاب کنید.</string>
-    <string name="task_fail_chatgpt_not_eligible">این حساب نمی‌تواند سهمیه ChatGPT را در برنامه‌های دیگر به کار ببرد (به Plus یا Pro نیاز است و منطقه و تنظیمات حساب باید اجازه دهند). می‌توانید مدل دیگری به کار ببرید.</string>
-    <string name="task_fail_chatgpt_not_eligible_detail">این حساب نمی‌تواند سهمیه ChatGPT را در برنامه‌های دیگر به کار ببرد (به Plus یا Pro نیاز است و منطقه و تنظیمات حساب باید اجازه دهند). توضیح سرور: %1$s. می‌توانید مدل دیگری به کار ببرید.</string>
+    <string name="task_fail_chatgpt_not_eligible">این حساب نمی‌تواند سهمیه ChatGPT را در برنامه‌های دیگر به کار ببرد (به Go / Plus / Pro / Business نیاز است و منطقه و تنظیمات حساب باید اجازه دهند). می‌توانید مدل دیگری به کار ببرید. در ChatGPT Business، مدیر فضای کاری هم باید استفاده از طرح را در برنامه‌های دیگر مجاز کند (کنسول مدیریت › External access).</string>
+    <string name="task_fail_chatgpt_not_eligible_detail">این حساب نمی‌تواند سهمیه ChatGPT را در برنامه‌های دیگر به کار ببرد (به Go / Plus / Pro / Business نیاز است و منطقه و تنظیمات حساب باید اجازه دهند). توضیح سرور: %1$s. می‌توانید مدل دیگری به کار ببرید. در ChatGPT Business، مدیر فضای کاری هم باید استفاده از طرح را در برنامه‌های دیگر مجاز کند (کنسول مدیریت › External access).</string>
     <string name="task_fail_sign_in_expired">ورود به %1$s منقضی شده است. در تنظیمات › مدل دوباره با %1$s وارد شوید.</string>
     <string name="task_fail_plan_not_allowed">طرح اشتراک %1$s شما نمی‌تواند از این API استفاده کند (HTTP 403). از کلید API ‏%1$s استفاده کنید یا در تنظیمات › مدل مدل دیگری انتخاب کنید.</string>
     <string name="task_fail_plan_not_allowed_detail">طرح اشتراک %1$s شما نمی‌تواند از این API استفاده کند (HTTP 403). توضیح سرور: %2$s. از کلید API ‏%1$s استفاده کنید یا در تنظیمات › مدل مدل دیگری انتخاب کنید.</string>
@@ -59,5 +56,4 @@
     <string name="task_fail_group_exhausted_detail">همه مدل‌های گروه «%1$s» به سقف خود رسیده‌اند (%2$s). بعداً امتحان کنید یا تنظیمات گروه را تغییر دهید.</string>
     <string name="task_fail_cancelled">لغو شد</string>
     <string name="task_fail_aborted">کار به‌طور غیرمنتظره متوقف شد</string>
-    <string name="task_fail_auth_detail">The model service rejected the request for 「%3$s」 (HTTP %1$d: %2$s). Check in Settings that the API key is correct and allowed to use this model.</string>
 </resources>

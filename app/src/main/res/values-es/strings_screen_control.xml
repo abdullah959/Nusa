@@ -6,6 +6,8 @@
     <string name="screen_control_failed">El control no está disponible o la pantalla cambió. Inténtalo de nuevo.</string>
     <string name="screen_control_resume">Continuar Nusa</string>
     <string name="screen_control_start">Tomar el control</string>
+    <string name="pip_control_hint">Nusa controla · Toma el control para tocar y deslizar tú</string>
+    <string name="pip_control_active">Tú controlas · Toca la pantalla para operar</string>
     <string name="screen_control_text">Texto para el campo seleccionado</string>
     <string name="screen_control_send_text">Introducir texto</string>
     <string name="screen_resize_panes">Ajustar paneles</string>

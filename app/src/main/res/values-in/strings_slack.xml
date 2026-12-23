@@ -42,8 +42,6 @@
     <string name="slack_workspace_label">Workspace</string>
     <string name="slack_owner_label">Pemilik terpasang</string>
     <string name="slack_receive_title">Terima pesan Slack</string>
-    <string name="slack_unlock_title">Buka kunci layar jarak jauh</string>
-    <string name="slack_unlock_subtitle">Mati secara default. Jika ponsel terkunci saat Anda DM Nusa di Slack, izinkan Nusa membuka layar dengan PIN atau sandi tersimpan.</string>
     <string name="slack_actions_section">Tindakan</string>
     <string name="slack_send_test">Kirim pesan uji</string>
     <string name="slack_sending_test">Mengirim uji…</string>

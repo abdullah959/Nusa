@@ -110,6 +110,7 @@
     <string name="licenses_note_kotlin">%1$s y otros, además de %2$s. %3$s</string>
     <string name="licenses_note_otel">Definiciones de mensajes OTLP para trazas detalladas. %1$s</string>
     <string name="licenses_note_protobuf">Codificación Protobuf para trazas detalladas. %1$s</string>
+    <string name="licenses_note_webrtc">Versión %1$s; el control en tiempo real con Skydive de ChatGPT lo usa para transmitir la pantalla e intercambiar comandos. Texto de la licencia en assets/licenses/WebRTC.txt. %2$s</string>
     <string name="licenses_note_okhttp">Versión %1$s; se usa para acceder a las API de modelos. %2$s</string>
     <string name="licenses_note_okio">Versión %1$s; una dependencia de OkHttp. %2$s</string>
     <string name="licenses_note_androidx">%1$s y otras bibliotecas de interfaz y componentes del sistema. %2$s</string>
@@ -130,4 +131,5 @@
     <string name="licenses_note_models_dev">Los datos de modelos integrados (contexto, visión, llamadas a herramientas, razonamiento) se generan a partir de sus datos. %1$s</string>
     <string name="about_update_download_size">Descargar actualización · %1$s</string>
     <string name="about_update_wifi_hint">Se descarga automáticamente con Wi-Fi</string>
+    <string name="licenses_note_tailscale">Biblioteca cliente (tsnet) para el acceso remoto “Usar Tailscale”, incluida en libmikats.so. %1$s</string>
 </resources>

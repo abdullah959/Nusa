@@ -17,4 +17,7 @@
     <string name="viewer_copied">Disalin</string>
     <string name="viewer_copied_part">Disalin (hanya bagian awal)</string>
     <string name="viewer_copy_failed">Terlalu besar untuk disalin</string>
+    <string name="viewer_save_to_phone">Simpan ke ponsel</string>
+    <string name="viewer_saved_to_phone">Disimpan ke Download/Nusa</string>
+    <string name="viewer_save_failed">Gagal menyimpan ke ponsel</string>
 </resources>

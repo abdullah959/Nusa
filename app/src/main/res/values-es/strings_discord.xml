@@ -37,8 +37,6 @@
     <string name="discord_bot_label">Bot</string>
     <string name="discord_owner_label">Propietario vinculado</string>
     <string name="discord_receive_title">Recibir mensajes de Discord</string>
-    <string name="discord_unlock_title">Desbloqueo remoto de pantalla</string>
-    <string name="discord_unlock_subtitle">Desactivado por defecto. Si tu teléfono está bloqueado cuando escribes por DM a Nusa, permite desbloquear la pantalla con tu PIN o contraseña guardados.</string>
     <string name="discord_actions_section">Acciones</string>
     <string name="discord_send_test">Enviar mensaje de prueba</string>
     <string name="discord_sending_test">Enviando prueba…</string>

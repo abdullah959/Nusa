@@ -10,25 +10,13 @@
     <string name="payment_address">地址：%1$s</string>
     <string name="state_on">已開啟</string>
     <string name="state_off">未開啟</string>
-    <string name="state_not_running">未執行</string>
     <string name="stop_summarizing">正在整理已做的事…</string>
-    <string name="notifications_title">通知</string>
     <string name="channel_progress">任務進度</string>
     <string name="channel_computer">電腦連線</string>
-    <string name="notif_normal">正常</string>
     <plurals name="notif_lowered">
         <item quantity="other">有 %1$d 項不會彈出</item>
     </plurals>
     <string name="state_turned_off">已關閉</string>
-    <string name="notif_heads_up">會彈出</string>
-    <string name="notif_quiet">只進通知欄</string>
-    <string name="notif_app_on">允許 Nusa 發通知</string>
-    <string name="notif_app_off">現在不允許 Nusa 發通知，進度和提醒都看不到</string>
-    <string name="notif_attention_when">需要你接管、確認、回答時</string>
-    <string name="notif_result_when">任務做完時</string>
-    <string name="notif_progress_when">任務進行中，一直顯示在通知欄</string>
-    <string name="notif_footer">點一項打開它的系統設定，在那裡改彈出和響鈴。</string>
-    <string name="notif_not_popping">不會彈出，容易錯過。點這裡去開啟</string>
     <string name="channel_result">任務結果</string>
     <string name="heads_up_action">去開啟</string>
     <string name="heads_up_title">「%1$s」的通知不會彈出</string>
@@ -78,7 +66,7 @@
     <string name="explain_focus">建議 Android 14 及以上</string>
     <string name="explain_focus_body">Android 12、13 上背景操作可能影響主螢幕焦點：Nusa 在虛擬螢幕上開啟 App 或翻頁時，你正在主螢幕輸入的地方可能短暫失去焦點，需要再點一下。Android 14 起虛擬螢幕有自己的焦點，不會這樣。這臺手機是 Android %1$s，仍然可以正常開始任務。</string>
     <string name="explain_notif">允許通知</string>
-    <string name="explain_notif_body">允許後，任務進度和「需要你處理」的提醒會出現在通知欄和螢幕鎖定上。不允許也能用，只是看不到這些提醒。</string>
+    <string name="explain_notif_body">允許後，任務進度和「請你處理」的提醒會出現在通知欄和螢幕鎖定上。不允許也能用，只是看不到這些提醒。</string>
     <string name="sandbox_command_prefix">正在處理檔案：</string>
     <string name="sandbox_script">正在執行腳本</string>
     <string name="sandbox_online">可聯網</string>

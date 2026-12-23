@@ -110,6 +110,7 @@
     <string name="licenses_note_kotlin">%1$s و موارد دیگر، به‌علاوه %2$s. %3$s</string>
     <string name="licenses_note_otel">تعریف پیام‌های OTLP برای ردگیری‌های جزئی. %1$s</string>
     <string name="licenses_note_protobuf">رمزگذاری Protobuf برای ردگیری‌های جزئی. %1$s</string>
+    <string name="licenses_note_webrtc">نسخه %1$s؛ کنترل زنده با Skydive در ChatGPT از آن برای ارسال صفحه و تبادل فرمان استفاده می‌کند. متن مجوز در assets/licenses/WebRTC.txt. %2$s</string>
     <string name="licenses_note_okhttp">نسخه %1$s؛ برای دسترسی به API مدل‌ها. %2$s</string>
     <string name="licenses_note_okio">نسخه %1$s؛ وابستگی OkHttp. %2$s</string>
     <string name="licenses_note_androidx">%1$s و دیگر کتابخانه‌های رابط کاربری و اجزای سیستم. %2$s</string>
@@ -130,4 +131,5 @@
     <string name="licenses_note_models_dev">اطلاعات داخلی مدل‌ها (بافت، بینایی، فراخوانی ابزار، استدلال) از داده‌های آن ساخته می‌شود. %1$s</string>
     <string name="about_update_download_size">دانلود به‌روزرسانی · %1$s</string>
     <string name="about_update_wifi_hint">با وصل شدن به Wi-Fi خودکار دانلود می‌شود</string>
+    <string name="licenses_note_tailscale">کتابخانهٔ کلاینت (tsnet) برای دسترسی از راه دور «استفاده از Tailscale»، درون libmikats.so. %1$s</string>
 </resources>

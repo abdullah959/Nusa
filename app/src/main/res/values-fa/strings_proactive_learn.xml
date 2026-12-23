@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="proactive_learn_state">در انتظار %1$d · در حافظه %2$d</string>
-    <string name="proactive_learn_state_budget">بودجهٔ امروز قابلیت پیش‌دستانه تمام شد. یادگیری فردا ادامه می‌یابد.</string>
+    <string name="proactive_learn_state_budget">بودجهٔ امروز خواندن اعلان‌ها تمام شد. یادگیری فردا ادامه می‌یابد.</string>
     <string name="proactive_learn_state_store">الان نمی‌توان انبار موضوع‌ها را باز کرد. بعداً دوباره امتحان می‌شود.</string>
     <string name="proactive_learn_state_sending">در حال فرستادن یک دسته</string>
     <string name="proactive_learn_last">آخرین یادگیری %1$s</string>

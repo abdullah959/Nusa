@@ -27,7 +27,6 @@
     <string name="chat_menu_tasks">کارهای این گفتگو</string>
     <string name="desk_tasks_empty">هنوز در این گفتگو کاری سپرده نشده است.</string>
     <string name="desk_card_earlier">%1$d گام قبلی</string>
-    <string name="desk_card_steps">%1$d گام</string>
     <string name="desk_card_detail">دیدن روند ›</string>
     <string name="desk_pill_many">%1$d در حال انجام</string>
     <string name="desk_pill_waiting">· %1$d منتظر شما</string>

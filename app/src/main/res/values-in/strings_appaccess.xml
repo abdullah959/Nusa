@@ -6,7 +6,6 @@
     <string name="appaccess_reset">Reset akses aplikasi</string>
     <string name="appaccess_search">Cari aplikasi</string>
     <string name="appaccess_blocked">Diblokir</string>
-    <string name="appaccess_allowed">Diizinkan</string>
     <string name="appaccess_revoke_share">Cabut berbagi layar untuk %1$s</string>
 
 

@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="call_persona_title">通話人設</string>
-    <string name="call_persona_off">已關閉</string>
+    <string name="call_persona_none_sub">用 Nusa 平常的說法</string>
+    <string name="call_persona_none">不用人設</string>
     <string name="call_persona_intro">中文電話裡，Nusa 可以按你選的人設說話，並用上你允許的個人資料。只用於中文電話，其他語言的電話不受影響。</string>
     <string name="call_persona_honest">被認真問是不是機器人時，Nusa 會如實說自己是 AI。</string>
-    <string name="call_persona_enable">按人設說話</string>
-    <string name="call_persona_scripted">預備台詞</string>
-    <string name="call_persona_scripted_sub">外撥帶任務的標準通話裡，撥號時先寫好來意和常見回應，對方說完由決策服務選一句直接播。需要先設定好決策服務。</string>
-    <string name="call_persona_focus">專注事情本身</string>
-    <string name="call_persona_focus_sub">標準通話裡只接明顯是對 Nusa 說、和這件事有關的話，不接旁人說話和電視聲。</string>
     <string name="call_persona_owner_name">怎麼稱呼你</string>
     <string name="call_persona_owner_name_empty">未填</string>
     <string name="call_persona_owner_name_note">電話裡提到你時怎麼說，例如姓加先生、女士。人設卡裡的 {owner} 會換成它。</string>
     <string name="call_persona_cards">人設卡</string>
-    <string name="call_persona_in_use">使用中</string>
-    <string name="call_persona_use">用這張</string>
     <string name="call_persona_card_add">新增人設卡</string>
     <string name="call_persona_card_edit">編輯人設卡</string>
     <string name="call_persona_card_delete">刪除</string>

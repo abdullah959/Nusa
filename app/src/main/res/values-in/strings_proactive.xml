@@ -29,7 +29,6 @@
     <string name="proactive_triage_capped">aplikasi ini mencapai batas peringatan hari ini</string>
     <string name="notice_hint_title">Layak dilihat</string>
     <string name="notice_hint_capsule_desc">Nusa, %1$d notifikasi layak dilihat</string>
-    <string name="notice_hint_open">Lihat notifikasi yang layak dilihat</string>
     <string name="notice_hint_entry">Layak dilihat (%1$d)</string>
     <string name="notice_hint_feedback">Dilihat %1$d · ditangani sebelum dilihat %2$d</string>
     <string name="notice_hint_reason">Alasan: %1$s</string>

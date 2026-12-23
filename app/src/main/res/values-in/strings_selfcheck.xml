@@ -46,10 +46,10 @@
     <string name="selfcheck_advice_a11y_off">Aksesibilitas nonaktif. Aktifkan aksesibilitas Nusa di Pengaturan › Kontrol ponsel.</string>
     <string name="selfcheck_advice_a11y_restart">Aksesibilitas aktif tetapi tidak berjalan. Matikan lalu aktifkan lagi aksesibilitas Nusa di setelan sistem.</string>
     <string name="selfcheck_advice_notifications">Notifikasi diblokir, jadi Anda tidak akan melihat kemajuan tugas atau peringatan “perlu Anda”.</string>
-    <string name="selfcheck_advice_battery">Penggunaan baterai dibatasi, jadi Nusa mungkin dihentikan di latar belakang. Anda bisa melonggarkannya di Pemulihan &amp; perbaikan.</string>
+    <string name="selfcheck_advice_battery">Penggunaan baterai dibatasi, jadi Nusa mungkin dihentikan di latar belakang. Anda bisa melonggarkannya di Pengaturan › Izin.</string>
     <string name="selfcheck_advice_setup">Pembantu bawaan tidak berjalan. Selesaikan penyiapan di Pengaturan › Kontrol ponsel, lalu jalankan ini lagi.</string>
     <string name="selfcheck_advice_display">Layar virtual Nusa gagal dibuat. Sambungkan ulang pembantu dan coba lagi; jika masih gagal, mohon laporkan.</string>
-    <string name="selfcheck_advice_root_helper">Pembantu Nusa berjalan sebagai root, dan Android tidak mengizinkan root membuat layar virtual. Mulai Shizuku lewat debugging nirkabel, bukan root; atau di Nusa setel Transport Shell ke Wireless debugging.</string>
+    <string name="selfcheck_advice_root_helper">Pembantu Nusa berjalan sebagai root, dan Android tidak mengizinkan root membuat layar virtual. Mulai Shizuku lewat debugging nirkabel, bukan root; atau di Nusa setel Koneksi ke Wireless debugging.</string>
     <string name="selfcheck_advice_focus">Layar virtual Nusa tidak punya fokus sendiri, jadi layar Anda mungkin sesaat kehilangan fokus input saat Nusa bekerja. Semuanya tetap berfungsi.</string>
     <string name="selfcheck_advice_launch">Sebuah halaman tidak terbuka di layar virtual Nusa. Mohon laporkan.</string>
     <string name="selfcheck_advice_on_main">Pengaturan sistem terbuka di layar Anda, bukan di layar virtual Nusa. Mohon laporkan.</string>
@@ -64,7 +64,7 @@
     <string name="selfcheck_advice_web">Browser bawaan tidak bisa membaca atau mengetuk halaman uji lokal. Mohon laporkan.</string>
     <string name="selfcheck_advice_sandbox_unsupported">Sandbox hanya tersedia di ponsel ARM 64-bit.</string>
     <string name="selfcheck_advice_sandbox_not_prepared">Sandbox belum disiapkan. Ia siap saat pertama kali dipakai tugas; lalu jalankan lagi.</string>
-    <string name="selfcheck_advice_sandbox_failed">Perintah sandbox tidak memberi hasil yang diharapkan. Anda bisa mereset lingkungan di Berkas &amp; lingkungan komputasi dan mencoba lagi.</string>
+    <string name="selfcheck_advice_sandbox_failed">Perintah sandbox tidak memberi hasil yang diharapkan. Anda bisa mereset lingkungan di Runtime dan mencoba lagi.</string>
     <string name="selfcheck_advice_timeout">Pemeriksaan ini terlalu lama. Jalankan lagi; jika terus kehabisan waktu, mohon laporkan.</string>
     <string name="selfcheck_advice_error">Pemeriksaan ini mengalami galat. Mohon laporkan.</string>
     <string name="selfcheck_advice_out_of_time">Waktu pemeriksaan habis sebelum pemeriksaan ini.</string>
@@ -79,8 +79,9 @@
     <string name="selfcheck_target_row">Baris %1$d</string>
 
     <string name="selfcheck_screen_off_start">Uji saat layar mati</string>
-    <string name="selfcheck_screen_off_wait">Tekan tombol daya untuk mematikan layar dan mengunci ponsel dalam 45 detik. Kembali ke sini setelah pengujian untuk melihat hasilnya.</string>
+    <string name="selfcheck_screen_off_wait">Matikan layar dalam 45 detik. Jika menggunakan kunci layar aman, tunggu hingga ponsel terkunci. Kembali setelah pengujian untuk melihat hasilnya.</string>
     <string name="selfcheck_screen_off_interrupted">Layar menyala, ponsel terbuka, atau tugas lain dimulai selama pengujian.</string>
+    <string name="selfcheck_screen_off_no_lock">Layar mati (kunci layar aman belum disetel)</string>
     <string name="selfcheck_screen_off_lock">Layar mati dan ponsel terkunci</string>
     <string name="selfcheck_screen_off_capture">Tangkapan layar virtual</string>
     <string name="selfcheck_screen_off_no_app_window">Aksesibilitas tidak melaporkan jendela aplikasi di layar virtual</string>

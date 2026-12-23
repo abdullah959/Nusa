@@ -10,25 +10,13 @@
     <string name="payment_address">Alamat: %1$s</string>
     <string name="state_on">Aktif</string>
     <string name="state_off">Nonaktif</string>
-    <string name="state_not_running">Tidak berjalan</string>
     <string name="stop_summarizing">Merangkum apa yang sudah dikerjakan…</string>
-    <string name="notifications_title">Notifikasi</string>
     <string name="channel_progress">Kemajuan tugas</string>
     <string name="channel_computer">Koneksi komputer</string>
-    <string name="notif_normal">Normal</string>
     <plurals name="notif_lowered">
         <item quantity="other">%1$d tidak akan muncul di layar</item>
     </plurals>
     <string name="state_turned_off">Nonaktif</string>
-    <string name="notif_heads_up">Muncul di layar</string>
-    <string name="notif_quiet">Hanya di panel</string>
-    <string name="notif_app_on">Nusa boleh mengirim notifikasi</string>
-    <string name="notif_app_off">Nusa tidak boleh mengirim notifikasi, jadi Anda tidak akan melihat kemajuan atau peringatan</string>
-    <string name="notif_attention_when">Saat Anda perlu mengambil alih, menyetujui, atau menjawab</string>
-    <string name="notif_result_when">Saat tugas selesai</string>
-    <string name="notif_progress_when">Selama tugas berjalan, selalu di panel notifikasi</string>
-    <string name="notif_footer">Ketuk item untuk membuka setelan sistemnya, lalu ubah pop-up dan suara di sana.</string>
-    <string name="notif_not_popping">Tidak muncul di layar, mudah terlewat. Ketuk untuk mengaktifkan</string>
     <string name="channel_result">Hasil tugas</string>
     <string name="heads_up_action">Aktifkan</string>
     <string name="heads_up_title">Notifikasi “%1$s” tidak akan muncul di layar</string>
