@@ -252,7 +252,7 @@
             android:launchMode="singleTask"
             android:taskAffinity="${applicationId}.skydive"
             android:resizeableActivity="true"
-            android:theme="@style/Theme.Mika" />
+            android:theme="@style/Theme.Nusa" />
 
         <activity
             android:name=".miniapp.MiniAppActivity"

@@ -87,7 +87,7 @@ class DeviceFilesTest {
         val fileTools = setOf("read_file", "write_file", "edit_file", "share_file")
         suspend fun checkTurn(request: Part.ToolCall, opens: Boolean, sandbox: FakeSandbox = FakeSandbox()) {
             val tools = toolDispatcher(FakeScreen(), sandbox = sandbox, deviceFiles = port, runSpec = spec())
-            tools.preload("查看手机文件夹", emptyList())
+            tools.preload("查看手机文件夹")
             assertTrue(tools.offeredNow().none { it.name in fileTools })
             val result = tools.execute(request, ActionPass())
             assertEquals("true", result.content.getValue("ok").jsonPrimitive.content)

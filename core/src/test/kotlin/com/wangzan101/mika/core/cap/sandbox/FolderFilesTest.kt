@@ -39,6 +39,7 @@ class FolderFilesTest {
         }), ActionPass()).content
         assertEquals(JsonPrimitive("import_required"), write["error"])
         assertEquals(0, port.writes)
+    }
 
     @Test fun locationIdentifiesTheGrantWhileItsToolPathRemainsOpaque() = runTest {
         val deviceFiles = object : com.wangzan101.mika.core.cap.devicefiles.DeviceFilesPort by com.wangzan101.mika.core.cap.devicefiles.DeviceFilesTest.Port() {
