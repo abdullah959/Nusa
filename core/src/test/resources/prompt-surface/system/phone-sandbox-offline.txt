@@ -483,7 +483,7 @@ phone_gesture #21e14b6b424d
 phone_set_wheel #2f720c0e7f10
 phone_run #c3fd7552e338
 do_each #c3006aab613b
-phone_system_command #32821a637841
+phone_system_command #58b0bbcffbe8
 phone_list_apps #eefffdef8b5a
 phone_launch_app #481c3f3a74a2
 phone_take_user_app #7ffbb46f3d90
@@ -502,7 +502,7 @@ write_file #53f84ba66a57
 edit_file #5ab56f8896e0
 list_files #76b078a2ac3d
 search_files #345615c01d34
-share_file #408a3c246734
+share_file #ca44ddce1559
 job_status #8de604cb52f9
 job_output #9d3aae46f054
 job_stop #77d3f7a6181a
