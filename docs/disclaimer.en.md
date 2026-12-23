@@ -11,7 +11,7 @@
 ## Disclaimer
 
 - Operating third-party apps and websites through automation may violate their terms of service and carries a risk of restricted features or account bans. Use your own judgment, at your own risk.
-- You are responsible for actions you approve (and for actions Mika takes on your behalf in Autonomous mode). For anything important, use Ask mode and check the results (see [Ask and Autonomous](modes.en.md)).
+- You are responsible for actions you approve (and for actions Mika takes for you in Autonomous mode). For anything important, turn Autonomous mode off and check the results (see [Autonomous and Ask](modes.en.md)).
 - This is beta software, provided "as is", without warranty of any kind (see [LICENSE](../LICENSE)).
 
 ## Data and privacy

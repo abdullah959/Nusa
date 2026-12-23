@@ -202,6 +202,8 @@ def render_catalog(packs):
                 if not entry["url"].startswith("https://"):
                     raise ValueError(f"{pack['id']}/{entry['name']}: url must be https")
                 item["url"] = entry["url"]
+            if "vocabBias" in entry:
+                item["vocabBias"] = entry["vocabBias"]
             files.append(item)
         names = [f["name"] for f in files]
         if len(names) != len(set(names)):

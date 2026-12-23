@@ -198,7 +198,7 @@ If the user has not chosen a startup method, explain the difference:
 - **A. Pair wireless debugging (recommended, set up once)**: pair on the phone. With the required permissions retained and wireless debugging and network conditions met, it can recover after a reboot without a computer.
 - **B. Start over USB**: run once with the cable connected, without pairing. Until the next reboot, Mika restarts the helper by itself if it stops or after a Mika update. Run it again after each phone reboot unless A can already recover automatically.
 
-If Shizuku is already installed and running on the phone, there is one more route: ask the user to open "Built-in helper" (内置助手) in Settings › Phone control and, under "Other ways to start" (其他启动方式), tap the "Shizuku" row to grant Mika permission ("Prefer Shizuku" is on by default, so Mika uses Shizuku whenever it is ready). That needs no pairing and no computer, and works on Wi-Fi or mobile data; Mika never starts Shizuku itself, so after a phone reboot the user has to start Shizuku again. Don't suggest it unless the user brings up Shizuku.
+If Shizuku is already installed and running on the phone, there is one more route: ask the user to tap the "Shizuku" row under "Connection" (连接方式) in Settings › Phone control to grant Mika permission (once it is installed and granted, Mika uses Shizuku whenever it is ready). That needs no pairing and no computer, and works on Wi-Fi or mobile data; Mika never starts Shizuku itself, so after a phone reboot the user has to start Shizuku again. Don't suggest it unless the user brings up Shizuku.
 
 You can use B first, then configure A for recovery. This pairing starts Mika's phone helper; it does not pair the computer for wireless ADB or enable computer access. Computer access is covered in step 10.
 
@@ -266,7 +266,7 @@ You will normally see `shell ... com.wangzan101.mika:helper` and `u0_aXXX ... co
 
 ## Step 8: Add a model
 
-Tell the user: in Mika, open Settings › Model, add a provider, enter their own API key and tap "Test and save"; or, when adding a provider, tap "Continue with ChatGPT" and sign in with a ChatGPT account (Plus or Pro required).
+Tell the user: in Mika, open Settings › Model, add a provider, enter their own API key and tap "Test and save"; or, above the provider directory, tap "Sign in with an account" › ChatGPT › "Continue with ChatGPT" and sign in with a ChatGPT account (Go, Plus, Pro or Business required; on Business the admin must allow plan use in other apps).
 
 **The user does this step entirely on the phone.** Do not ask for the key, and do not type or send it over adb.
 
@@ -348,7 +348,7 @@ Tell the user:
 
 - After unplugging and replugging the cable (or after adb restarts), `adb forward tcp:8765 tcp:8765` has to be run again. The token stays the same.
 - After a phone restart USB mode is off. Run the command in 1 again; the token changes then, so the MCP configuration needs the new one.
-- To turn it off: `adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh off`, the switch under "Allow computers" in Mika's Settings › Connect a computer, or "Turn off" on the notification. The old token stops working at once.
+- To turn it off: `adb shell sh /sdcard/Android/data/com.wangzan101.mika/files/connect-computer.sh off`, the "Connect through USB" switch in Mika's Settings › Use from other AIs › Other ways to connect, or "Turn off" on the notification. The old token stops working at once.
 
 ## Troubleshooting
 

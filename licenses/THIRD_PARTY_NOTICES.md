@@ -36,7 +36,7 @@
   filters (`calls/ui/CallHistorySection.kt`), with their unit/UI tests. Adapted to Mika's existing
   task form, theme and translations; SIM choice, outgoing review and locked dialling are unchanged.
   FlashPhone's standalone dialer layout, recording storage/playback and persisted drafts are not included.
-- Service: 实时语音经火山引擎（Volcengine）的 WebSocket 接口,凭证由用户在通话设置页填写。
+- Service: 实时语音走用户在语音目录里选的服务商（火山引擎、OpenAI Realtime，或「识别 + 对话模型 + 朗读」的标准引擎），凭证由用户自己填写。
 
 ## scrcpy
 
@@ -161,6 +161,14 @@ The Apache Software Foundation (https://www.apache.org/).
 - Artifact: `com.squareup.okhttp3:okhttp:4.12.0`
 - License: Apache-2.0(依据 POM)
 - Usage: 以库的形式依赖,用于访问模型接口。
+
+## WebRTC for Android(webrtc-sdk)
+
+- Project: https://github.com/webrtc-sdk/android
+- Artifact: `io.github.webrtc-sdk:android:150.7871.10`
+- License: BSD-3-Clause(WebRTC 项目,依据 POM;原文见 `app/src/main/assets/licenses/WebRTC.txt`)
+- Usage: 以库的形式依赖,ChatGPT Skydive 实时操控用它推手机屏画面(H.264)、收发数据通道。
+  Skydive 的协议细节参考了 skyphone(https://github.com/qybaihe/skyphone,MIT OR Apache-2.0),没有拷贝它的代码。
 
 ## Okio
 
@@ -560,6 +568,12 @@ FunASR 模型开源协议
 - License: Apache-2.0;Copyright 2025 DataoceanAI
 - Usage: 不随 APK 发布;用户下载 `dolphin-base-ctc-int8` 语音包后,模型文件和许可证全文一起存到手机上,用于本机离线识别。
 
+## Dolphin Small(离线识别语音包)
+
+- Project: https://github.com/DataoceanAI/Dolphin(DataoceanAI);CTC 分支与 ONNX 转换:k2-fsa/sherpa-onnx
+- License: Apache-2.0;Copyright 2025 DataoceanAI
+- Usage: 不随 APK 发布;用户下载 `dolphin-small-ctc-int8` 语音包后,模型文件和许可证全文一起存到手机上,用于本机离线识别。
+
 ## Whisper(离线识别语音包)
 
 - Project: https://github.com/openai/whisper;ONNX 转换:k2-fsa/sherpa-onnx
@@ -589,6 +603,16 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Tailscale(tsnet)及其 Go 依赖
+
+- Project: https://github.com/tailscale/tailscale
+- Version: tailscale.com v1.106.4(依赖版本见 `companions/tailscale/go.sum`)
+- Copyright: Copyright (c) 2020 Tailscale Inc & contributors.
+- License: BSD-3-Clause;Go 标准库与各依赖模块(BSD-3-Clause、MIT、Apache-2.0 等)的许可证原文全部收在
+  `app/src/main/assets/licenses/Tailscale.txt`(由 `companions/tailscale/notices.py` 按编出的程序生成)。
+- Usage: `companions/tailscale` 编译为 `libmikats.so`(arm64)随 APK 发布,远程页「用 Tailscale」时 Mika 以子进程运行它,
+  不链接它。
 
 ## models.dev
 
@@ -657,3 +681,15 @@ IN THE SOFTWARE.
 - License: Apache-2.0
 - Usage: 以库的形式依赖,未修改其代码;侧栏底部搜索框和新对话的玻璃效果(模糊后面滚过的对话列表)
   (`app/src/main/java/com/wangzan101/mika/chat/ui/DrawerGlass.kt`)。
+
+## Tesseract4Android
+
+- Project: https://github.com/adaptech-cz/Tesseract4Android
+- Artifact: `tesseract4android-4.9.0.aar`(JitPack,未修改;放在 `app/libs/`,SHA-256 见 `app/libs/README.md`)
+- License: Apache-2.0;内含 Tesseract OCR(Apache-2.0)、Leptonica(BSD-2-Clause)、libpng(libpng license)、libjpeg(IJG license)
+
+## tessdata_fast (uig)
+
+- Project: https://github.com/tesseract-ocr/tessdata_fast
+- Artifact: `uig.traineddata`(未修改;放在 `app/src/main/assets/tessdata/`)
+- License: Apache-2.0

@@ -42,7 +42,7 @@
 - `runnable`:能否在沙箱里运行。`false` 的脚本只用来说明缺什么,`run_bundled_script` 会拒绝。
 - `reason`:可选,`runnable` 为 `false` 时给出的原因。
 - `needs`:依赖列表。`apk:<包名>` 表示需要这个 Alpine 包(必须在 `SANDBOX_PACKAGES` 里);`net` 表示要联网。
-- `network`:是否需要联网。为 `true` 而用户在设置 → 高级 → 文件与计算环境里关了「允许脚本联网」(默认打开)时,`run_bundled_script` 会拒绝运行并提示去打开。
+- `network`:是否需要联网。为 `true` 而用户在设置 → 高级 → 运行环境里关了「允许脚本联网」(默认打开)时,`run_bundled_script` 会拒绝运行并提示去打开。
 
 解析与「此刻能不能跑」的判断在 `core/.../knowledge/ScriptManifest.kt`;清单、文档里提到的脚本与脚本文件是否对得上,由 `BundledScriptsManifestTest` 核对。
 

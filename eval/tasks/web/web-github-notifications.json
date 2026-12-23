@@ -4,6 +4,7 @@
   "apps": [],
   "category": "read",
   "partition": "tune",
+  "channel": "web",
   "requires": [
     "signedIn:github.com"
   ],

@@ -20,7 +20,7 @@ This guide walks you through "Set up phone control" in Mika. No technical knowle
 - If you tapped "Not now" back then, that's fine: open Mika's Settings and tap the notice in the status card at the top, or go to Settings › Phone control and tap "Wireless debugging" under "Connection" to pair.
 - If a task needs your phone before you've set it up, a line appears in the chat; tap "Open Settings".
 
-The wizard is a numbered checklist of six steps. When Mika recognizes this phone's system settings, Mika taps through most of the steps for you; see "[Turn on accessibility first, then Mika taps for you](#turn-on-accessibility-first-then-mika-taps-for-you)" below. Otherwise, do steps 1 to 6 yourself. **Each step ticks itself off when it's done**: Mika checks the system switches by itself, so you usually don't need to press "Next". The current step is highlighted and has a button that takes you straight to the right system settings page; when you're done there, press Back to return to Mika.
+When Mika recognizes this phone's system settings, you only turn on accessibility and Mika taps through the rest; see "[Turn on accessibility first, then Mika taps for you](#turn-on-accessibility-first-then-mika-taps-for-you)" below. Otherwise, or if you choose to set up manually, the wizard is a numbered checklist of six steps that you do yourself. **Each step ticks itself off when it's done**: Mika checks the system switches by itself, so you usually don't need to press "Next". The current step is highlighted and has a button that takes you straight to the right system settings page; when you're done there, press Back to return to Mika.
 
 Some phones can't report these switches, or report them wrong: you've turned a setting on but Mika stays on that step. Then tap "It’s on, next" under the step to carry on; the wizard never locks you in. What counts in the end is pairing and connecting: once Mika connects, setup is done. You can also tap any ticked step to go back and redo it.
 
@@ -28,19 +28,21 @@ Some phones can't report these switches, or report them wrong: you've turned a s
 
 ## Turn on accessibility first, then Mika taps for you
 
-When Mika recognizes this phone's system settings (stock Android, and vendor systems that have their own adaptation), the checklist order changes: **"Turn on accessibility" moves to step one**, and once it's on, Mika taps through the following steps for you.
+When Mika recognizes this phone's system settings (stock Android, and vendor systems that have their own adaptation), the wizard doesn't start with a checklist. It shows one screen, "Let Mika use the apps on your phone", with one button, "Turn on accessibility": **you only turn on accessibility, and Mika taps through the rest**.
 
-1. On the "Turn on accessibility" step, tap "Turn on", find Mika in the system's Accessibility settings, turn it on and confirm. If the switch is greyed out or you see "Restricted setting", follow "If you really want to turn it on by hand now" in step 3.
-2. Back in Mika, when you see "Mika’s accessibility is on.", tap "It’s on, next".
-3. Mika then turns on Developer options, USB debugging and Wireless debugging by itself, opens the "Pair device with pairing code" window, and reads the code to finish pairing. The bottom of the screen shows "Mika is working…"; don't tap the screen meanwhile.
+1. Tap "Turn on accessibility", find Mika in the system's Accessibility settings, turn it on and confirm, then press Back to return to Mika. If the switch is greyed out or you see "Restricted setting", tap the app-info button on that first screen, or follow "If you really want to turn it on by hand now" in step 3.
+2. Back in Mika, when you see "Accessibility is on", tap "Start automatic setup".
+3. The screen changes to "Setting up" and ticks off Developer options, USB debugging, Wireless debugging, and Pair and connect. Mika turns these on by itself, opens the "Pair device with pairing code" window, and reads the code to finish pairing. The bottom of the screen shows "Mika is working…"; don't tap the screen meanwhile.
 4. System confirmation prompts are yours to tap, such as verifying your screen lock, "Allow USB debugging?" and whether to allow wireless debugging on this network (tick "Always allow on this network"). When the bottom of the screen shows "Confirm the Android prompt", it's waiting for you.
 5. Once paired, Mika connects by itself. When you see "Phone control is ready", you're done.
 
-The step buttons change too: the Developer options step has "Turn on for me" (with "I’ll do it myself" next to it), and the Wireless debugging and pairing steps have "Open pairing"; tapping them lets Mika do it.
+It ends in one of three ways:
 
-If Mika can't continue partway (for example, the settings pages differ from what it knows), it comes back to Mika and shows "Couldn’t finish automatically. Please do it yourself."; the checklist stays on the unfinished step, and you follow the instructions for that step below.
+- **Ready**: you see "Phone control is ready"; tap "Start using Mika" ("Done" if you came from Settings).
+- **Couldn't finish automatically**: if Mika can't continue partway (for example, the settings pages differ from what it knows), it comes back to Mika and shows "Couldn’t finish automatically — tap through the rest yourself." with the manual checklist. Finished steps are already ticked; follow the instructions for the remaining steps below. "Try automatic setup again" at the bottom lets Mika try once more.
+- **This phone has no "Wireless debugging"**: Mika stops after turning on Developer options and USB debugging, comes back to Mika and shows "Start once from a computer": connect the phone to a computer with a cable, copy the command on the screen and run it once on the computer, and when the phone asks "Allow USB debugging?", tick "Always allow". The screen turns to ready by itself afterwards. See "[Another way: start it from a computer](#another-way-start-it-from-a-computer-usb-cable)" below.
 
-If you'd rather not have Mika tap for you, tap "Skip, set up myself" on the "Turn on accessibility" step, then do steps 1 to 6 below yourself.
+If you come back to Mika partway, the screen waits on "Start automatic setup"; tap it to carry on, and steps already done are skipped. To do it yourself instead, tap "Stop, I’ll do it myself" while it's setting up, or "Set up manually" in the "⋯" menu at the top right, then follow steps 1 to 6 below.
 
 ---
 
@@ -258,17 +260,16 @@ Good to know:
 
 ## Phone with Shizuku: start it with Shizuku
 
-If Shizuku is already installed and running on your phone, you can use it to start the same built-in helper, with no pairing and no computer. In Settings › Phone control:
+If Shizuku is already installed and running on your phone, you can use it to start the same built-in helper, with no pairing and no computer. Under "Connection" in Settings › Phone control:
 
-1. Tap "Built-in helper".
-2. Under "Other ways to start", tap the "Shizuku" row and allow Mika in Shizuku's prompt. When it shows "Running · Permission granted", you're done. If Shizuku isn't running yet, tapping the row opens Shizuku; if it isn't installed, it opens the install and start guide.
-3. Once Shizuku is installed, "Prefer Shizuku" appears below it and is on by default: Mika uses Shizuku when it's ready and Wireless debugging otherwise. To never touch Wireless debugging, also turn on "Don't turn on Wireless debugging".
+1. Tap the "Shizuku" row and allow Mika in Shizuku's prompt. When it shows "Running · Permission granted", you're done. If Shizuku isn't running yet, tapping the row opens Shizuku; if it isn't installed, it opens the install and start guide.
+2. There is nothing else to choose: Mika prefers Shizuku whenever it's ready and falls back to Wireless debugging when it isn't.
 
 Good to know:
 
 - Started with Shizuku, phone control works on Wi-Fi or mobile data and doesn't need Wireless debugging.
 - **Mika never starts Shizuku itself.** After a phone restart, open Shizuku and start it first; Mika then reconnects by itself. If your phone can only start Shizuku with Wireless debugging, turn Wireless debugging on just while starting Shizuku.
-- If you see "Shizuku isn’t installed", "Shizuku is not running" or "Shizuku permission needed", follow the hint, or turn off "Prefer Shizuku" to go back to Wireless debugging only.
+- If you see "Shizuku isn’t installed", "Shizuku is not running" or "Shizuku permission needed", follow the hint; when Shizuku isn't ready, Mika falls back to Wireless debugging on its own.
 
 ---
 

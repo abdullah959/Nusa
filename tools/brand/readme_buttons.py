@@ -32,7 +32,7 @@ GOLD_TOP, GOLD_BOTTOM = "#FFD46B", "#F2A626"
 FONT = ("-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',"
         "'Noto Sans CJK SC','Noto Sans',Tahoma,Helvetica,Arial,sans-serif")
 
-RTL = {"ar", "fa"}
+RTL = {"ar", "fa", "ug"}
 
 # 下载按钮:语言 -> (上面的小字, 大字);大字后面统一跟一个弱化的 APK
 DOWNLOAD = {
@@ -49,6 +49,8 @@ DOWNLOAD = {
     "id": ("UNDUH UNTUK", "Android"),
     "ar": ("تنزيل مجاني", "Android"),
     "fa": ("دانلود رایگان", "Android"),
+    "ug": ("ھەقسىز چۈشۈرۈش", "Android"),
+    "ug-Latn": ("HEQSIZ CHÜSHÜRÜSH", "Android"),
 }
 
 # Star 按钮上面的小字;大字统一是 Star(GitHub 按钮上就是这个词)
@@ -66,6 +68,8 @@ STAR = {
     "id": "SUKA?",
     "ar": "أعجبك؟",
     "fa": "خوشت آمد؟",
+    "ug": "ياقتىمۇ؟",
+    "ug-Latn": "YAQTIMU?",
 }
 
 # Star 卡片:语言 -> (标题, 说明)
@@ -90,6 +94,10 @@ CARD = {
     "ar": ("إن وفّر عليك Mika وقتًا، فامنحه نجمة", "اضغط ★ Star أعلى صفحة المستودع ليكتشفه مزيد من الناس"),
     "fa": ("اگر Mika به کارتان آمد، به آن ستاره بدهید",
            "روی ★ Star بالای صفحهٔ مخزن بزنید تا افراد بیشتری پیدایش کنند"),
+    "ug": ("مۇكا ۋاقتىڭىزنى تېجىگەن بولسا، بىر Star بېرىڭ",
+           "ئامبار بېتىنىڭ ئۈستىدىكى ★ Star نى چېكىڭ، تېخىمۇ كۆپ كىشى ئۇنى تاپالىسۇن"),
+    "ug-Latn": ("Muka waqtingizni tëjigen bolsa, bir Star bëring",
+                "Ambar bëtining üstidiki ★ Star ni chëking, tëximu köp kishi uni tapalisun"),
 }
 
 

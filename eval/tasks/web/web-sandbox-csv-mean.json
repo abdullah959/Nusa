@@ -4,6 +4,7 @@
   "apps": [],
   "category": "read",
   "partition": "holdout",
+  "channel": "web",
   "requires": [],
   "expect": "succeeded",
   "checks": [

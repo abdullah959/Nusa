@@ -2,7 +2,7 @@
 
 从 [architecture.md](architecture.md) 第 16 节拆出,按代码现状写,带类名和文件路径。
 
-原生豆包流式语音识别 2.0 可在语音输入页单独配置，实时上传 PCM 并返回中间全文；凭据独立加密，不经方舟聊天模型路径。协议、生命周期与测试限制见 [doubao-asr.md](doubao-asr.md)。
+原生豆包流式语音识别 2.0 在语音目录里是火山引擎服务的识别模型，在「语音服务」页填这家服务的凭据接入（还没迁移到语音目录的老装法仍在语音输入页「边说边转的语音服务」一组里配置），实时上传 PCM 并返回中间全文；凭据独立加密，不经方舟聊天模型路径。协议、生命周期与测试限制见 [doubao-asr.md](doubao-asr.md)。
 
 「千问实时语音识别」也在同一组里配置（设置页三个分页：自建服务、百炼·北京、百炼·新加坡），共用 `LiveSpeech`（`voice/LiveAsr.kt`）：文字控制消息加二进制 PCM，按住时边传边出字，松开后等服务端的结束事件（`stopped` / `task-finished`）才交出最终文字，断开或超时算失败，不把中间结果当最终文字发给模型。自建服务只填地址，百炼的 API Key 按地域独立加密，可选填业务空间 ID；保存前试连一次，不送音频。见 [live-asr.md](live-asr.md)。
 
@@ -19,7 +19,7 @@
   语音输入和朗读各有一条备援链(`VoiceSelections.sttFallbacks`/`ttsFallbacks`,最多 `VoiceFallbacks.MAX` 个,改法和对话备援链一样,删模型、换链头时 `VoiceCatalogStore` 顺手收拾)。
   整个模型限流、过载(5xx)、连不上、超时才换下一个,判断只在 `VoiceFailover.canTryNext`,服务商错误交给对话链同一个 `FailoverPolicy.canFailover`。
   语音输入只有「说完再转写」的模型能当链头和备援,同一段录音依次交出去,每个最多等 `ProviderSpeech.TRANSCRIBE_TIMEOUT_MS`;流式识别、系统识别没有链。
-  朗读的备援用自己的默认音色(`TtsProtocol.GeminiTts` 的请求必须带音色,模型没记音色时用 `VoiceVoices.tts` 列的第一个),流式朗读只在交出第一段声音前换。
+  朗读的备援用自己的默认音色(`TtsProtocol.GeminiTts` 的请求必须带音色,模型没记音色时用 `VoiceVoices.tts` 列的第一个)。朗读不限字数,整条回答按句子分段一段一段读(`media/ReadAloud.kt`),模型能流式且语速是 1.0 时边合成边播,否则播这一段时先合成下一段(`VoicePlayer.playRequests`);没有流式、字数、保存音频这些开关。每一段各走一次备援链,只在这一段交出声音前换,已经开始播了就照常报错。
   只在真正运行时用链(`SttSelectionController.backupsFor`、`TtsSelectionController.createSpeaker`),设置页的试听、测试只试选中的那一个;转写音频文件和实时通话没有备援链。
   界面是 `voice/ui/VoiceFallbackSection.kt`,和对话备援链共用 `ui/components/FallbackChainCard.kt`。
 - **手机自带的朗读**(`voice/SystemTtsModel.kt`,适配器 `adapters/AndroidSystemTtsAdapter.kt`):内置模型 `android-system/system-tts` 走标准 `TextToSpeech`,每次合成新建引擎、合成到临时 WAV、用完即 shutdown;初始化和合成各有上限(`SystemTtsModel.INIT_TIMEOUT_MS`、`SYNTHESIS_TIMEOUT_MS`),引擎不响应或中途死掉按超时失败。
@@ -51,7 +51,7 @@
 - **换一个识别服务再试**:系统默认的识别服务可能只给系统自己的语音助手用,对别的 App 一个回调都不给。
   手机上登记了不止一个识别服务时(`SystemSpeech.services`),默认的不回话、手还按着,就点名试下一个,对别的 App 开放的先试,一次最多试 `SystemSpeech.MAX_ATTEMPTS` 个(`SystemSpeech.attempts`);点名试通的那个记下(`SpeechSettings.systemService`),下次先试它。
   通常只有一个服务时仍只试默认入口。
-  对 `SystemSpeech.serviceCompatibility` 限定的构建设备,即使只登记一个服务也保留点名候选,默认入口回客户端错误、手还按着且尚未听到字时改试下一个;松开或已有文字时只收尾,不再新开录音。
+  对 `SystemSpeech.serviceCompatibility` 限定的设备(设备档案认出安卓 14 起的 HyperOS),即使只登记一个服务也保留点名候选,默认入口回客户端错误、手还按着且尚未听到字时改试下一个;松开或已有文字时只收尾,不再新开录音。
   客户端初始化失败说明「自带识别未能启动」,不再归为麦克风被占用。
   诊断信息的 `[Speech]` 一段列出选择、自带识别的情况和手机上登记的识别服务(组件名、开不开放、要的权限)。 Mika 是默认数字助理时,系统的默认识别是 Mika 的占位服务,这时不试默认入口、直接点名试其余的(`SystemSpeech.defaultIsSelf`,见 [assistant.md](assistant.md))。
 - **服务商转文字与记住的方式**:`Transcriber` 按 `TranscribeMethod` 发请求,只按协议、不按模型名特判,报错走和对话模型同一套 `ModelHttp` 映射。
@@ -101,16 +101,15 @@
   清单由 `tools/voice-models/publish.py` 从手写的 `packs.json` 生成,单测会拦住没更新的清单。
 - **存放**(`VoicePackStore`):`filesDir/voice-models/<包id>/<版本>/`,staging 在 `voice-models/.staging/<包id>-<版本>/`。
   没有「已安装」记录文件:装没装只看版本目录在不在、清单里每个文件(含许可证)都在且大小对得上;装好后只核大小,不再重算哈希。
-  下好或导入的文件先在 staging 里逐个核过大小和 SHA-256,全部通过才整体改名成版本目录(同版本的旧目录先挪到 `<版本>.previous`,成功后删、失败挪回),然后删旧版本;中途失败只清 staging,已装的不受影响。
+  下好的文件先在 staging 里逐个核过大小和 SHA-256,全部通过才整体改名成版本目录(同版本的旧目录先挪到 `<版本>.previous`,成功后删、失败挪回),然后删旧版本;中途失败只清 staging,已装的不受影响。
   清理、提交、删除在同一把进程级的锁里。
   App 启动时清掉残留 staging 和清单里已没有的包,每个包只留一个能用的版本(当前版本,没有就留装着的旧版本),并给「文件装好、目录里却没登记」(在提交和写目录之间被杀)的包补登记。
   `BackupEngine` 不备份 `voice-models`。
-- **下载**(`download/VerifiedDownload.kt`、`VoicePackInstaller`):通用下载器一个任务按顺序下一组文件,每个文件各自按来源顺序试,先写 `.part`,下完整改名后再校验,失败就换下一个来源;任务按 key 区分,App 更新和各个语音包互不取消,同一个包同时只有一个任务(导入也占这把锁)。
+- **下载**(`download/VerifiedDownload.kt`、`VoicePackInstaller`):通用下载器一个任务按顺序下一组文件,每个文件各自按来源顺序试,先写 `.part`,下完整改名后再校验,失败就换下一个来源;任务按 key 区分,App 更新和各个语音包互不取消,同一个包同时只有一个任务。
   来源顺序:开着镜像时「用户镜像前缀 + Release 地址」(用户排的顺序)→ 官方 Release 地址(附件名是 `<包id>--<文件名>`)→ 上游地址。
   每个地址都过 `DownloadUrls.requireTrusted`:只认清单给出的地址本身,或 HTTPS 镜像前缀套在 Release 地址上;上游只认 HuggingFace 固定提交,和清单写明的、同样固定提交的 `raw.githubusercontent.com` 原始文件。
   下载走 `NetProxy`,不绑定 Wi-Fi;按流量计费的网络先弹窗写明大小;剩余空间少于包大小加 50 MB(`VoicePackStore.SPACE_MARGIN`)不开始。
   只在用户点「下载」时开始;进程被杀算失败,重试即可。
-- **导入**:系统文件选择器选一个 zip(文件可以在包 id 子目录里,也可以不在)或多个文件,按清单逐个核对文件名、大小和 SHA-256,不在清单里的忽略;缺文件或对不上就拒绝,并说出是哪个文件。通过后走和下载同一套 staging、提交。卡片上的「复制下载地址」给出各文件的 Release 地址,可以在电脑上下好再导入。
 - **推理后端与扩展点**(`OnDeviceBackend.kt`):`OnDeviceSttBackend`(`id`、`supports(family)`、`abiSupported()`、`load(InstalledVoicePack, EngineOptions)`)加载出 `OnDeviceSttEngine`(`transcribe(pcm, language)`,16 kHz 单声道 PCM 进、文字出,`language` 为 null 是自动;`close` 释放)。
   `OnDeviceBackends` 是后端注册表,和 `VoiceAdapterRegistry` 一样构造时传入列表,测试换成假的;`InstalledVoicePack.file(role)` 按 `role` 取文件,不按文件名;加载失败抛 `OnDeviceSttException`(`Missing`、`Corrupt`、`Kind.OutOfMemory`、`Timeout`、`Unsupported`)。
   接新模型分三种,越往后改动越大:sherpa-onnx 已接的 `family` 只在清单加一条、发一版 App;sherpa-onnx 支持但这里没接的类型,在 `SherpaOnnxBackend.modelConfig` 加一个分支;别的推理库新写一个 `OnDeviceSttBackend`,登记进注册表,库随 APK 发布。
@@ -129,7 +128,7 @@
 - **「自动」的顺序**(`SpeechResolver` 的 `SpeechChoice.Auto` 分支、`VoiceInput` 开会话,挑包在 `OnDeviceAuto`):① 手机自带识别能用 → 用它(能边说边出字,不变);② 否则,装好的、推荐给这次识别语言的语音包;③ 否则,装好的任意一个(按清单顺序,模型不支持这种语言时自动检测);④ 否则维持原来的 `Why.SystemNoResponse` / `Why.NoSystemNoModel`,提示里多一个「下载离线语音包」入口。
   只有自带识别不能用时才会走离线模型。
   「自动」没有备援链:`backupsFor` 只在选了具体模型时才返回链。
-- **通话不用语音包**:`CascadeEngine.listenRef` 把 `OnDevice` 模型排除掉,应用内通话和 AI 接打电话的听写模型列表里也不显示语音包;只装了语音包的用户,通话得到 `StandardBlocker.NoListenModel`,和只用手机自带识别的用户一样。整段识别放在通话里延迟太高,以后实测够快再单独放开。
-- **界面**(`voice/ui/VoicePacksSection.kt`、`VoicePacksViewModel.kt`):「设置 › 模型 › 语音 › 语音输入 › 离线语音包」单独一页,每个包一张卡片(名称、语言、大小、许可、状态、下载/取消/删除、从文件导入、复制下载地址),推荐给当前界面语言的排最前并标「推荐」;语音输入的选择列表里装好的包标「本机 · 离线」。不在首次启动时推销下载。
+- **通话里哪些识别能用**:手机自带识别听不到通话的声音;本机语音包只用一次出整句的(`OnDeviceCatalog.callCapable`:SenseVoice、Dolphin),Whisper 这类逐字生成的太慢,`CascadeEngine.listenRef` 和通话的听写模型列表(`callListenOptions`)都把它们滤掉,只有它们时通话得到 `StandardBlocker.NoListenModel`。本机包排在链头时,语音输入选的云端模型接在后面(`CascadeEngine.listenBackups`),本机加载失败、一句超时(`SttSelectionController.CALL_ON_DEVICE_BUDGET_MS`)或包被删了,这一句改走云端,电话不断。
+- **界面**(`voice/ui/VoicePacksSection.kt`、`VoicePacksViewModel.kt`):「设置 › 模型 › 语音 › 语音输入 › 语音包」单独一页,每个包一行(名称、语言、大小或「已下载」),右边一个按钮(下载 / 取消带百分比 / 删除;有新版是更新加删除,损坏是重新下载),下载失败的原因写在那一行下面;最下面一行「通过镜像下载」。推荐给当前界面语言的排最前并标「推荐」。语音输入页(`voice/ui/SpeechInputPage.kt`)的「这台手机」一组只列装好的包,选着的包文件不在时也列出并标「需要下载」;最后一行「语音包」进这一页。不在首次启动时推销下载。
 
 `content-transcribe` 技能是 Agent 转写**音频文件**,和这里的语音输入是两件事,互不依赖。

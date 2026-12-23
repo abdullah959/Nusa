@@ -2,6 +2,7 @@
 """把 plugins/ 下的每个插件打成可安装的 zip(manifest.json 在 zip 根,skills/scripts/docs 原样带入)。"""
 import json
 import os
+import re
 import sys
 import zipfile
 
@@ -36,6 +37,18 @@ def plugin_entries(src: str):
 # 清单里决定产物文件名的两个字段。缺了就打不出包,所以缺的时候要说清缺哪个。
 REQUIRED_KEYS = ("id", "version")
 
+# 这两个字段直接拼进产物文件名,所以形状也要在打包前就卡住:App 侧 PluginManifest.ID 的
+# 注释写明 id「同时用作 files/plugins/<id>/ 目录名,正则保证拼不出路径」,version 则必须是
+# SemVer。手写的清单写成 "com.example/x" 或 "1.0" 时,App 是拒收的(invalid_id /
+# invalid_version),而打包这边原来会拿它去拼路径 —— 拼出来的要么是跑出错外的栈,要么把
+# 产物写到 dist 外面,两种都比一句人话难查。正则抄的是 PluginManifest.ID 和 SemVer.RE。
+ID_PATTERN = re.compile(r"^[a-z0-9]+(\.[a-z0-9_-]+)+$")
+VERSION_PATTERN = re.compile(
+    r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+    r"(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?"
+    r"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$"
+)
+
 
 def read_manifest(p: str, src: str) -> dict:
     """读出插件清单;读不动就停下来说清是哪个插件、为什么,不抛 Python 的栈。
@@ -55,6 +68,13 @@ def read_manifest(p: str, src: str) -> dict:
     missing = [k for k in REQUIRED_KEYS if not m.get(k)]
     if missing:
         raise SystemExit(f"{p}: manifest.json is missing {', '.join(missing)}")
+    for key, pattern in (("id", ID_PATTERN), ("version", VERSION_PATTERN)):
+        value = m[key]
+        if not isinstance(value, str):
+            raise SystemExit(
+                f"{p}: manifest.json {key} must be a string, got {type(value).__name__}")
+        if not pattern.match(value):
+            raise SystemExit(f"{p}: manifest.json {key} {value!r} is not a valid {key}")
     return m
 
 
@@ -62,16 +82,24 @@ def build() -> int:
     os.makedirs(DIST, exist_ok=True)
     plugins = [d for d in os.listdir(ROOT)
                if os.path.isdir(os.path.join(ROOT, d)) and not d.startswith(".") and d not in ("dist", "examples")]
+    # id 是全局唯一的:App 把每个插件装到 files/plugins/<id>/,同一个 id 装第二个就盖掉
+    # 第一个。所以两个目录声明同一个 id 是清单的问题 —— 而且版本号不同时产物文件名不同,
+    # 打包这边原来一声不响地打出两个包,谁都看不出这是冲突。先认出来,报清楚。
+    seen = {}
     for p in sorted(plugins):
-        src = os.path.join(ROOT, p)
-        manifest_path = os.path.join(src, "manifest.json")
+        manifest_path = os.path.join(ROOT, p, "manifest.json")
         if not os.path.isfile(manifest_path):
             print(f"skip {p}: no manifest.json", file=sys.stderr)
             continue
-        m = read_manifest(p, src)
+        m = read_manifest(p, os.path.join(ROOT, p))
+        if m["id"] in seen:
+            raise SystemExit(
+                f"{p}: manifest.json id {m['id']} is already used by {seen[m['id']]}; "
+                f"one id installs over the other in the app, so the two plugins must not share it")
+        seen[m["id"]] = p
         out = os.path.join(DIST, f"{m['id']}-{m['version']}.zip")
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
-            for arcname, full in plugin_entries(src):
+            for arcname, full in plugin_entries(os.path.join(ROOT, p)):
                 zf.write(full, arcname)
         print(f"built {os.path.relpath(out, ROOT)}")
     return 0

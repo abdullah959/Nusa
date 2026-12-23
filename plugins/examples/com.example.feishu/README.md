@@ -1,8 +1,8 @@
 # 飞书消息（能力包示例）
 
 ```
-manifest.json         P1a：只带技能，可以直接安装
-manifest.full.json    P1b：加 send 工具（webhook），当前会以 only_skills_supported 拒绝
+manifest.json         只带技能，可以直接安装
+manifest.full.json    加 send 工具（webhook）；早期形状，现行校验会拒收（脚本要 .sh、权限要 run-scripts，见上一级 README）
 skills/feishu/SKILL.md
 scripts/send.py       工具脚本：POST 到飞书自定义机器人 webhook
 build.py              打 zip（只用 Python 标准库）
@@ -20,20 +20,16 @@ zip 条目统一用 `/`，只包含 manifest、`skills/` 和（工具版的）`s
 
 ## 安装后的行为
 
-### P1a（技能）
+### 技能
 
 - 插件技能名是 `com.example.feishu/feishu`，`skill_read` 可写 `plugin:com.example.feishu/feishu`。
 - 停用插件后，下一次任务里搜不到；卸载会删技能。
 
-### P1b（工具）
+### 工具（改成现行形状之后）
 
-- manifest 里的 `send` 变成 `mcp_com_example_feishu__send`，风险按 `external` 走现有审批。
-- 脚本约定：参数 JSON 由 P1b 写到 `MIKA_PLUGIN_ARGS` 指向的临时文件，脚本最后一行输出 JSON。
-- 没有 `network` 权限时不能联网；有权限时走 Mika 的全局代理。
-
-### P3（secret）
-
-- 正式用法应把 webhook/secret 放进插件设置（`secrets.bin`），脚本从 `MIKA_PLUGIN_SECRETS` 读，而不是每次把 webhook 放在工具参数里。现在的参数写法只是 P1b 阶段的过渡。
+- manifest 里的 `send` 变成 `plugin_com_example_feishu_send`（`plugin_<id 的点换成下划线>_<工具名>`），风险按 `external` 走现有审批。
+- 脚本在 App 进程里用 `/system/bin/sh <脚本> <参数文件>` 跑，参数 JSON 在 `$MIKA_ARGS_FILE`（也作第一个参数传入），脚本最后一行输出 JSON；App 进程里没有 python3。
+- 没有插件设置和插件 secret：webhook/secret 现在从工具参数读；不想让它进对话，就像 `mika.translate` 那样放进「环境变量」页，脚本从环境变量读。
 
 ## 手动验证工具脚本
 

@@ -5,10 +5,10 @@
 能力由 `CapabilityProvider` 按 `RunSpec` 装配(`core/assembly/RunAssembler.kt`、`TaskTools.kt`),每个 Run 开局装一次:
 
 - 按 `spec.capabilities` 选能力;无人在场的运行去掉追问、确认、接管、建定时、改画像这几个工具;只读运行只留只读工具(外加网页打开地址)。
-- 通用工具(`core/general/`)一直都在:`ask_user`、`hand_to_user`、`handle_obstacle`、`end_not_done`、`wait`、`view_past_screens` 等。
-  条件满足才提供的:`request_confirmation`(花钱前请用户同意;有确认关卡才有:询问模式、有人在场时)、记忆工具(访客模式和评测关掉记忆时没有)、知识与技能查阅(有知识目录才有,`LookupTools`)、`schedule_task`、`spawn_agent`、`history_read`(有运行记录、之前有记过运行的轮次才有)、`notices_read`(读这两天的通知原文,和存着的各天、各周、各月的归纳;主动能力开着、任务是机主自己的(手机上、渠道私聊、定时)才有)、`web_search`(用户在设置里配好网页搜索服务才有;没配时走浏览器)、`web_fetch`(不开浏览器直接取一页的文字;网页搜索选了 Ollama 时先经 Ollama 取,没取到再直接取;取不到正文时让模型改用浏览器)。
+- 通用工具(`core/general/`)一直都在:`ask_user`、`hand_to_user`、`handle_obstacle`、`end_not_done`、`wait`、`view_past_screens`、`web_fetch`(不开浏览器直接取一页的文字;网页搜索选了 Ollama 时先经 Ollama 取,没取到再直接取;取不到正文时让模型改用浏览器)等。
+  条件满足才提供的:`request_confirmation`(花钱前请用户同意;有确认关卡才有:询问模式、有人在场时)、记忆工具(访客模式和评测关掉记忆时没有)、知识与技能查阅(有知识目录才有,`LookupTools`)、`schedule_task`、`spawn_agent`、`history_read`(有运行记录、之前有记过运行的轮次才有)、`notices_read`(读这两天的通知原文,和存着的各天、各周、各月的归纳;主动能力开着、任务是机主自己的(手机上、渠道私聊、定时)才有)、`web_search`(用户在设置里配好网页搜索服务才有;没配时走浏览器)。
 
-除下面几节的 phone、web、sandbox 外,`core/cap/` 下还有:`audio/`(文字合成成音频、存进音乐库;没配声音模型不装)、`image/`(生成、改图、存相册;没配图片模型不装)、`video/`(见「视频」)、`transcribe/`(把工作区里的音频文件转成文字)、`phonedata/`(不经界面直接读写短信、通话记录、联系人、日历、媒体、剪贴板、系统设置等,权限由内置助手一次授好)、`devicefiles/`(列出手机上的文件、记目录用途)、`root/`(已 root 且用户打开时的 root 命令)、`wechat/`(把结果发到机主微信)、`mcp/`(MCP 客户端,接用户在「MCP 服务器」里加的服务)。
+除下面几节的 phone、web、sandbox 外,`core/cap/` 下还有:`audio/`(文字合成成音频、存进音乐库;没配声音模型不装)、`image/`(生成、改图、存相册;没配图片模型不装)、`video/`(见「视频」)、`transcribe/`(把工作区里的音频文件转成文字)、`phonedata/`(不经界面直接读写短信、通话记录、联系人、日历、媒体、剪贴板、系统设置等,权限由内置助手一次授好)、`devicefiles/`(列出手机上的文件、记目录用途)、`root/`(已 root 且用户打开时的 root 命令)、`channel/`(把结果发到机主绑定的消息渠道,微信、Telegram、Discord、Slack;工具 `channel_send_owner`)、`wechat/`、`telegram/`、`discord/`、`slack/`(各渠道的 API 客户端)、`mcp/`(MCP 客户端,接用户在「MCP 服务器」里加的服务)。
 AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
 
 ## phone:手机 App
@@ -21,12 +21,13 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
   静音按「包 + 用户」作用(`AppAudioKey`:本来那份是包名,另一份是「包名@用户编号」,内置助手的 `*InUser` 几个接口带 `--user`),分身、工作资料里的那份单独静,不连带用户手上本来那份。
   不静的:Mika 自己;没有桌面入口的系统包(系统界面、选择框、权限框);用户此刻在主屏看得见的(助手 `visibleOnMainScreen`,看不清主屏时按在用算)——静音按包作用,静了用户手上的也没声,这种照实在进度通知上提示「该 App 可能会出声」,静音命令失败时也一样。
   静音命令成功不等于没声(#1211):任务中每 3 秒核对一次系统报告的「此刻真在出声」(助手 `audibleApps`,规则在 `app/cap/phone/shell/AudiblePlayback.kt`:播放器在播,且安卓 14 起记的静音原因 `getMutedBy` / `dumpsys audio` 的 `mutedState` 为空;被 PLAY_AUDIO、App 自己的音量、音量曲线静掉的都不算)。静上了却连着两次在出声,就是这台手机的 PLAY_AUDIO 没拦住:先走第二条路,给它此刻在播的播放器套一条音量恒为 0 的 VolumeShaper(助手 `silencePlayers`,和系统压低别的 App 声音同一条路;恢复 PLAY_AUDIO 时一并撤掉),还在出声才提示「该 App 可能会出声」;Mika 屏上在出声、还没静过的别的 App 照常静。小窗的声音按钮按 `AppMuter.silenced`(真静着的)显示。系统不报静音原因(安卓 14 以前)时不核对,照命令结果算。
-  设置里关掉静音时一个也不静。
+  静音一直开着(Mika 内部定的,不给调)。
   任务收尾时 `AudioMute.restoreAll` 把这次静过的全部还原,包括中途静上的;静音前的原模式记在内置助手的记录文件里(`app/cap/phone/shell/AudioMuteLedger.kt`),助手启动时先恢复上次没来得及恢复的。
   静上的 App 之后出现在用户主屏上(被挪过去、用户自己打开、任务停着时切过去),窗口一变就检查(间隔不短于 0.5 秒),当场还回声音(`AppMuter.releaseShownOnMain`),回到 Mika 屏上再照常静;用户在接管里明确要再静的(`muteAgain`)不还。
   几个进行中的任务(主任务、子任务、条件检查)静同一个 App 时,原值只认最早那份(别的任务记录里有就沿用,不把已静的值当原值),收尾时还有别的进行中任务占着就只删自己的记录、不写系统设置,最后一个收尾的写回;崩溃后 `TaskRecovery` 恢复遗留记录时同样跳过仍被进行中任务占着的,三处都在同一把锁下。
   恢复规则:原来明确是 allow/ignore/deny 等的照原样写回,没设置过的写 allow、不写 default(安卓只认 allow 才放声音),只动记录里的包。
 - **虚拟屏的方向**:虚拟屏建好后先设成全屏窗口模式(`setFullscreenWindowingMode`,有的系统默认给新屏 freeform),拿不到接口退回 `wm set-display-windowing-mode`。
+  Android 16 起主屏熄灭时顶层焦点窗口可能为空,导致系统暂停更新所有屏的无障碍窗口。内置助手为还在使用的可信任务屏共用一块临时小屏,只在主屏熄灭时打开空白的 `ScreenOffFocusActivity` 提供焦点。它不接收触摸,不计入 Mika 前台界面,主屏亮起或最后一个任务屏释放时一同销毁。不支持额外建屏的设备保留原来的任务屏和读屏结果。
   为了不抢主屏焦点,虚拟屏带 STEAL_TOP_FOCUS_DISABLED,有的系统因此不采纳后台屏上 Activity 的转屏请求,横屏 App 被缩在竖屏里加黑边。
   安卓 14 起,有 Mika 的屏时内置助手开一个方向监听(`app/cap/phone/shell/DisplayOrientationWatch.kt`):向任务管理器登记任务栈监听(ITaskStackListener),任务一变就合并成一次扫描(`CoalescedScan`,50 毫秒内的事件只扫一次);登记不上时退回每 500 毫秒扫一次,只在还有 Mika 的屏时扫,屏都放掉后停下。
   每次扫描(`ShellService.syncDisplayOrientations`)在锁里只拍一份 Mika 屏的快照,查任务、读字段、改方向都在锁外,不挡建屏、放屏;对每块 Mika 屏读最上面任务的 letterbox 字段(`appCompatTaskInfo`:15 起有 `topActivityBoundsLetterboxed`,14 直接读任务里的应用窗口宽高,但部分 letterbox 模式不填宽高);尺寸有效时按应用窗口的横竖计算,否则用监听保存的 Activity/Task requestedOrientation 判断固定横竖请求(静态 `topActivityInfo` 不反映运行时 `setRequestedOrientation`,不能替代回调),再和屏此刻的方向算出该转到哪(纯逻辑 `DisplayOrientation.rotation`,一致就不动),用隐藏接口 `IWindowManager.freezeDisplayRotation` 只锁这块屏,接口不可用时退回 `wm user-rotation -d <屏> lock <方向>`;主屏不碰。
@@ -60,7 +61,7 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
   找到配对窗口就发「输入配对码」(无障碍在读码时才晚 5 秒),动作「填配对码」带 RemoteInput(不要求解锁、不给生成的回复);没人填就隔 8、20、40 秒再弹,最多三次,每次都重新响铃弹出,已换成别的内容就不再弹。
   填的码先在本地规范(空格、各种横线、全角数字)并校验 6 位,不对当场在同一条通知里提示、不去试;对的马上换成「正在配对…」(配对开始前一直是它,不按填码前的状态再算一条),成功变「配对成功」后自己消失;码不对、过期或窗口关了,在同一条通知里说去拿新码再填,输入框留着。
   无障碍没开时引导页用三行编号小图示讲这三步,页面里直接填码的兜底照旧。
-  设置向导(`app/settings/ui/PhoneSetupScreen.kt`)的状态机是纯函数 `PhoneSetupFlow`(`core/device/shell/PhoneSetupFlow.kt`),打开无障碍设置后，引导会等服务连上并由用户点「我已经打开了，下一步」。
+  设置向导(`app/settings/ui/PhoneSetupScreen.kt`)的状态机是纯函数 `PhoneSetupFlow`(`core/device/shell/PhoneSetupFlow.kt`),打开无障碍设置后，引导会等服务连上并由用户点「开始自动设置」。能自动协助时(`AssistedDeveloperSetup.kt`)系统里没有无线调试的手机,开完开发者选项和 USB 调试就停(`AssistOutcome.NeedsComputer`),把 Mika 叫回前台,引导页换成「用电脑启动一次」;不管自动还是手动,没有无线调试的手机前几步做完就是这一屏(`SetupScreens.pick`)。
   开发者选项、USB 调试、无线调试读到开启时会自动打勾，读到关闭时会停在对应步骤。
   需要手动确认时，向导将确认记进 `SetupInputs.confirmed`。
   用户可以跳过无障碍并手动配对，也可以从通知或向导页输入配对码。
@@ -81,14 +82,14 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
   Mika 的无障碍服务可能因为两种原因停掉:进程被系统杀掉后,系统把它当成崩溃了,设置里还开着却不再绑定;被强行停止时,系统直接把它从无障碍列表里拿掉。
   `BuiltinShellRecovery.start` 同时看着系统列表里有没有 Mika 的服务、服务实例连没连上和助手的状态(都有回调,不轮询);服务没在运行超过 3 秒、又有办法写系统设置时(App 自己有修改系统设置的授权就直接写,不用等助手,无线调试关着也能修;没有授权才等助手在运行),由 `AccessibilityRepair`(`core/device/shell/AccessibilityRepair.kt`)经 `RecoveryPermissions.restartAccessibility` 把它打开:列表里没有就直接加上,有却没绑定就去掉、停一下再加回去,系统就会重新绑定;等服务连上才算修好;加回失败时把原来的列表(连同总开关)写回,仍按失败算。
   开机后用户还没解锁过一次时(`UserManager.isUserUnlocked` 为假)服务本来就绑不上,这时不修,状态卡片也只说解锁后会恢复;收到 `ACTION_USER_UNLOCKED` 后再判断一次,还没连上就照常修。
-  不分是谁关的,一律自动打开,只有在 Mika 里关掉了「替我打开无障碍」才不管;每次卡住最多试两次,还不行就停下,留给界面上手动处理的提示。
+  用户在系统设置里亲手关掉的不写回:Mika 开着时看到它从列表里没了、过了 3 秒还没回来(没了和断开分两次到、或在等的时候才没了都算),就当用户关掉的,记在 `RecoverySettings.accessibilityUserOff`(跨进程、跨重启记着),之后不再自动打开,直到用户自己再打开(系统设置里,或 Mika 状态卡的修复按钮)才清掉。这是给检测无障碍的银行、支付 App 留的出口(#1485)。强行停止时进程先被杀,看不到它出列表,下次启动时不在列表里照旧当被拿掉来修;自己去掉再加回只停一两秒,不会被当成亲手关掉。别的情况(崩溃后在列表里却没绑定、进程被杀后被拿掉)照旧自动打开;每次卡住最多试两次,还不行就停下,留给界面上手动处理的提示。
   修好了只在设置页那一项下面说一句时间。
   任务接上手机时照常等无障碍服务 5 秒;正要修或正在修(`AccessibilityRepair.phase`)就接着等到修完(最长约半分钟),放弃了才报手机不可用。
-  只在安卓 13 及以上启用。
+  只在安卓 12 及以上启用。
   助手起来后就不再需要无线调试,但重新启动它(重启手机、Mika 更新、助手没了)要靠无线调试,而安卓原版在 Wi-Fi 断开时、重启后都会把它关掉。
   「自动打开无线调试」:看门狗要起助手、无线调试却关着,且连着 Wi-Fi 时,由 `WirelessDebuggingAutoOn`(`core/device/shell/WirelessDebuggingAutoOn.kt`)把 `adb_wifi_enabled` 写成 1 再照常连接;Wi-Fi 连上时(网络回调)助手不在也会这样做。
   只开不关,不碰 USB 调试和开发者选项。
-  只由 App 自己写(要有修改系统设置的授权,和「重启后自动恢复」共用,两项都关掉才收回;要起助手时没有别的连接可用),没授权或用户关掉这一项就不写,界面照旧给手动打开的办法。
+  只由 App 自己写(要有修改系统设置的授权,和「重启后自动恢复」共用,两项都关掉才收回;要起助手时没有别的连接可用),没授权、用户关掉这一项、或这台手机没有无线调试(见 `WirelessDebuggingAvailability`)就不写,界面照旧给手动打开的办法。
   原版在不允许的 Wi-Fi 上会马上把开关拨回 0 并弹框问用户:写完 3 秒内读到拨回就停下,状态报「这个 Wi-Fi 还没允许无线调试」(`BuiltinShellFailure.WifiNotAllowed`),请用户亲手打开一次并勾选「始终允许」,直到换了 Wi-Fi、用户亲手打开、点了重试或助手起来了才再写,不会反复弹框;写入被拒、或连着写了 3 次助手都没起来也停下;两次写之间按 10 秒起翻倍的间隔拉开。
 - **Root 启动与 Root 命令**:手机本来就有 `su` 时,设置 › 高级才显示独立 Root 页(`app/settings/ui/RootSection.kt`),能力检测只看通用 `su` 路径,不执行授权请求、不识别具体 root 实现。
   助手启动没有可见开关:用户首次亲手点授权后,`RootControl` 才请求 `su 2000`,并持久化明确的 shell UID 授权结果;`RootStart.of` 在没有历史答复时始终为 Off,所以打开 App、看门狗重启或能力刷新都不会突然弹授权。
@@ -109,11 +110,11 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
   没配对时收下助手,引擎记下「是电脑起的」(`BuiltinShellPlatform.usbStarted`),状态照常是运行中,后续(补上那几项能力、打开无障碍)和配对后一样:`commandRunner` 助手在时经助手的 `runCommand` 跑命令,不在才连已配对的 adbd。
   助手起来后,若本机端口开着,Mika 趁用户在手机旁让这个端口认下自己的钥匙(`BuiltinShellEngine.askLocalPort`,系统弹「允许 USB 调试」);认下后重新启动方式是 `HelperRestart.LocalPort`:到下次重启前,助手停了、Mika 更新了,Mika 都经 `127.0.0.1:5555` 自己再起助手,不用电脑和配对;端口不再认 Mika 的钥匙时清掉这个记录。
   手机重启后端口关了,这样起的助手也没了;没配对过时 Mika 自己起不来,新进程先等一会儿(还活着的助手会自己来交接),等不到就报 `BuiltinShellFailure.UsbHelperStopped`(「手机助手已停止」:再在电脑上跑一次命令,或配对无线调试让它自动恢复),开机自动恢复也不去动无线调试;解除配对把这个记录一并清掉。
-  引导页平时不给这条路,只在需要时(`SetupView.usbFallback`,由 `PhoneSetupFlow` 算)在当前这一步里放一张卡片「这台手机打不开无线调试?改用电脑启动」,是一句说明、命令和复制按钮。
-  需要的情况:系统里没有 `adb_wifi_enabled` 这项设置(`SetupInputs.wirelessMissing`;原版安卓 11 起开机时总会把它写成 0 或 1,开着关着都读得到,读不到说明系统没带无线调试,读出错不下结论);用户在无线调试一步点了「找不到无线调试?」(这一步平时唯一的一行提示);配对窗口一直找不到、连不上、电脑起的助手停了,或用户说开了无线调试、助手却读到关着;停在无线调试一步、配对一步(还没找到配对窗口)或自动连接(`PhoneSetupFlow.stallPoint`)45 秒没有进展(`SetupInputs.stalledMs`,换了地方从头算)。
+  系统里没有无线调试时,开发者选项和 USB 调试做完,引导页整屏就是「用电脑启动一次」(命令、复制、等电脑运行)。有无线调试的手机平时不给这条路,只在需要时(`SetupView.usbFallback`,由 `PhoneSetupFlow` 算)在手动清单的当前这一步里放一张卡片「这台手机打不开无线调试?改用电脑启动」,是一句说明、命令和复制按钮。
+  需要的情况:系统里没有无线调试(`SetupInputs.wirelessMissing`;原版安卓 11 起开机时总会把 `adb_wifi_enabled` 写成 0 或 1,开着关着都读得到,读不到说明系统没带无线调试,读出错不下结论;华为 EMUI/HarmonyOS 保留这个键却把入口和网络确认框一起删掉,关着时也按没有算,见 `WirelessDebuggingAvailability`);用户在无线调试一步点了「找不到无线调试?」(这一步平时唯一的一行提示);配对窗口一直找不到、连不上、电脑起的助手停了,或用户说开了无线调试、助手却读到关着;停在无线调试一步、配对一步(还没找到配对窗口)或自动连接(`PhoneSetupFlow.stallPoint`)45 秒没有进展(`SetupInputs.stalledMs`,换了地方从头算)。
   前两项要走到无线调试一步才给(电脑启动也要先做完开发者选项和 USB 调试)。
   卡片出现过就留着(记进 `SetupInputs.usbAsked`),到成功为止。
-  不拿「写了 1 又被拨回 0」当信号:原版在没被允许的 Wi-Fi 上也会这样(会弹框问用户),正常手机上会误报;无线调试页面也没有单独的公开跳转入口能拿来判断。
+  不拿「写了 1 又被拨回 0」当信号:原版在没被允许的 Wi-Fi 上也会这样(会弹框问用户),正常手机上会误报;华为这类把入口裁掉的机型按厂商判断(`DeveloperSettings.wirelessDebuggingMissing`),不看写入结果;无线调试页面也没有单独的公开跳转入口能拿来判断。
 - **Mika 被杀后由助手拉起来**:系统或清理工具结束 Mika 的进程(强行停止时系统还会把 Mika 的无障碍服务从 `enabled_accessibility_services` 里拿掉),悬浮胶囊跟着没了。
   内置助手不跟着死:它从交接时拿到的 Mika 令牌的死亡通知得知(`HelperProcess.onAppDied`),先等 `HelperRestorePolicy.GRACE_MS`(8 秒),这段时间里 Mika 自己回来(uid 重要性监听报它起来、重新交接)就不动手;没回来,就按 Mika 最后交来的心愿(`RestoreWish`,经 `IMikaShell.setRestoreWish`)决定:胶囊设成一直显示、或者死时有任务在跑才拉,否则(比如用户亲手强行停止、胶囊只在任务时显示)让它停着。
   拉的时候先把 Mika 的无障碍服务追加回列表、打开 `accessibility_enabled`(`RestoreCommands.accessibility`,别的服务一个不动;只在用户没在 Mika 里关掉「替我打开无障碍」、并且 Mika 活着时列表里确实有它时才写,用户趁 Mika 活着在系统设置里关掉的不替他打开——列表里没了要过 3 秒才算数,免得强行停止那一下把心愿改掉),再照常重新交接:拿 Mika 交接用的 provider 时系统把它的进程起来(shell 能拿任意 App 的 provider,`content` 命令用的就是这条路;provider 不受后台启动服务的限制,也不显示界面),`MikaApp.onCreate` 照常跑,胶囊、看门狗、无障碍自动打开都跟着起来。
@@ -123,7 +124,7 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
   配过对时 Mika 一启动看门狗就起助手(`BuiltinShellEngine.start`:没人来交接就在 3 秒后经已配对的连接起一个,不必等任务要用),这样它才在场;没配对就不去连。
   有的系统会另外关掉后台的 App,设置 › 悬浮胶囊下面一句话请用户在系统设置里允许 Mika 后台运行、自启动。
 - **读与操作**:无障碍服务(`app/a11y/MikaAccessibilityService.kt` → `app/cap/phone/a11y/ScreenAccessibility.kt`)按屏读控件树、在指定屏上做手势。
-  每次读屏先按控件树判它够不够用(`core/screen/uistate/TreeQuality.kt`):有名字的元素够多、控件大多有名字、App 窗口里没有一大块一个字也没有的区域,才算明显够用,不识别文字;拿不准时用随 APK 自带的文字识别(`app/cap/phone/a11y/PhoneOcr.kt`)读一次,树里没有的字补出三行以上就算缺了一块(partial);树缺了一块或读不到(unusable)时一定识别文字(看不到图的主模型、回答来源和核查、`phone_collect` 都靠它);防截屏页面不识别。
+  每次读屏先按控件树判它够不够用(`core/screen/uistate/TreeQuality.kt`):有名字的元素够多、控件大多有名字、App 窗口里没有一大块一个字也没有的区域,才算明显够用,不识别文字;拿不准时用随 APK 自带的文字识别(`app/cap/phone/a11y/PhoneOcr.kt`:ML Kit 的中文和拉丁文两套,界面语言是维吾尔语时再加一套认阿拉伯维文的 Tesseract `ArabicScriptOcr`)读一次,树里没有的字补出三行以上就算缺了一块(partial);树缺了一块或读不到(unusable)时一定识别文字(看不到图的主模型、回答来源和核查、`phone_collect` 都靠它);防截屏页面不识别。
   补上的字(`core/screen/uistate/VisibleText.kt`)先去掉认错的行(置信度低、全是符号、以中文为主的屏上零碎的西文数字串),每行带 0–999 的位置和点击中心;树不够用时读屏结果写上 `treeQuality` 和一句提示:按屏上文字的中心点,没有字的控件(图标、图片、输入框)用看图定位,要往框里打字就给输入它的点或在 element 里说是哪个框,看整屏描述只在看不懂是什么页面时用(它慢好几倍,不拿来找一个控件)。
   主模型能看图、读不清时(「先读元素,必要时看图」已转正)还附上画面。
   识别文字前先等画面停稳(自绘界面几乎不发无障碍事件,事件安静了画面可能还在过渡),认的过程中换了整页就按新的一页再认一次,局部在动(动图头像、光标)照用(`app/cap/phone/a11y/StillFrameRead.kt`);树在读的过程中变了也照样识别。
@@ -147,7 +148,7 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
   双指手势只让时长浮动。
   控件自己的点击、滚动动作(`ACTION_CLICK`、`ACTION_SCROLL_*`)和输入不受影响。
   `GesturePacing.Instant` 和以前完全一样(测试用)。
-- **操作节奏**(设置 › 任务运行 › 操作节奏,`core/cap/phone/OperatingPace.kt`,存在 `FeatureFlags.operatingPace`):手势三种都像人,另外三样按它来——「快」(`FAST`,默认:动作之间不另停、打字一次写入、不设屏数上限;限制浏览快慢的 App 由按应用覆盖预置的「像人」照旧放慢)、「标准」(`STANDARD`:打字一段一段、动作之间稍停)、「像人」(`HUMAN`:所有 App 都按慢的那一套停留和打字)。
+- **操作节奏**(设置 › 手机操作 › 做事时 › 操作节奏,`core/cap/phone/OperatingPace.kt`,存在 `FeatureFlags.operatingPace`):手势三种都像人,另外三样按它来——「快」(`FAST`,默认:动作之间不另停、打字一次写入、不设屏数上限;限制浏览快慢的 App 由按应用覆盖预置的「像人」照旧放慢)、「标准」(`STANDARD`:打字一段一段、动作之间稍停)、「像人」(`HUMAN`:所有 App 都按慢的那一套停留和打字)。
   每个任务开头读一次(`TaskRun`),评测和真机验收经 `EvalHooks.operatingPace` 覆盖,缺省用「快」(`-e evalPace` / `-e livePace` 换成 `standard`、`human`),不改设置里的;核心的 `toolDispatcher` 默认 `AppPacing.Off`,`AndroidScreen` 默认 `TypingPacing.Instant`,测试照旧跑得快。
   - **打字**(`core/cap/phone/TypingPacing.kt` 纯逻辑):`AndroidScreen.typeText` 找到输入框后先按节奏一段一段写进越来越长的前缀(`ACTION_SET_TEXT`,对任何原生输入框都管用,中日韩文字照样),最后一段全文照旧交给 `typeAndVerify` 整段写入、读回核对、重试。
     拉丁字母每个字 60–170 毫秒,中日韩文字每个字 160–380 毫秒、连着的 1–3 个一起上屏(像输入法选词),标点、空格之后偶尔多停 0.3–0.9 秒;字多时几个字一段、至多 40 段,总时长至多 6 秒(限制操作快慢的 App 和「像人」:90–230 / 220–520 毫秒,停顿 0.5–1.4 秒,至多 60 段、12 秒)。
@@ -185,7 +186,8 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
   设闹钟、计时器是收着的手机一组里单用就够的入口(`Entry.Alone`,不展开整组),新日程是展开整组的入口,闹钟列表在组里;风险同打开 App(只改手机上的东西、不花钱,不要确认)。
 - **滚轮选择器**:时间、日期、地区这类一格一格转的滚轮,`phone_set_wheel`(滚轮或它此刻显示的那一项的编号、要显示的值)一次调用在端口里转到位,不用模型看一眼滑一格(`core/cap/phone/SetWheel.kt`、`app/cap/phone/a11y/WheelDriver.kt`)。
   给的编号可以是滚轮,也可以是它显示的某一项(自己画的滚轮常是选中的那一项):这时滚轮是往上找到的、和这一项横向对齐的那一列(不少于三项、间距差不多,`WheelMath.column`),同一块里并排的别的滚轮(时旁边的分)不读、不拖;往上找到的能滚的容器要横向罩着这一项的正中才拿来无障碍滚(整页的滚动区不算)。
-  按控件能做什么依次试:滚轮里有输入框(原版的数字滚轮有)就把值写进去、让它失去焦点确认(因此弹出的输入法收起来),读回来;能无障碍「往前 / 往后滚」(原版数字滚轮一下一格)就读出当前值,按 `WheelSteps` 一批至多 5 下地滚、每批读回重算,数字按数差定方向、看得出循环(…58 59 00 01…)就走近的一边,第一次读回时校正「往前」是变大还是变小,值不动了:看不出循环是这一边到头、目标不在范围里(`at_end`),看得出循环(没有头)是这一下没起作用、交给拖动(`not_moving`),一下转过不止一格、来回越过目标几次就交给拖动,至多 80 下;文字列表目标在眼前按位置差,不在就往一边扫、到头反过来;都不行(App 自己画的滚轮)就读这一列看得到的几项(无障碍读不到就认屏上的字)估一格多高和当前值,手指落在这一列横向正中、往上拖从靠下的一项起(往下拖从靠上的起,可以拖出这一列),按格数慢拖(不短于 1 秒,按节奏走时末尾停稳再抬手、不甩,免得转过头),读回后按实际转过的格数校准一格多高再补拖,至多 5 轮(`WheelDrags`);拖了值不动不算到头,只有看不出循环、往要去的那边已经没有项才是 `at_end`,否则换快划(0.4 秒)再试、只差一格的拖远一点,连着 3 次不动报 `not_moving`,提示模型自己用 phone_swipe 在这一列上划。
+  量中线之前先等控件停下来(页面打开的动画里量会差一格),之后跟着页面平移走。
+  按控件能做什么依次试:滚轮里有输入框(原版的数字滚轮有)就把值写进去、让它失去焦点确认(因此弹出的输入法收起来),读回来,上下的邻居也跟着换了才算数(`WheelMath.adopted`;拿不到焦点、又能滚的不写,直接滚);能无障碍「往前 / 往后滚」(原版数字滚轮一下一格)就读出当前值,按 `WheelSteps` 一批至多 5 下(每下隔 60ms,滚轮吞掉了就改成一下一下)地滚、每批读回重算,数字按数差定方向、看得出循环(…58 59 00 01…)就走近的一边,第一次读回时校正「往前」是变大还是变小,值不动了:看不出循环是这一边到头、目标不在范围里(`at_end`),看得出循环(没有头)是这一下没起作用、交给拖动(`not_moving`),一下转过不止一格、来回越过目标几次就交给拖动,至多 80 下;文字列表目标在眼前按位置差,不在就往一边扫、到头反过来;都不行(App 自己画的滚轮)就读这一列看得到的几项(无障碍读不到就认屏上的字)估一格多高和当前值,手指落在这一列横向正中、往上拖从靠下的一项起(往下拖从靠上的起,可以拖出这一列),按格数慢拖(不短于 1 秒,按节奏走时末尾停稳再抬手、不甩,免得转过头),读回后按实际转过的格数校准一格多高再补拖,至多 5 轮(`WheelDrags`);拖了值不动不算到头,只有看不出循环、往要去的那边已经没有项才是 `at_end`,否则换快划(0.4 秒)再试、只差一格的拖远一点,连着 3 次不动报 `not_moving`,提示模型自己用 phone_swipe 在这一列上划。
   认值、方向、循环、格数、一格多高这些纯算法在 `core/cap/phone/WheelMath.kt`(`"09"` 就是 `"9"`、`"40分"` 就是 `"40"`;选中项的无障碍名字常带状态词,`"已选中，21"`、`"Selected, 21"` 就是 `"21"`,整段只有一个数时取它;文字值也按标点切开的段比;系统单独报的 stateDescription 被拼进名字时先拿掉;只有一项标着 isSelected 时它就是选中的,否则是自己的上下范围盖住中线的那一项,都没盖住(有的滚轮只报上下两格)就按上下紧挨着的两个数推出中间那一格(39、41 中间是 40,59、01 中间是 00,11、1 中间是 12,`WheelMath.between`),推不出才退回离中线最近的;每次滚动、拖动、输入之后都等停稳(隔 0.35 秒连读两次值相同)再读,读到目标后停稳了再核对一次,不对就接着转,停稳的值对上才报到了;报给模型的 `value`、`from` 只留值那一段)。
   结果给 `value`(此刻显示的)、`from`、`attempts`、`method`(text、actions、drag),没转到时报 `wheel_at_end`、`wheel_unreadable`、`wheel_not_moving`、`wheel_not_reached` 并照实给此刻显示的值。
   读屏树里像滚轮的节点标 `wheel: true`(原版数字滚轮控件,或能滚、里面三到九项短值在正中竖着等距排开的,宁可漏认,`WheelMath.looksLikeWheel`、`ScreenReader.isWheel`)。
@@ -222,6 +224,21 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
   一批动作、手机脚本遇到它就停。
 - **接管**:需要用户亲手处理(登录、验证码等)时,`hand_to_user` 发通知;用户点「我来处理」,虚拟屏上的 App 挪到主屏;处理完点「处理好了」或「我自己做完了」挪回去,Agent 先重新读界面核实再继续;「跳过」不算办成(`app/takeover/Takeover.kt`)。多个任务的接管排队。
 - **用户打开了任务正在用的 App**:用户在主屏上打开它时,安卓把它的任务挪到主屏,任务暂停在「你打开了这个 App,用完点继续」,点「继续」之后再挪回虚拟屏;Mika 不自己判断用户用完没有,免得当着用户把 App 抽走(`app/task/TaskGate.kt`,发现挪走的是 `DeviceStateWatcher` 每半秒看一眼任务在哪块屏)。定时任务这类无人在场的运行没有人在等「继续」:最多等 10 分钟,到点没人点就以「你打开了这个 App,等了 10 分钟没人点继续」失败收尾(和无人值守时解不开锁屏同一条路),不再占着手机座位;用户在场、只联系得上的运行照旧一直等。
+
+### ChatGPT Skydive
+
+用户自己的 ChatGPT 账号(Mika 不预先按套餐拦,以 ChatGPT 回的为准;被拒 403 时可能是账号没有 Skydive,也可能是请求头里的客户端版本 `SkydiveProtocol.CLIENT_VERSION` 太旧——Plus 开放后旧版本号仍一律 403,换成新的才放行——两者应答相同,页面两种都提示;被拒时 `SkydiveClientVersions` 会去读仓库 main 上的 `docs/skydive-client.json`,有更新的版本号就记下并重试一次,所以官方客户端升级后改这个文件就行,不用发版,并给「重新连接」和「换一个账号」)接 OpenAI 的实时操作模型 Skydive:画面经 WebRTC 推过去,它回桌面鼠标键盘指令,Mika 换成触屏执行。Skydive 没有开放给第三方的接口,登录借用 Codex CLI 的公开 OAuth client(回调固定 `http://localhost:1455/auth/callback`),请求头按 OpenAI 自己的 macOS 客户端写,随时可能失效;默认没有,用户登录了才有。
+
+- 协议、指令换算、会话:`core/cap/phone/skydive/`(`SkydiveProtocol` 消息格式,`SkydiveDriver` 鼠标语义换触屏,`SkydiveConnection` 握手、收消息、执行并回执,下面两种会话共用,`SkydiveSession` 任务里的一次性会话,`SkydiveLive` 实时操控页的常驻会话,`SkydiveSignIn` 登录与刷新)。
+- 安卓一侧:`app/cap/phone/skydive/`。`SkydiveWebRtc` 用 libwebrtc 推 H.264(编码器按 `org.webrtc.AnyH264EncoderFactory` 挑手机上有的 AVC 编码器,硬件优先;原生库只带 arm64-v8a,别的架构不提供 Skydive);`SkydiveStage` 是实时操控页自己的虚拟屏,指令和用户触摸都由内置助手直接注入,不走任务那套核实;令牌加密存在 `settings/SkydiveAccountStore`。
+- 任务里:登录了就有 `skydive_operate`(能力 id `skydive`),模型把手机屏上的一段操作整段交给它;用不了(套餐、登录失效)时回到普通手机工具。
+- 实时操控页(页面 `Route.Skydive`,`skydive/ui/SkydiveScreen.kt`,聊天页右上角 ⋯ 进入,设计稿 `docs/design/prototypes/2026-12-21-skydive-voice-v7.html`):独立一页、不进聊天记录;白底,虚拟屏上除了 Skydive 的手指(小黑箭头)什么都不放,状态写在屏下面两行。
+  - 虚拟屏上先放 Mika 的桌面页 `SkydiveHomeActivity`:顶上搜索框(中文名、英文名、包名都认;Skydive 按 Cmd+空格 直接进搜索)、一行「最近用过」(`SkydiveRecents`)、下面三列全部 App,整格可点。搜索后按回车打开排在最前面的那个。打字时话里提到了装着的 App,就把准确名字附给 Skydive(`NamedApp.kt`),开不开由它按意思决定。
+  - 底部:左边打字,中间一颗主按钮管会话(在听点了暂停、干活点了停下、暂停点了继续),右边全屏(虚拟屏铺满,顶部一条半透明胶囊显示状态)。「点中间暂停」只教前 3 次(`SkydiveTeach`)。
+  - 暂停是真正断开 Skydive(不推画面、不耗额度),虚拟屏留着;2 分钟没动静、Mika 退到后台也自动暂停,后者回来自动续上(`SkydiveController`)。
+  - 每次连上先发一条只给它看的说明(`SkydiveProtocol.phonePrimer`):这是安卓手机;点了输入框直接打字(虚拟屏上不弹键盘、不显示光标,它看不到就不敢打字);发消息点发送按钮;返回用左上角箭头。任务里的 `skydive_operate` 同样带上;怎么开 App 那句按这块屏有没有自己的桌面(`SkydivePort.launcher`)给,任务的屏没有。
+  - 执行:滑动按距离定时长、终点停一下再抬手(不甩,`SkydiveDriver.settledStroke`);点在空白时靠到 24dp 内最近的可点控件(`TapSnap`);打字先用无障碍对焦点输入框粘贴、再直接写、最后才 Ctrl+V。快捷键它分三条发(`computer.hold` cmd、`computer.press` character=a、`computer.release`,release 和松开鼠标是同一条;系统快捷键按名字发,如 `computer.hotkey` name=spotlight),走 `ScreenPort.pressChord`(Cmd 当 Ctrl;内置助手目前只会按住 Ctrl),按不了就回失败,不把字符打进输入框。
+  - Skydive 在这个模式下不开口说话(实测没有声音),声音开关只在右上角 ⋯ 里。
 
 ## web:内置浏览器
 
@@ -329,8 +346,8 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
 ## sandbox:Linux 沙箱
 
 - 基于 PRoot 和 Alpine 3.22 的运行环境,随 APK 自带,App 启动时在后台离线解包(`app/cap/sandbox/RuntimePreparer.kt`、`RootfsInstaller.kt`);Mika 升级后自动重新解包。沙箱程序只有 arm64 版本,其他设备显示「此设备不支持(需要 arm64)」,模型也被告知不用这组工具。来源与构建见 `tools/sandbox/README.md`。
-- 每个对话一个工作区,沙箱里是 `/workspace`,跨消息保留;聊天里附加的文件放进 `/workspace/inbox/`;`share_file` 把文件存到手机的「下载/Mika」并在对话里显示为文件卡片;点卡片时网页、Markdown、PDF、图片和文本类文件在 App 里的查看页打开(`FileViewerActivity`,见第 15 节([ui.md](ui.md))),其余交给系统里能打开它的 App。
-- 默认联网,设置 → 高级 → 文件与计算环境里关闭「允许脚本联网」后才断网;设备无法隔离网络时,只有打开「允许脚本联网」才能运行(`AndroidSandbox`、`AdvancedSection` 的提示)。每个任务有累计运行时间预算,同一条命令反复失败会被叫停(`core/cap/sandbox/SandboxGuard.kt`)。
+- 每个对话一个工作区,沙箱里是 `/workspace`,跨消息保留;聊天里附加的文件放进 `/workspace/inbox/`;`share_file` 把文件交给用户:默认放进这段对话(复制到 Mika 私有的 `files/conversation-files/<对话>/`,`app/chat/KeptFiles.kt`,经 `AttachFilesProvider` 的只读地址打开),对话里显示为文件卡片、侧栏「文件」也列着,对话删掉时一起删(分支和原对话共用同一份文件,别的对话还在引用的那份留着,删到最后一段引用它的对话才删);用户要存到手机时(`download: true`,或查看页顶栏的「存到手机」)才存进「下载/Mika」;没有对话的沙箱(终端)和 `mika share` 照旧存进「下载/Mika」;点卡片时网页、Markdown、PDF、图片和文本类文件在 App 里的查看页打开(`FileViewerActivity`,见第 15 节([ui.md](ui.md))),其余交给系统里能打开它的 App。
+- 默认联网,设置 → 高级 → 运行环境里关闭「允许脚本联网」后才断网;设备无法隔离网络时,只有打开「允许脚本联网」才能运行(`AndroidSandbox`、`AdvancedSection` 的提示)。每个任务有累计运行时间预算,同一条命令反复失败会被叫停(`core/cap/sandbox/SandboxGuard.kt`)。
 - **网络代理**:用的是设置 › 高级的「网络代理」(见architecture.md 第 12 节「网络代理」),这一页不再重复显示。只在允许联网的命令里给(`AndroidSandbox` 不联网时传空),经 `ProcRunner.env` 放进 `http_proxy`/`https_proxy`/`all_proxy`(大小写各一份)和 `no_proxy`(`LocalHosts.NO_PROXY`:本机、局域网网段和后缀直连);`https://` 代理只有这里的命令用得上。
 - **已用空间**:同一页下面一组(`SandboxUsageReader`,`app/cap/sandbox/SandboxUsage.kt`):合计、运行环境、技能、对话的工作区各占多少,再按对话列出工作区(按对话标题,对话已删掉的写「已删除的对话」,大的在前)。
   大小按目录树里的普通文件算,不跟进链接(`AndroidSandbox.treeBytes`)。
@@ -350,6 +367,8 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
 ## 看图
 
 有能看图的模型时(architecture.md §12),提供 `phone_describe`/`web_describe`(描述界面)和 `phone_find_visually`/`web_find_visually`(看图定位,`core/screen/vision/Locator.kt`:先在控件树里精确找,找不到才让模型框,再核对名字;定位准度没验证过的模型要有佐证,但这一屏的树不能用、或缺了一块而要找的不在树里时没东西可对照,框照样交出去,标 `unverified`,点完由效果说话)。
+佐证按便宜到贵取第一个拿得到的:框中心那个元素的名字就是要找的字;框和树里一个能点、能填的控件互相咬住(控件树不是看图模型说的,算得上佐证,图标在树里只是没名字时走这条);都没有才再让模型框一次,两次的框互相咬住、看到的字一致就算过。
+所以一次定位通常是两次看图调用(框选 + 红框复看),只有树里那一点上什么都没有时才到三次——第一个框已经复看确认过,第二个框又和它互相咬住,不再为它复看一次。
 描述界面一次要读整屏、写一大段,比定位慢好几倍:提示词里只让它在看不懂是什么页面时用,描述的要求(`roles/describe.md`)也只要简短的四段——可交互元素至多 15 行、每个几个字,不列不是控件的字,长列表只给前几项,线索至多两行。
 截图工具只在主模型能看图时提供。
 图形验证码不自己解,交给用户。
@@ -366,9 +385,9 @@ AI 电话能力在 `core/calls/`(§19([calls.md](calls.md)))。
 `video_generate`(用户在「模型 › 视频模型」里选了服务商和模型并打开才提供,每任务默认至多 1 个)提交异步任务、轮询、把结果边下边写进 `cache/video-gen/` 再写进 `/workspace/out/video/`,生成的视频随这一轮存进对话、画成卡片。进度(已提交、排队、生成中)按用户语言显示在任务卡片上。首帧图过大时先缩到长边 2048 的 JPEG 再发。
 
 视频生成是服务商声明出来的一项能力,不是每家都有。
-`core/model/VideoBackend.kt` 里一个 `VideoBackend` 声明一种协议:`serves(baseUrl)` 认哪些服务商地址(只认官方文档写明的地址,中转、自定义地址不认),`capabilities(model)` 给每个模型能做什么(时长范围、宽高比、清晰度、能否带首帧、带首帧时比例是否跟图走、能否要声音;认不出的模型给各模型都支持的那部分),`create(VideoEndpoint)` 建 `VideoModel` 适配器;`VideoBackends.all` 是登记表,现有两家:火山方舟 Seedance(声明在 `ArkSeedance.kt`、适配器在 `ArkSeedanceModel.kt`)和 OpenAI 的 `/videos`(Sora 2;声明和适配器都在 `OpenAiVideos.kt`,只认官方的 `api.openai.com`),每家的细节只在它自己的文件里。
+`core/model/VideoBackend.kt` 里一个 `VideoBackend` 声明一种协议:`serves(baseUrl)` 认哪些服务商地址(只认官方文档写明的地址,中转、自定义地址不认),`capabilities(model)` 给每个模型能做什么(时长范围、宽高比、清晰度、能否带首帧、带首帧时比例是否跟图走、能否要声音;认不出的模型给各模型都支持的那部分),`create(VideoEndpoint)` 建 `VideoModel` 适配器;`VideoBackends.all` 是登记表,现有七家:火山方舟 Seedance(声明在 `ArkSeedance.kt`、适配器在 `ArkSeedanceModel.kt`)、OpenAI 的 `/videos`(Sora 2;声明和适配器都在 `OpenAiVideos.kt`,只认官方的 `api.openai.com`),以及百炼万相、MiniMax 海螺、智谱、硅基流动、可灵五家(声明和适配器都在 `VendorVideos.kt`,提交、轮询、下载共用 `AsyncVideoModel`),每家的细节只在它自己的文件里。
 App 侧 `settings/VideoSelection.kt` 的 `VideoProviders` 按登记表筛服务商、核对存着的选择:设置页只列能生成视频的服务商,时长、宽高比、清晰度的选项来自所填模型的能力;存着的选择(`VideoChoice`:服务商、模型、协议 ID)在服务商被删、或地址改得不再说那种协议时为 `Stale`,不清掉(地址改回来还能用),设置页说明原因,`ProviderStore.videoModel` 不建模型,任务里也就没有这个工具,请求不会发到不说这种协议的地址。
-再接一家只要写一个适配器加一个声明、登记进 `VideoBackends.all`,工具、`AndroidVideoGenerationPort`、`TaskRun` 都不用改(服务商须先过「只接主流、可信的」审查)。服务商配了密钥池时,把 `VideoEndpoint` 的 `nextKey` / `keyLedger` 交给适配器,提交那一步走 `withKeyRotationOnFailure`(被上游拒绝就记账、换下一把,成功时把这把记回可用;两家都这么接),之后的查询、下载、取消固定用提交那把。
+再接一家只要写一个适配器加一个声明、登记进 `VideoBackends.all`,工具、`AndroidVideoGenerationPort`、`TaskRun` 都不用改(服务商须先过「只接主流、可信的」审查)。服务商配了密钥池时,把 `VideoEndpoint` 的 `nextKey` / `keyLedger` 交给适配器,提交那一步走 `withKeyRotationOnFailure`(被上游拒绝就记账、换下一把,成功时把这把记回可用;各家都这么接),之后的查询、下载、取消固定用提交那把。
 
 计费安全:提交请求不自动重发(关掉 OkHttp 的连接失败重试),请求发出后连接断了报 `VideoModelError.Unconfirmed`(不知道建没建成);轮询有总时限(默认 30 分钟),偶发的网络 / 5xx / 限流容忍几次,不因一次抖动丢下已在计费的任务;提交时带服务商允许的最短过期时间(方舟 `execution_expires_after` 为 1 小时),本地放弃的任务不会排很久之后才跑。
 提交之后因取消、本地超时或出错不再等时,尽力发一次取消(方舟 DELETE:只有排队中的能取消、不再计费;生成中的取消不了,会跑完并计费)。
@@ -386,7 +405,7 @@ App 侧 `settings/VideoSelection.kt` 的 `VideoProviders` 按登记表筛服务�
 对话的上文只带最近几轮的结局(`Conversation.context`:最多 5 轮、2,500 token),之前几轮读到的原文不带。
 `history_read`(`core/general/HistoryRead.kt`)让模型自己查:不带 `turn` 列出之前的轮次(新的在前,最多 20 轮:第几轮、用户原话、结局、开始时刻、还有没有详细记录);带 `turn`(1 = 刚过去的那一轮)读那一轮的完整结局、用户中途插的话、Mika 的进度说明(带了调用的回复里的字)和读到的原文(运行记录里的 `observed`,同样的原文只给一次),按条分页(`offset` / `nextOffset`,一页约 8,000 字,一条最多 2,000 字),不带截图。
 只认这次运行开局带来的、同一个对话的轮次(`RunSpec.priorTurns` 里的 `Turn.runId`),别的对话、别的运行查不到;只读。
-原文取自运行记录(`core/run/record/RunRecords.kt`,app 一侧是 `RunStore.reader()`,在 IO 线程上读),落盘时已脱敏、截短,读出来原样给;网页一类不可信的照样包进 `<untrusted>`。
+原文取自运行记录(`core/run/record/RunRecords.kt`,app 一侧是 `RunRecordStore.reader()`,在 IO 线程上读),落盘时已脱敏、截短,读出来原样给;网页一类不可信的照样包进 `<untrusted>`。
 读到的原文作为观察交给核查(来源记为 `history`),回答里用到之前读到的值时有据可查。
 运行记录只留最近 30 次,更早的那一轮只剩结局(`recorded=false`)。
 有运行记录、之前有记过运行的轮次时才提供,这时上文末尾多一句提示(`feedback/loop.md` 里的 history_hint 一条)。
@@ -396,7 +415,7 @@ App 侧 `settings/VideoSelection.kt` 的 `VideoProviders` 按登记表筛服务�
 ## 电脑连接:CLI 与 MCP
 
 两个方向。
-**Mika 作为 MCP 服务器**(电脑连接)已经接上,三种连法:经 USB(电脑用 adb 打开,只听回环)、经局域网 / 私有组网(用户在设置里打开,默认关),和经自托管远程网关(手机主动出站 WSS 连 `companions/relay/`,见下文 `RelayGateway` 与 [remote-mcp.md](remote-mcp.md));三种通道都能走 CLI(`/api/v1`)或 MCP(`/mcp`),引导页 `McpScreen` 先选协议再选通道;**Mika 作为 MCP 客户端**去连外部服务器(设置 › MCP 服务器):`core/cap/mcp/HttpMcpClient.kt` 走 Streamable HTTP(2025-03-26),`LegacySseMcpClient.kt` 走旧版 HTTP+SSE(2024-11-05),`StdioMcpClient.kt` 走沙箱里的本地进程;`McpOAuth.kt` 支持 OAuth 2.1 发现、动态注册、PKCE 与刷新,也可手动填 Bearer;工具按注解定风险、开局冻结,resources/prompts 合成只读工具。
+**Mika 作为 MCP 服务器**(电脑连接)已经接上,三种连法:经 USB(电脑用 adb 打开,只听回环)、经局域网 / 私有组网(用户在设置里打开,默认关),和经自托管远程网关(手机主动出站 WSS 连 `companions/relay/`,见下文 `RelayGateway` 与 [remote-mcp.md](remote-mcp.md));三种通道都能走 CLI(`/api/v1`)或 MCP(`/mcp`),设置页 `McpScreen` 按远近分组、不让用户选协议;**Mika 作为 MCP 客户端**去连外部服务器(设置 › MCP 服务器):`core/cap/mcp/HttpMcpClient.kt` 走 Streamable HTTP(2025-03-26),`LegacySseMcpClient.kt` 走旧版 HTTP+SSE(2024-11-05),`StdioMcpClient.kt` 走沙箱里的本地进程;三种传输的握手(initialize → 工具、资源、提示词目录)共用 `McpHandshake.kt`,请求的协议版本写在 `McpProtocol.kt` 一处;`McpOAuth.kt` 支持 OAuth 2.1 发现、动态注册、PKCE 与刷新,也可手动填 Bearer;工具按注解定风险、开局冻结,resources/prompts 合成只读工具。
 连接恢复在 `core/cap/mcp/McpLink.kt`:`McpLinkState` 是三种传输共用的「已断」标记(读循环结束、stdio 进程退出、HTTP 会话失效 404);`ResilientMcpEndpoint` 在连接已断时先重连握手再发,请求发出前就发现已断(`McpSessionLostException`)的重连后重发一次,已发出、等回复时断开的直接失败、不重发(结果未知,避免重复副作用),目录沿用第一次连接时的。
 外部 MCP 工具的长结果和结果里的二进制(图片、音频、文件)由 `ConversationMcpResultStore`(`app/mcp/`)写进当前任务工作区的 `mcp-results/`,模型再用 `read_file` 等工具读。
 对外工具名统一为 `mcp_<服务编号>__<工具名>`，非法字符替换为下划线；超过 64 字符或清洗后撞名的工具使用带 SHA-256 摘要的短名。
@@ -406,7 +425,6 @@ App 侧 `settings/VideoSelection.kt` 的 `VideoProviders` 按登记表筛服务�
 任务开头 `McpServerStore.connectionsFor` 并行连接所有启用项,整段最多等 15 秒(`CONNECT_BUDGET_MS`,和单个 server 自己给工具调用的超时分开),到点没连上的这次不接、关掉,记进健康状态(写明超时跳过),任务卡片上提示一句,不算任务失败;连上的当场归任务的 `ResourceScope`,收尾(结束、取消、失败、连到一半被停)时一起关。
 交给 `toolDispatcher` 的外部端点只有 `mcpServers` 一份列表,由 `TaskRun.mcpEndpoints()` 在一处拼好,以后别的来源也提供这类端点时拼在那里。
 stdio server 的进程活着时拿的是沙箱树的租约(`SandboxTree.lease`),不是普通的共享许可:要独占的(换根文件系统、重置、清工作区)一来先停掉这些进程、收回许可再动手,不等任务结束,也不怕漏关;之后这个 server 的调用照实报连接已断。
-低层工具会话(`core/mcp/McpServer.kt`)是另一个方向。
 用户文档见 [mcp.md](../mcp.md) 与 [cli.md](../cli.md)。
 电脑 CLI 使用普通 HTTP 任务 API,与 MCP 适配器并列,共用一份任务服务。
 The MCP client passes each connected server's `instructions` to the model as bounded, untrusted guidance. The same interface covers Streamable HTTP, legacy SSE and stdio; guidance does not change tool risk or grant user approval.
@@ -424,13 +442,16 @@ The MCP client passes each connected server's `instructions` to the model as bou
 - `McpRpc`(`core/mcp/McpRpc.kt`):Streamable HTTP 上的 JSON-RPC,只回单个 JSON、不开 SSE 流(规范允许),GET / DELETE 回 405,不发会话编号,服务端不发请求。
   两代协议都认:新一代(2026-07-28)每个请求在 `_meta` 里带版本和客户端能力,HTTP 头里的 `MCP-Protocol-Version`、`Mcp-Method`、`Mcp-Name` 要和正文一致(不一致 -32020),不认的版本回 -32022 并列出认的版本,支持 `server/discover`;老一代(2025-03-26 到 2025-11-25)先 `initialize` 握手,选双方都认的版本。
   工具参数不对、任务找不到是工具执行出错(`isError`),交回给对面的模型看;工具名不认得是协议错误。
-- `McpTaskTools`(`core/mcp/McpTaskTools.kt`):保留原有工具名、schema、MCP 提示文案与返回格式,把参数转为共用服务调用。`mika_run_task`(可带 `attachments`)/ `mika_steer_task` / `mika_task_status` / `mika_wait_task` / `mika_answer` / `mika_cancel_task` / `mika_list_tasks` / `mika_upload_file` / `mika_download_file` / `mika_export_task` 均不另存任务状态;上传、文件读取和导出与 HTTP 调同一个 `RemoteTaskService` 方法(`createUpload` / `appendUpload` / `discardUpload` / `readFile` / `export`)。付款、确认和手机接管不能被普通回答放行。
-- 另外三组手机工具由 `PhoneTools`(`core/mcp/PhoneTools.kt`)汇总,MCP 和 HTTP 共用,按构造时是否传入对应能力才注册(HTTP 发现响应对应 `device_control`、`calls`、`miniapps`、`miniapp_import`):`McpDeviceTools`(`mika_device_state`、`mika_wake_device`、`mika_unlock_device`)、`McpCallTools`(`mika_call_state`、`mika_call_dial`、`mika_call_answer`、`mika_call_hangup`、`mika_call_takeover`)、`McpMiniAppTools`(`mika_miniapp_list`、`mika_miniapp_query`、`mika_miniapp_run`、`mika_miniapp_authoring`、`mika_miniapp_open`、`mika_miniapp_save`、`mika_miniapp_import`)。
+- `McpDeskTools`(`core/mcp/McpDeskTools.kt`):MCP 对外只有三件工具,别的 AI 像用户一样跟 Mika 说话:`mika_send` 把用户原话交给一段对话的前台(等这一轮回完,或到手机定的时长先回 `replying`;时长不由对方填,`ClientHolds` 按每个客户端实际放弃的时刻学,请求的连接被对方关掉时 `ConnectionWatch` 看得到)、`mika_read` 按游标看新内容(要紧的立刻返回,普通进展攒着随下一次给;不带对话时列出最近的对话)、`mika_file` 分块上传(和任务接口同一份 `PendingUploads`)和取对话里的文件(图片按 MCP 图片内容返回)。
+  话进的是 `ExternalDesk`(`core/remote/ExternalDesk.kt`,app 实现在 `frontdesk/ExternalDeskEntry.kt`):和聊天页同一份 `DeskTurns`(同一段对话一个回话队列),前台带入口标记(`DeskPrompt.user(via = …)`,`roles/front_desk_via.md`:用户看不到卡片和进度条、回话要说全),这一轮记 `Turn.via`;返回的文字和前台自己看的历史是同一套写法(`DeskTranscript`、`DeskFeed`)。
+  认是哪个 AI 先看 OAuth 授权的客户端(`RemoteOAuth.ClientRef`,经 `HttpRequest.accessClient` 带过来),再看 MCP 报的客户端名;没带对话时接它最近说过话的那段(`files/external-desk/latest.json`),删了就开新的并在 `note` 里说明。它在 `mika_read` 里跟着时接上前台的入口,收尾的汇报写进对话、不发通知;要用户在手机上动手的交回兜底照常通知。
+  连接说明(`INSTRUCTIONS`)只说 Mika 是什么、怎么用:交给 Mika 的是用户的原话、不扩写(只加 Mika 看不到的材料),用户没说的一概不加(要求、限制、汇报格式、失败预案、步骤、重试、等待、解锁、什么时候停下问,都由 Mika 按手机上的设置自己处理,连理由和一个例子一起写明);Mika 的话原样给用户看。不给后台工具清单,也不列 Mika 的内部规矩:给了对方就按工具写步骤、把规矩当成要转达的话附在每句里。授权过的来源就是机主:前台派出的任务和手机上打字一样是机主的任务。
+- HTTP 接口(CLI、电脑端)这次冻结,照旧经 `RemoteTaskService` 直开任务;MCP 不再走这条路。手机工具由 `PhoneTools`(`core/remote/PhoneTools.kt`,和工具描述 `RemoteTool`、参数错误 `RemoteToolError` 一起)汇总,只给 HTTP 接口用(MCP 上亮屏解锁、打电话、小应用都是跟 Mika 说一句),按构造时是否传入对应能力才注册(HTTP 发现响应对应 `device_control`、`calls`、`miniapps`、`miniapp_import`):`DeviceTools`(`mika_device_state`、`mika_wake_device`、`mika_unlock_device`)、`CallTools`(`mika_call_state`、`mika_call_dial`、`mika_call_answer`、`mika_call_hangup`、`mika_call_takeover`)、`MiniAppTools`(`mika_miniapp_list`、`mika_miniapp_query`、`mika_miniapp_run`、`mika_miniapp_authoring`、`mika_miniapp_open`、`mika_miniapp_save`、`mika_miniapp_import`)。
 - `RemoteEndpoints`(`core/remote/RemoteEndpoints.kt`):完成传输认证后的共用协议路由,持有 `RemoteTaskService`,把 `/api/v1` 交给普通 API、`/mcp` 交给 MCP,并记录近期活动。它不认证连接,由调用者先完成对应入口的认证。
-- `RemoteTaskLog`(`core/remote/RemoteTaskLog.kt`):电脑交来的任务的记录(连接电脑页状态卡底部进入)。
+  MCP 经 `ProtocolEndpoint` 挂进来(实现是 core/mcp 的 `McpEndpoint`,装配时传给 `RemoteHost` / `RemoteEndpoints` / `RemoteAccess`),门口拒绝 `/mcp` 上的请求时也由它按 JSON-RPC 格式回错误。依赖只有一个方向:core/mcp 依赖 core/remote,core/remote 不引用 core/mcp(`PackageDependencyTest` 守着)。
+- `RemoteTaskLog`(`core/remote/RemoteTaskLog.kt`):经 HTTP 接口开的任务的记录(只在本机文件里,手机上不再单独列;别的 AI 来过的对话列在 让 AI 用 Mika 主页的「和 Mika 的对话」)。
   `RemoteEndpoints` 把每次请求的任务入口包一层 `LoggedRemoteTasks`,开任务成功时记一条:时间、经哪条路(USB / 局域网与私有组网 / 远程网关)、来源地址、过 `Redactor` 后截短的目标和任务编号(同一任务重发只记一次),存在 `files/remote_task_log.json`,只留最近 100 条。
   只是记录,不拦请求。
-  手机「电脑连接」页状态下面一行进去看(`app/mcp/ui/McpTaskLogScreen.kt`),有运行记录的按任务编号找到 run id 打开运行过程。
 - `CompanionApi`(`core/remote/CompanionApi.kt`):只读 Web 控制台的三个端点——对话列表、对话轮次(分页、截断)、正在运行的任务;数据由 `RemoteCompanion` 从 App 的对话存储与任务中心现读,不另存状态,也不进入执行路径。网关侧的 `/app` 页面和登录会话在 `companions/relay/console.go`(说明见 `companions/relay/CONSOLE.md`),另见 [anywhere.md](anywhere.md)。
 - `RemoteHost`(`core/remote/RemoteHost.kt`):局域网/USB 入口,持有 `RemoteAccess` 与 HTTP 监听,认证后交给共用路由。`bindAddress` 选择所有网卡或 IPv4 回环 127.0.0.1,与 ADB 转发一致。私有地址检查不因远程网关而放宽。
 - `RelayGateway` / `RelayClient`(`core/remote/`):HTTPS 配对与主动 WSS 通道,不跟随重定向,仅转发固定的 MCP POST。请求有独立编号、有界并发与正文,重复编号不执行,取消和断线中断等待;连接退避重建但操作不重放。网关已校验的用户授权不作为 USB 令牌透传,不伪造回环来源。隧道与本地入口共用协议路由,任务仍按现有远程来源处理。
@@ -440,13 +461,13 @@ The MCP client passes each connected server's `instructions` to the model as bou
 
 **App 一侧**:
 
-- 自托管远程方式:`RelaySettings`(`settings/RelaySettings.kt`)整份加密原子保存配对及开关,独立 Keystore 密钥;状态流只含非秘密字段。`McpRuntime` 将这一路与原有监听独立管理,远程开着时沿用 `McpService` 前台服务。通知的关闭动作同时关闭远程访问。配对本身不启用访问,关闭后保留配对,解除配对先关闭再到网关撤销。`RelaySection` 是 MCP 引导中的「远程」项,使用现有组件和中英繁体资源,不显示保存的令牌。
+- 自托管远程方式:`RelaySettings`(`settings/RelaySettings.kt`)整份加密原子保存配对及开关,独立 Keystore 密钥;状态流只含非秘密字段。`McpRuntime` 将这一路与原有监听独立管理,远程开着时沿用 `McpService` 前台服务。常驻通知只写一句「Mika 正在运行」,不带端口、远程访问说明,也没有关闭动作;要关在设置页里关。配对本身不启用访问,关闭后保留配对,解除配对先关闭再到网关撤销。`RelaySection.kt` 是「其他连接方式 › 自建网关」页(Tailscale 的步骤和「远程连接」页在 `mcp/ui/ConnectAiPages.kt`),使用现有组件和各语言资源,不显示保存的令牌。
 
 - 局域网那种:开关、端口存在 `files/settings/mcp.json`,访问令牌(32 字节随机数)和服务商的 Key 一样经 `KeyCipher` 加密存在 `mcp-token.bin`(`settings/McpSettings.kt`),默认关。
 - USB 那种(`settings/McpUsbSettings.kt`):另一个开关、另一个令牌,存在 `files/settings/mcp-usb.json`(连同打开时的开机编号 `Settings.Global.BOOT_COUNT`)。打开时生成令牌,已开着再打开沿用;监听起来后把连接信息写到外部文件目录的 `mcp-usb.json`(安卓 11 起别的 App 读不到,shell 读得到;令牌本来就要明文交给电脑,所以私有目录里也存明文);没开起来就删掉。关掉时忘掉令牌(下次换新的)、删掉两个文件。不跨重启:开机编号变了就按关着算,顺手清掉上次的文件。
 - 任务归属(`RemoteOwnership`):按令牌位认,不按令牌值——网络令牌位(局域网、私有组网、远程网关共用的那个令牌)记 `network`,USB 记 `usb`。换令牌(局域网手动换、USB 每次开机换)只撤销旧令牌的访问,原来的任务、附件上传、结果文件和导出照样归这个令牌位。旧版按令牌摘要记的归属,由 `McpSettings` / `McpUsbSettings` 启动时把当前令牌的摘要交给 `RemoteTaskHub.migrateOwner` 迁过来。
 - `McpModes`(`app/mcp/McpModes.kt`):两个开关怎么合起来。端口只开一个:局域网开着绑所有网卡(回环在内,USB 照样能连),只有 USB 开着只绑回环,都关就不听;服务收到的动作 `USB_ON` / `USB_OFF` / `TURN_OFF`(通知上的「关闭」,两种都关)改哪个开关。
-- `McpRuntime`(`app/mcp/McpRuntime.kt`)整个进程一份:有一种开着就起 `McpService`(`app/mcp/McpService.kt`,specialUse 前台服务,常驻一条低优先级通知,上面能直接关掉),服务在才监听;服务每次收到启动都 `sync` 一遍:监听方式变了(局域网开了、关了)就换一个监听,USB 开着就写连接信息;都关了就停服务、关端口。App 启动时写一次 「connect-computer.sh」。
+- `McpRuntime`(`app/mcp/McpRuntime.kt`)整个进程一份:有一种开着就起 `McpService`(`app/mcp/McpService.kt`,specialUse 前台服务,常驻一条低优先级通知,只写「Mika 正在运行」),服务在才监听;服务每次收到启动都 `sync` 一遍:监听方式变了(局域网开了、关了)就换一个监听,USB 开着就写连接信息;都关了就停服务、关端口。App 启动时写一次 「connect-computer.sh」。
 - `McpService` 对外开放、要求调用方持有 `INTERACT_ACROSS_USERS_FULL`:shell 有,普通 App 拿不到、adb 也授不了(和助手交接的 provider 用的同一道门),所以 `adb shell am start-foreground-service -n <包名>/.mcp.McpService -a com.wangzan101.mika.mcp.USB_ON` 只有电脑经 USB 调试才发得出。
   用前台服务而不用广播:安卓 12 起后台 App 一般不能自己开前台服务,而 shell 发起的前台服务启动按系统 uid 一类放行;进前台被拒时服务退出,不崩。
   清单测试(`ManifestProvidersTest`)守着这道权限。
@@ -461,33 +482,31 @@ The MCP client passes each connected server's `instructions` to the model as bou
   - 删对话:清掉这个对话的远程内容,留下已用过的编号做占位(保留收件时间),迟到的重试回 410,不会重新执行。
   - 保留:收件时和打开库时各清一次,只清已收尾的和占位——收件超过 30 天的,以及按收件先后排在最近 1000 条之外的;没收尾的不清。清掉后同一编号再来按新请求处理,所以去重只在这个窗口里成立。升级前只在内存里的编号无法恢复。
   - 回答直接交给 `TaskRun.answer`，停止经 `TaskService` 的 `ACTION_CANCEL_MCP` 处理，排队中的任务直接移出。只有在这里登记过的远程任务可以从电脑查询和控制。新对话照常请模型起标题。
-- 安全上的几道保证:付款和确认永远不能从电脑放行——`mika_answer` 只把回答交给等着追问的任务;`request_confirmation` 在非手机发起的运行里直接拒绝(`declined_remote`),`ApprovalPolicy` 对非手机发起的付款一律 Deny;CLI 或 MCP 发起的运行不管自主开关都按询问开工(`ApprovalControl.start(remote = true)`),所以自主模式也放不行付款。
+- 安全上的几道保证:付款和确认永远不能从电脑放行——HTTP 的回答接口只把回答交给等着追问的任务,经 MCP 来的话由前台按 `answer_task` 交过去,同样放行不了确认;`request_confirmation` 在非手机发起的运行里直接拒绝(`declined_remote`),`ApprovalPolicy` 对非手机发起的付款一律 Deny。
   手机上照常弹出提问、接管的通知。
   运行记录的开始事件写明来源(`RunEvent.TaskStarted.origin` = `mcp`,手机上发起的不写),概要里也有。
-- 设置页(`mcp/ui/McpScreen.kt`):顶部区分访问未开启、等待电脑请求、最近收到请求和启动失败;监听或开关打开不表示电脑已经连接。
-  先选 CLI / Skill 或 MCP,再选两者共用的 USB、Wi-Fi / 私有网络或远程网关方式。
-  CLI 只有安装和连接两步,connect 自带验连;网络方式提供 HTTP 根地址、令牌文件命令及令牌复制,MCP 则提供 /mcp 配置。
-  切换引导不改变权限。
-  顶部状态卡带「复制给电脑上的 AI」(复制给电脑上 AI 的安装连接指引,它自己选 Skill、CLI 或 MCP);「自己动手连」一行打开「从电脑使用 Mika」文档(`docs/computer.md`,非中文打开英文版);访问开关、查看历史和远程唤醒平铺在「允许电脑」,开了 Wi-Fi 时开关下面列本机地址(点一下复制);令牌、远程网关在「更多」,远程网关进自己一页(先选终端命令还是 MCP 客户端);端口被占时状态卡上「换个端口」;常驻通知由系统通知设置管。
-  地址和请求时间沿用页面内两秒刷新。
-  `ComputerAccessScreenTest` 验证引导切换、显式权限操作、状态和配置复制。
+- 设置页「让 AI 用 Mika」(`mcp/ui/McpScreen.kt` 读状态、接动作,各页在 `mcp/ui/ConnectAiPages.kt`):别的 AI 都经 MCP 连,路默认是远程连接(Tailscale),一层一页。
+  主页顶上一行是远程连接(`ConnectAiUi.hero`):就绪时只有「远程连接 · 已就绪」一行(点进去是账号、地址、退出 Tailscale,地址只显示,复制在「接一个新的 AI」里);Tailscale 登录和开公网的步骤就在卡里;远程没开、只开了 USB / Wi-Fi 时写「只在身边能连」和一个「去打开」;本机监听起不来时「换个端口」;都没开时一个「登录 Tailscale」(远程用自建网关时去网关页),这时又没有 AI 就只有这张卡。页面不显示「电脑是否连上」,监听或开关打开不表示有人连着。
+  下面依次是「接一个新的 AI」、「和 Mika 的对话」(进 `ExternalConversationsScreen`)、「已接入的 AI」和「其他连接方式」。「已接入的 AI」把经授权码的(`RemoteOAuth`)和凭令牌的(`TokenClients`,存在 `token-clients.json`)放一个列表(`ConnectAiUi.ais`),最近用过的在前,名字后面的小标签是经远程 / Wi-Fi / USB,点一个进单个 AI 的页:接入方式、怎么接的、第一次接入、最近用过、它交来的对话(按它报的名字对对话的 via,命令行对 `mcp-` 对话),最下面红字移除,没有「全部撤销」。凭令牌的:每次复制连接说明、请求头的值、MCP 配置、命令行令牌,`McpRuntime.issueToken` 发一个新令牌(只存摘要,记着从哪复制的),`RemoteAccess` 的 `grants` 认它并在请求上带 `accessGrant`,`RemoteEndpoints` 每个请求记一笔(自己的令牌按令牌记,名字没报也记;以前共用的令牌、USB 的按名字记,名字还不知道的不记),移除就删掉那个令牌;复制了没人用的 7 天失效。以前共用的访问令牌照样认,移除用它的 AI 会换掉它、用它的一起断开,先弹窗说清;经 USB 的拔线就断,不给移除。设置行的数两种一起算。「接一个新的 AI」(顶上一段话列出能接的 AI,不按产品分块,同一个 AI 往往几种接法都行;下面三种接法三选一,按用得多少排,块与块之间写「或」,标题前是图标不是序号,读起来不是三步:填地址和令牌给服务器网址、请求头名称和值,分隔线下面是整段 MCP 配置;只填网址加授权码给网址和授权码;发一段话给连接说明(带令牌,远程就绪时写明就连这台的公网地址、不走数据线)。每样右边「复制」或「换一个」,不再有说明文字;网址要远程就绪,没开时那一块只有「去打开」,请求头和配置开了 Wi-Fi 时也可用本机地址)。整个区只有三种样子:进下一页的整行带 ›,做一件事的是行右边的灰胶囊,会断开连接的(移除、退出 Tailscale)是红字;说明只在卡片底下(「接一个新的 AI」没有说明)。「其他连接方式」(经 USB、经 Wi-Fi 两个开关和本机地址;「自建网关」一页,远程正用 Tailscale 时要先退出才能改用;「命令行和 Skill」一页给令牌和 `docs/cli.md`)。
+  没有查看历史和唤醒解锁的开关:历史一直可读,亮屏和解锁只看 设置 › 手机操作 的「亮屏和解锁」。常驻通知由系统通知设置管。地址沿用页面内两秒刷新。
+  `ConnectAiUiTest` 验证顶上那张卡和配置地址怎么选,`ConnectAiScreenTest` 验证各页内容和按钮回调。
 
-`mika_steer_task` 与 `POST /api/v1/tasks/ID/steer`(CLI `task steer`)经同一个 `RemoteTaskService.steer` 追加要求。
+`POST /api/v1/tasks/ID/steer`(CLI `task steer`)经 `RemoteTaskService.steer` 追加要求。
 只收 `running` 远程任务;`TaskRun.steerRemote` 再核对运行、暂停/等待与取消状态,`RunInbox.steerCurrent` 和关闭/取消互斥。
 消息只归当前任务,未消费就结束时标为未用上,不沿用 UI 插话的下一任务兜底。
 返回消息编号和收件箱接收确认;任务状态的 `steers` 只列远程消息的 `received`/`joined`/`not_applied`,不带手机插话或消息正文,终态保留快照。
 
-普通 API 仅提供只读设备状态供 CLI doctor 使用;MCP 另提供主屏准备工具 `mika_device_state`、`mika_wake_device`、`mika_unlock_device`。
+普通 API 的 `/device` 提供只读设备状态供 CLI doctor 使用,`PhoneTools.HTTP_ROUTES` 另有主屏准备(状态、亮屏、解锁);MCP 上是跟 Mika 说一句,由任务去做。
 它们属于宿主设备管理(同配对与恢复),不注册为模型的 `AgentTool`,不进入模型上下文、动作历史或凭据日志。
-MCP 原有认证之后由 `McpDeviceTools` 调 `core/device/DeviceAccess.kt`:主屏状态 → 唤醒 → 请求显示凭据页 → 必要时输入本机凭据 → 核实系统状态。
+HTTP 认证之后由 `DeviceTools` 调 `core/device/DeviceAccess.kt`:主屏状态 → 唤醒 → 请求显示凭据页 → 必要时输入本机凭据 → 核实系统状态。
 核心只依赖 `DeviceAccessPort`、`DeviceAccessStore`;安卓适配在 `app/device/`,主屏输入的 shell 实现在 `cap/phone/shell/DeviceUnlockInput.kt`,AIDL 有单独方法,普通虚拟屏按键白名单保持不变。
 
-`DeviceAccess` 每进程一份、Mutex 串行化;远程许可默认关,凭据只能手机端设置。
+`DeviceAccess` 每进程一份、Mutex 串行化;许可是 设置 › 手机操作 的「亮屏和解锁」一个开关(默认开,所有来源共用,本机和远程的失败占位各记各的),凭据只能手机端设置。
 `unlock(authorized)` 在取得锁后及唤醒、显示凭据页、提交凭据前复核来源授权,它只能收窄本机总开关。
 `DeviceAccessSettings` 用独立 Keystore 密钥加密原子写整个配置,仅缓存非秘密状态。
 输入前持久化失败占位,只有系统已解锁才清掉;失败/中断后必须本机重新保存凭据。例外:输入失败后助手报告按键被系统以缺权限拒绝(`KeyInjection.DENIED`,一个键都没进锁屏;有的系统关着开发者选项里的调试安全开关时会这样),凭据没被试过,撤掉这次的占位、返回 `key_inject_denied`,给用户的文案按厂商点名要开的开关(`ShellGrantHints`)。
 Android 适配只在主屏 SystemUI 的唯一、类型匹配密码框上输入,不处理 SIM PIN 或无法辨认的厂商页;输入框没声明输入类型时,同一窗口里 0–9 数字键齐全就按 PIN 页认,否则按密码页;输入框拿不到焦点时先请求聚焦、再点一下,都不行但它所在的 SystemUI 窗口是输入焦点窗口也算可以输入;凭据按键经 `ShellService.injectTo` 定向注入,只投给 SystemUI 拥有的焦点窗口(安卓 13 起的 `injectInputEvent(event, mode, targetUid)`),锁屏上方另有窗口或已解锁回到 App 时系统拒绝,按键不会落到别处,修饰键也只在发过按键后向 SystemUI 释放;安卓 13 以前不输入凭据(`unsupported_keyguard`)。
-`TaskGate` 的锁屏关只挡手机步骤:网页(私有虚拟屏)、沙箱步骤熄屏锁屏时照常开始和继续,不去解锁;手机步骤只在系统实际亮屏解锁后继续,自动解锁返回后仍锁屏则用对应来源的文案结束任务(已做过步骤的本机授权任务改为提醒用户手动解锁后继续)。
+`TaskGate` 的锁屏关只挡手机步骤:网页(私有虚拟屏)、沙箱步骤熄屏锁屏时照常开始和继续,不去解锁;开了「锁屏时在虚拟屏上办」(设置 › 手机操作 的「熄屏和锁屏时」一组,`DeviceAccessSettings` 的 virtualDisplayWhileLocked,默认开、所有来源共用)时这一关整个跳过:手机步骤不唤醒也不解锁,只在 Mika 的隐藏虚拟屏上照常读写;开关关着时手机步骤只在系统实际亮屏解锁后继续,自动解锁返回后仍锁屏则用对应来源的文案结束任务(已做过步骤的本机授权任务改为提醒用户手动解锁后继续)。
 这次流程刚唤醒屏幕时 `dismiss` 在同一个有界等待(`waitMs`)里重试、每次前复核授权;解锁前等无障碍服务和接手机时共用 `AccessibilityRepair.awaitService`。
 设置 UI 是电脑连接页的分组卡片,使用已有行/输入/按钮组件及中英文资源,凭据不进可恢复 UI 状态、编辑时禁止截图。
 此功能不改变任务来源和付款策略。

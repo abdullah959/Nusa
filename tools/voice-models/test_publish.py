@@ -22,7 +22,7 @@ spec.loader.exec_module(publish)
 REPO = HERE.parent.parent
 PACKS = HERE / "packs.json"
 CATALOG = REPO / "app" / "src" / "main" / "assets" / "voice-models" / "catalog.json"
-APP_LANGUAGES = {"zh-Hans", "zh-Hant", "ar", "fa", "en", "ja", "ko", "es", "pt", "ru", "id", "tr", "vi"}
+APP_LANGUAGES = {"zh-Hans", "zh-Hant", "ar", "fa", "en", "ja", "ko", "es", "pt", "ru", "id", "tr", "vi", "ug", "ug-Latn"}
 
 
 def sha(data):
@@ -223,10 +223,10 @@ class CommittedCatalogTest(unittest.TestCase):
         tags = [tag for pack in self.catalog["packs"] for tag in pack["recommendedFor"]]
         self.assertEqual(len(tags), len(set(tags)))
 
-    def test_four_packs_with_optional_whisper_small(self):
+    def test_five_packs_with_optional_whisper_small(self):
         ids = [pack["id"] for pack in self.catalog["packs"]]
-        self.assertEqual(ids, ["sensevoice-small-int8", "dolphin-base-ctc-int8", "whisper-base-int8", "whisper-small-int8"])
-        small = self.catalog["packs"][3]
+        self.assertEqual(ids, ["sensevoice-small-int8", "dolphin-base-ctc-int8", "dolphin-small-ctc-int8", "whisper-base-int8", "whisper-small-int8"])
+        small = self.catalog["packs"][4]
         self.assertEqual(small["recommendedFor"], [])
 
     def test_asset_names_are_unique(self):

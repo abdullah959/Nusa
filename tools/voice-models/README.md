@@ -5,6 +5,7 @@ Offline speech-recognition model files for the app, pinned to fixed HuggingFace 
 - `packs.json` is the hand-edited source: packs, pinned repo and commit, every file with its role,
   size and SHA-256. A file not at `upstream + name` (the license texts, taken from each model's
   original GitHub repo at a pinned commit) carries its own `url`. `note` stays here and is not shipped.
+  Optional per file: `vocabBias` (byte offset of a CTC model's output bias, see `CtcScript.kt`).
 - `app/src/main/assets/voice-models/catalog.json` is generated from it and committed. The app
   trusts only this bundled copy; it never reads a catalog from the network.
 

@@ -53,7 +53,8 @@
           "name": "model.int8.onnx",
           "role": "model",
           "size": 103729802,
-          "sha256": "a3aa46c97f3f60f135ff949793cb05fabe7a0b3c484dc2e3cc699d354ee11b76"
+          "sha256": "a3aa46c97f3f60f135ff949793cb05fabe7a0b3c484dc2e3cc699d354ee11b76",
+          "vocabBias": 32375133
         },
         {
           "name": "tokens.txt",
@@ -75,6 +76,44 @@
         "attribution": "Dolphin by DataoceanAI and Tsinghua University, https://github.com/DataoceanAI/Dolphin (Copyright 2025 DataoceanAI); CTC branch, ONNX export by k2-fsa/sherpa-onnx"
       },
       "note": "HF repo has no LICENSE file (card says apache-2.0); text from DataoceanAI/Dolphin GitHub. Not under `upstream`."
+    },
+    {
+      "id": "dolphin-small-ctc-int8",
+      "version": 1,
+      "backend": "sherpa-onnx",
+      "family": "dolphin",
+      "displayName": "Dolphin Small",
+      "languages": ["zh", "ja", "th", "ru", "ko", "id", "vi", "yue", "hi", "ur", "ms", "uz", "ar", "fa", "bn", "ta", "te", "ug", "gu", "my", "tl", "kk", "or", "ne", "mn", "km", "jv", "lo", "si", "fil", "ps", "pa", "kab", "ba", "ks", "tg", "su", "mr", "ky", "az"],
+      "recommendedFor": ["ug", "ug-Latn"],
+      "hfRepo": "csukuangfj/sherpa-onnx-dolphin-small-ctc-multi-lang-int8-2025-04-02",
+      "commit": "c8b6689509acfcd744c04e5e169164f9ac4cae32",
+      "files": [
+        {
+          "name": "model.int8.onnx",
+          "role": "model",
+          "size": 249658954,
+          "sha256": "c1afcb9265de0ebd853eb8f570b371f399a6f9b2b9af9a3cb17c2e509171e697",
+          "vocabBias": 58705728
+        },
+        {
+          "name": "tokens.txt",
+          "role": "tokens",
+          "size": 504662,
+          "sha256": "c3788261a51df1899ea4b210b552cd42139204de72c0ad60f6cebb199078872e"
+        },
+        {
+          "name": "LICENSE",
+          "role": "license",
+          "size": 11341,
+          "sha256": "252bff52e32f4339afca6e035776043cb96cb611cd02f42eafa6758990cf4c71",
+          "url": "https://raw.githubusercontent.com/DataoceanAI/Dolphin/bb70b9c0cab1235b8458141819c0ba92773d3b41/LICENSE"
+        }
+      ],
+      "license": {
+        "name": "Apache-2.0",
+        "file": "LICENSE",
+        "attribution": "Dolphin by DataoceanAI and Tsinghua University, https://github.com/DataoceanAI/Dolphin (Copyright 2025 DataoceanAI); CTC branch, ONNX export by k2-fsa/sherpa-onnx"
+      }
     },
     {
       "id": "whisper-base-int8",

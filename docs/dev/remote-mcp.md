@@ -20,7 +20,7 @@ chmod 600 owner-key
 
 在本机私下查看 owner-key 文件。它是管理密钥，不是 MCP 令牌，不填进客户端配置。初始化不会覆盖旧密钥。Caddy 自动申请证书并代理 WebSocket；仅 Caddy 发布主机端口。域名和端口必须可达，保留数据与证书卷。
 
-浏览器打开网关 HTTPS 地址，输入管理密钥，点 Create pairing code。配对码五分钟有效、仅用一次。手机「设置 → 连接电脑 → 远程」填写地址和配对码；配对后仍需显式打开「允许远程访问」。换手机前须撤销旧配对。
+浏览器打开网关 HTTPS 地址，输入管理密钥，点 Create pairing code。配对码五分钟有效、仅用一次。手机「设置 → 让 AI 用 Mika → 其他连接方式 → 自建网关」点「用自己的服务器（自建网关）」（远程正用 Tailscale 时先退出），填写地址和配对码；配对后仍需显式打开「允许远程访问」。换手机前须撤销旧配对。
 
 ### 服务器已有 Nginx
 
@@ -42,8 +42,8 @@ chmod 600 owner-key
 
 手机现有 `McpSettings` 访问令牌同时用于局域网、远程 CLI 和 MCP。网关不生成、校验、摘要保存或同步该令牌，只透明转发 `Authorization`，每个请求由手机 `RemoteAccess` 校验。局域网开关关闭时，已显式开启的远程连接仍可使用此令牌。USB 临时令牌继续仅用于回环入口，不能通过远程访问。
 
-- MCP：手机选「MCP → 远程」，复制配置到支持自定义 Authorization 请求头的客户端，地址为 `https://你的域名/mcp`。
-- CLI：手机选「CLI / Skill → 远程」，复制访问令牌到电脑私密文件，运行页面上的连接命令。命令不携带令牌原文。
+- MCP：在手机「让 AI 用 Mika › 其他连接方式 › 自建网关」页点「复制 MCP 地址」或「复制 MCP 配置」，交给支持自定义 Authorization 请求头的客户端，地址为 `https://你的域名/mcp`。
+- CLI：在「让 AI 用 Mika › 其他连接方式 › 命令行和 Skill」复制访问令牌（每次复制是一个新令牌）到电脑私密文件，运行下面的连接命令（远程连接就绪时，「接一个新的 AI › 发一段话」的连接说明里也带着网关地址）。命令不携带令牌原文。
 
 ```sh
 chmod 600 /path/to/token
@@ -52,15 +52,15 @@ mika --url https://mika.example.com --token-file /path/to/token doctor
 mika --url https://mika.example.com --token-file /path/to/token task list --limit 5
 ```
 
-每次远程调用都须传入 `--url` 和 `--token-file`；`mika connect` 只验证连接，不保存远程配置。两种协议都访问手机同一份任务服务，任务创建、查询、等待、回答、插话和取消行为与局域网一致。
+每次远程调用都须传入 `--url` 和 `--token-file`；`mika connect` 只验证连接，不保存远程配置。经网关的 HTTP 接口和局域网访问同一份任务服务，行为一致；MCP 经网关和局域网一样只有 `mika_send`、`mika_read`、`mika_file` 三件工具，话交给对话的前台。
 
-### 经网关唤醒和解锁：默认关
+### 经网关唤醒和解锁
 
-远程唤醒和解锁让持有令牌的人在手机上输入锁屏 PIN/密码。局域网里能连上手机的只有同一网络的设备；经网关则是整个互联网，且网关本身能看到令牌。所以经网关来的请求默认**看不到**屏幕能力（`mika_device_state`、`mika_wake_device`、`mika_unlock_device` 与 `/api/v1/device`，`/api/v1` 的 capabilities 也不列 `device_state`），工具和端点根本不出现，而不是出现了再拒绝。要经网关唤醒、解锁，三项都得在手机上打开：「允许远程访问」、远程页的「允许经网关唤醒和解锁」（默认关，存在加密的网关配置里，配对或重新配对都回到关）、以及原有的「允许远程亮屏与解锁」。局域网和 USB 的行为不变。
+远程唤醒和解锁让持有令牌的人在手机上输入锁屏 PIN/密码。经网关、经 Tailscale 来的请求和局域网、USB 一样能亮屏和解锁（MCP 上跟 Mika 说「把手机解锁」，HTTP 是 `/api/v1/device`），能不能真的亮屏和解锁只看手机 设置 › 手机操作 的「亮屏和解锁」（默认开，Mika 自己的任务、定时任务、聊天软件和电脑交来的任务共用这一个开关），锁屏凭据存在同一行。远程页不再按连法另设唤醒解锁开关；关掉「亮屏和解锁」时调用返回 `disabled`。
 
 在手机更换访问令牌后，局域网和远程的旧令牌立即失效，无须同步网关；客户端须更新配置。任务归属按令牌位（`RemoteOwnership.NETWORK`）而不是令牌值，换令牌后新令牌照样能查询、下载和导出原来的任务；USB 每次开机换令牌也是同样处理（`RemoteOwnership.USB`）。解除配对仅撤销设备通道，不更换访问令牌；重新配对后持有该令牌的客户端仍能访问。若需使这些客户端失效，应在手机更换令牌。
 
-网关不提供 OAuth 授权发现、注册、授权或刷新。仅接受 OAuth 流程且不能配置 Bearer 请求头的客户端不在当前支持范围。浏览器 Origin 请求仍由手机拒绝；现有 MCP 使用无状态 JSON，不增加 SSE。
+填不了请求头的网页版 AI（claude.ai、ChatGPT 等）走 OAuth，授权服务在手机上（`RemoteOAuth`）：网关只转发 `/.well-known/oauth-protected-resource[/mcp]`、`/.well-known/oauth-authorization-server` 和 `/oauth/*`，不存任何 OAuth 状态。授权码 + PKCE S256 + 动态登记；授权页要填手机「让 AI 用 Mika › 接一个新的 AI」里「只填网址，授权页输授权码」那一块的 6 位授权码，对上一次就换，全局连错 5 次锁一分钟。访问令牌一小时、刷新令牌 90 天且每次续期都换，只存摘要，归属与访问令牌相同（`RemoteOwnership.NETWORK`）；取消配对、退出 Tailscale 时全部撤销；授权服务的地址（issuer）随当前用的是哪种取 Tailscale 地址或网关地址。这些路径要通道协议 `mika-relay.v3`：网关同时接受 v3、v2 手机，只给 v3 转发授权路径和 `Accept-Language`，v2 手机照常用 MCP/CLI，授权页提示升级。网关只放宽授权页的 CSP（内联样式、表单提交后跳回客户端回调）。`/mcp`、`/api/v1` 上带浏览器 Origin 的请求仍由手机拒绝；现有 MCP 使用无状态 JSON，不增加 SSE。
 
 ## 架构和凭据职责
 
@@ -74,7 +74,7 @@ mika --url https://mika.example.com --token-file /path/to/token task list --limi
 
 `RelayGateway` 校验 HTTPS 地址和配对响应，不跟随重定向。`RelayClient` 白名单放行 `/mcp`、`/api/v1` 和 `/api/v1/…` 的 GET/POST/DELETE，独立保留 query 及 Authorization、Origin、X-Mika-Client 和协议头；各端点方法、参数和任务权限由手机继续检查。网关不代理任意 URL 或 TCP。
 
-`RelaySettings` 使用独立 Keystore 密钥加密、原子保存设备配置，状态流仅含非秘密字段。`RelayNetwork` 感知网络切换，`McpService` 沿用前台服务和通知关闭动作。App 引导使用现有组件、中英繁体资源，切换引导不改变权限，复制时才读取令牌。
+`RelaySettings` 使用独立 Keystore 密钥加密、原子保存设备配置，状态流仅含非秘密字段。`RelayNetwork` 感知网络切换，`McpService` 沿用前台服务和它的常驻通知（通知上没有关闭动作）。App 引导使用现有组件、中英繁体资源，切换引导不改变权限，复制时才读取令牌。
 
 网关 Web UI 使用 Go 模板和嵌入的本地 CSS/JS，无框架、Node 构建或 CDN。配色、字号、间距、分组卡片和按钮尺寸映射 App 语义值，适配浅色/深色和窄屏。英语、简体中文、繁体中文三份词典覆盖界面、错误、表单校验、确认框；默认跟随浏览器，可单独选择，cookie 只保存语言。管理密钥不回填，配对管理不使用浏览器凭据存储，无 JS 时也可提交和确认。
 
@@ -97,8 +97,19 @@ cd ../..
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -PdevInstall
 ```
 
-跨语言测试启动真实 Go 网关，经生产 Kotlin 隧道和手机鉴权调用真实 Python CLI 与 MCP，验证共享任务、统一令牌轮换、USB 令牌拒绝和解除配对。普通 JVM 测试不要求 Go。界面测试为 `RelaySectionTest` 和 `ComputerAccessScreenTest`；开发包通过 `devInstall` 与正式版隔离。
+跨语言测试启动真实 Go 网关，经生产 Kotlin 隧道和手机鉴权调用真实 Python CLI 与 MCP，验证共享任务、统一令牌轮换、USB 令牌拒绝和解除配对。普通 JVM 测试不要求 Go。界面测试为 `RelaySectionTest` 和 `ConnectAiScreenTest`；开发包通过 `devInstall` 与正式版隔离。
 
 `/healthz` 仅证明网关进程可用，不代表手机在线。代理须保留 Host、WebSocket 和协议头，用调用方地址覆盖 X-Forwarded-For，超时大于 65 秒，禁用请求自动重试。默认不记录正文或凭据，反向代理也须如此。备份包含设备身份，恢复旧备份可能恢复被撤销设备；管理密钥轮换需替换私密文件后重启，不改变手机令牌。
 
 HTTPS 在网关/代理终止，网关技术上能读取请求头和任务内容，须使用可信网关；该方案为手机鉴权的透明转发，不是客户端到手机的端到端加密。PIN/密码仍只在手机处理。Android 后台限制、强行停止、断网和重启会影响可用性，须单独验证证书、待机、网络切换及首次解锁限制。
+
+## 用 Tailscale（不用服务器）
+
+「远程连接」页的默认方式（另一种是上面的自建网关），代码在 [companions/tailscale](../../companions/tailscale/README.md)。构建时 `:app:tailscaleBinary` 用 Go 把它编成 arm64 的 `libmikats.so` 放进 APK，Mika（`TailscaleNode`）从 nativeLibraryDir 把它当子进程跑：
+
+- 子进程用 tsnet 加入用户自己的 tailnet，`ListenFunnel(":443")` 拿到公网 https（证书在手机上向 Let's Encrypt 申请），把每个请求原样转给 Mika 只监听在 127.0.0.1 随机端口的入口，带上启动时给的随机密钥和 Funnel 那头真实的调用方地址；入口不认密钥一律 403。
+- 入口把请求交给和网关同一套门口：`RemoteOAuth` → `RemoteAccess`（局域网访问令牌或 OAuth 令牌，不认 USB 令牌）→ `RemoteEndpoints`，历史和屏幕能力与局域网一样，亮屏和解锁只看「亮屏和解锁」开关。对方地址记成 0.0.0.0、来源 `relay|调用方`，冷却和任务记录按调用方分开。
+- 事件走 stdout 的 JSON 行（login / funnel / ready / error / loggedOut），网络和退出登录走 stdin；stdin 关了子进程就退，不会比 Mika 活得久。安卓 11 起子进程读不了网卡和 DNS，由 `TailscaleNetwork` 从默认网络的 LinkProperties 交给它，换网时再交一次、子进程重绑。
+- 子进程意外退出时隔 2 秒起重起，最长隔一分钟；登录状态在 `noBackupFilesDir/tailscale`，不进备份。「退出 Tailscale」先让子进程注销这台设备，再删目录。
+- 设置在 `settings/remote-tailscale.json`：用 Tailscale 还是自建网关、开关（只在点了「登录 Tailscale」后打开，退出时关上；进远程页不会自动打开）。
+- 第三方许可证原文由 `companions/tailscale/notices.py` 按编出的程序生成到 `assets/licenses/Tailscale.txt`，改 `go.mod` 后重跑。

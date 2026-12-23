@@ -187,6 +187,48 @@ LABELS = {
                 "id": "Kanal", "tr": "Kanal", "vi": "Kênh"},
 }
 
+# --- Uyghur (Arabic script, and Latin script / ULY), keyed by the English text ---
+UYGHUR = {
+    "Read, write and search files": ("ھۆججەت ئوقۇش، يېزىش ۋە ئىزدەش", "Höjjet oqush, yëzish we izdesh"),
+    "Persistent knowledge and memory": ("ئۇزاق ساقلىنىدىغان بىلىم ۋە ئەسلىمە", "Uzaq saqlinidighan bilim we eslime"),
+    "Large language models": ("چوڭ تىل مودېلى", "Chong til modëli"),
+    "Query and manage a database": ("سانداننى سۈرۈشتۈرۈش ۋە باشقۇرۇش", "Sandanni sürüshtürüsh we bashqurush"),
+    "Secret": ("ئاچقۇچ", "Achquch"),
+    "Automate a web browser": ("توركۆرگۈنى ئاپتوماتلاشتۇرۇش", "Torkörgüni aptomatlashturush"),
+    "Search the web": ("تور بەت ئىزدەش", "Tor bet izdesh"),
+    "API Key": ("API ئاچقۇچى", "API achquchi"),
+    "Maps and geolocation": ("خەرىتە ۋە جۇغراپىيەلىك ئورۇن بەلگىلەش", "Xerite we jughrapiyelik orun belgilesh"),
+    "Send and read messages": ("ئۇچۇر ئەۋەتىش ۋە ئوقۇش", "Uchur ewetish we oqush"),
+    "Token": ("بەلگە (token)", "Belge (token)"),
+    "Fetch and read web pages": ("تور بەتلەرنى ئېلىش ۋە ئوقۇش", "Tor betlerni ëlish we oqush"),
+    "Time and scheduling helpers": ("ۋاقىت ۋە كۈنتەرتىپ ياردەمچى قوراللىرى", "Waqit we küntertip yardemchi qoralliri"),
+    "Git repositories and version control": ("Git ئامبىرى ۋە نەشر باشقۇرۇش", "Git ambiri we neshr bashqurush"),
+    "Builds, deployments and CI/CD": ("قۇرۇش، ئورۇنلاشتۇرۇش ۋە CI/CD", "Qurush, orunlashturush we CI/CD"),
+    "Manage cloud resources": ("بۇلۇت بايلىقىنى باشقۇرۇش", "Bulut bayliqini bashqurush"),
+    "Access token": ("زىيارەت بەلگىسى (token)", "Ziyaret belgisi (token)"),
+    "Query and visualize data": ("سانلىق مەلۇماتنى سۈرۈشتۈرۈش ۋە كۆرۈنۈشلەشتۈرۈش", "Sanliq melumatni sürüshtürüsh we körünüshleshtürüsh"),
+    "Notes, documents and wikis": ("خاتىرە، ھۆججەت ۋە ۋىكى", "Xatire, höjjet we wiki"),
+    "Tasks, projects and issues": ("ۋەزىپە، تۈر ۋە مەسىلە ئىز قوغلاش", "Wezipe, tür we mesile iz qoghlash"),
+    "Send and read email": ("ئېلخەت ئەۋەتىش ۋە ئوقۇش", "Ëlxet ewetish we oqush"),
+    "Design and collaborate": ("لايىھەلەش ۋە ھەمكارلىشىش", "Layihelesh we hemkarlishish"),
+    "Customer relationship management": ("خېرىدار مۇناسىۋىتىنى باشقۇرۇش", "Xëridar munasiwitini bashqurush"),
+    "Payments and billing": ("پۇل تۆلەش ۋە ھېسابات تالونى", "Pul tölesh we hësabat taloni"),
+    "Generate and edit images": ("رەسىم ھاسىل قىلىش ۋە تەھرىرلەش", "Resim hasil qilish we tehrirlesh"),
+    "Code review and repository analysis": ("كود تەكشۈرۈش ۋە ئامبار تەھلىلى", "Kod tekshürüsh we ambar tehlili"),
+    "Calendar and scheduling": ("كالېندار ۋە كۈنتەرتىپ ئورۇنلاشتۇرۇش", "Kalëndar we küntertip orunlashturush"),
+    "Vector search and embeddings": ("ۋېكتور ئىزدەش ۋە Embedding", "Wëktor izdesh we Embedding"),
+    "Security scanning and analysis": ("بىخەتەرلىك سىكانىرلاش ۋە تەھلىلى", "Bixeterlik sikanirlash we tehlili"),
+    "Tenant": ("ئىجارىكار", "Ijarikar"),
+    "Workspace": ("خىزمەت رايونى", "Xizmet rayoni"),
+    "Region": ("رايون", "Rayon"),
+    "Server URL": ("مۇلازىمېتىر ئادرېسى", "Mulazimëtir adrësi"),
+    "Project": ("تۈر", "Tür"),
+    "Repository": ("ئامبار", "Ambar"),
+    "Channel": ("قانال", "Qanal"),
+}
+for _text in list(SUMMARIES.values()) + list(LABELS.values()):
+    _text["ug"], _text["ug-Latn"] = UYGHUR[_text["en"]]
+
 
 def label(key):
     return LABELS[key]

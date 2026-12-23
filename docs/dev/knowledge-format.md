@@ -132,7 +132,7 @@ Mika 自己的技能分享成 zip 时,Mika 才有的头部字段挪进 `metadata
 | `knowledge_read` | 读一份 App 或网站知识,或它的附件 | `name`(可写成 `app:<id>`、`site:<域名>`);可选 `file_path`(`references/` 里的附件) |
 | `skill_search` | 技能,内置的和用户的个人技能一起查,最多 10 条 | `query` |
 | `skill_read` | 读一份技能全文,或它的附件 | `name`(可写成 `skill:<id>`、个人技能 `personal:<id>`);可选 `file_path` |
-| `skill_import` | 从用户给的链接导入别处的技能,放进「待确认」 | `source`(用户原话里的链接或 `owner/repo`);可选 `skills` |
+| `skill_import` | 从用户给的链接导入别处的技能,直接放进「我的技能」试用 | `source`(用户原话里的链接或 `owner/repo`);可选 `skills` |
 
 - 进入某个 App 或网站时,它的知识正文已经自动给了模型,`knowledge_read` 主要用来读附件,或读还没进入的 App/网站。
 - `knowledge_read`、`skill_read` 的结果会列出可运行的脚本和它们的 `scriptSource`;用 `run_bundled_script`(`source`、`script`、`args`)在沙箱里运行,见 `docs/dev/skill-scripts.md`。
