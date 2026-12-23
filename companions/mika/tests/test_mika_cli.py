@@ -17,6 +17,7 @@ import tempfile
 import threading
 import unittest
 import urllib.parse
+import urllib.request
 from unittest.mock import patch
 
 SKILL = Path(__file__).resolve().parents[1]
@@ -144,6 +145,12 @@ elif args == ["get-state"]:
 elif args[:2] == ["shell", "sh"]:
     print("bootstrap " + cfg["info"]["token"])
     sys.exit(cfg.get("bootstrap_exit", 0))
+elif args[:2] == ["shell", "pidof"]:
+    print(cfg.get("pid", ""))
+elif args == ["shell", "cat", "/proc/123/cgroup"]:
+    if "cgroup" not in cfg:
+        sys.exit(1)
+    print(cfg["cgroup"])
 elif args[:2] == ["shell", "cat"]:
     if cfg.get("cat_fails"):
         sys.exit(1)
@@ -393,6 +400,19 @@ else:
             self.assertEqual(("POST", "/api/v1/tasks/t1/wait", {"timeout_s": 1}), server.calls[-1])
             self.assertFalse(any(c[1].endswith("/cancel") for c in server.calls))
 
+    def test_unknown_status_from_a_newer_phone_counts_as_in_progress(self):
+        def handler(method, path, body):
+            if path.endswith("/t1"):
+                return 200, {**SNAPSHOT, "status": "warming_up"}, {}
+            if path.endswith("/wait"):
+                return 200, {**SNAPSHOT, "status": "warming_up", "changed": False}, {}
+            return None
+        with api(handler) as server:
+            result, body = self.invoke("task", "wait", "t1", "--timeout", "1", server=server)
+            self.assertEqual(0, result.returncode)
+            self.assertEqual("warming_up", body["status"])
+            self.assertEqual(("POST", "/api/v1/tasks/t1/wait", {"timeout_s": 1}), server.calls[-1])
+
     def test_cancel_acknowledgement_is_not_a_terminal_state(self):
         with api(lambda method, path, body: (202, {"task_id": "t1", "accepted": True}, {}) if path.endswith("/cancel") else None) as server:
             result, body = self.invoke("task", "cancel", "t1", server=server)
@@ -496,6 +516,31 @@ else:
             self.assertIn("cannot be used with --url", body["error"]["message"])
             self.assertEqual([], server.calls)
 
+    def test_mika_package_rejection_names_the_reason_not_a_command_list(self):
+        # devices is the only command with no build to pick, and notification-doctor's own
+        # --package names the app to inspect; both messages must say so instead of listing
+        # the commands that accept the option, which the parser grows on its own.
+        for command, expected in (("devices", "no build to pick"),
+                                  ("notification-doctor --package com.example.app", "names the app to inspect")):
+            with self.subTest(command=command):
+                result, body = self.invoke("--package", "com.wangzan101.mika.dev", *command.split())
+                self.assertEqual(2, result.returncode, body)
+                self.assertEqual("arguments", body["error"]["code"])
+                self.assertIn(expected, body["error"]["message"])
+
+    def test_mika_package_is_accepted_by_every_adb_command_like_device(self):
+        cli = load_cli()
+        for argv in (["--package", "com.a", "device", "state"],
+                     ["device", "state", "--package", "com.a"],
+                     ["--package", "com.a", "call", "state"],
+                     ["--package", "com.a", "miniapp", "list"],
+                     ["--package", "com.a", "screen"],
+                     ["--package", "com.a", "task", "list"],
+                     ["--package", "com.a", "ui"]):
+            with self.subTest(argv=argv):
+                args = cli.parser().parse_args(argv)
+                self.assertEqual("com.a", args.mika_package)
+
     def test_notification_doctor_package_still_targets_the_app_to_inspect(self):
         cli = load_cli()
         args = cli.parser().parse_args(["notification-doctor", "--package", "android"])
@@ -549,6 +594,47 @@ else:
             result, body = self.invoke("doctor", "--adb", str(adb), env=env)
             self.assertNotEqual(0, result.returncode)
             self.assertEqual(["-s", "phone-a", "forward", "--remove", "tcp:" + str(server.server_port)], calls()[-1])
+
+    def test_adb_read_timeout_checks_selected_package_and_releases_forward(self):
+        cli = load_cli()
+        with api() as server:
+            adb, env, _, calls = self.fake_adb(server, pid="123", cgroup="4:freezer:/frozen\n0::/uid_1")
+            args = cli.parser().parse_args(["doctor", "--adb", str(adb), "--package", "com.example.mika"])
+            args.url = args.token_file = args.device = None
+            args.request_timeout = 1
+            with patch.dict(os.environ, env), patch.object(urllib.request.OpenerDirector, "open", side_effect=TimeoutError) as send:
+                with self.assertRaises(cli.CliError) as failure:
+                    cli.execute(args, [])
+            self.assertEqual("device_frozen", failure.exception.code)
+            self.assertIn(["-s", "phone-a", "shell", "pidof", "com.example.mika"], calls())
+            self.assertIn("--remove", calls()[-1])
+            send.assert_called_once()
+
+    def test_bootstrap_freeze_needs_positive_evidence(self):
+        with api() as server:
+            for pid, group, expected in [
+                ("123", "4:freezer:/frozen", "device_frozen"),
+                ("123", "4:freezer:/", "adb"),
+                ("123", "1:memory:/frozen", "adb"),
+                ("123 456", "4:freezer:/frozen", "adb"),
+                ("123", None, "adb"),
+            ]:
+                with self.subTest(pid=pid, group=group):
+                    adb, env, _, calls = self.fake_adb(server, bootstrap_exit=1, pid=pid,
+                                                       **({} if group is None else {"cgroup": group}))
+                    _, body = self.invoke("connect", "--adb", str(adb), env=env)
+                    self.assertEqual(expected, body["error"]["code"])
+                    self.assertFalse(any("forward" in c for c in calls()))
+
+    def test_write_timeout_keeps_unknown_outcome(self):
+        cli = load_cli()
+        client = cli.Client("http://localhost", TOKEN)
+        with patch.object(client.opener, "open", side_effect=TimeoutError) as send:
+            with self.assertRaises(cli.CliError) as failure:
+                client.request("POST", mutation=True, task_id="t1")
+        self.assertEqual("outcome_unknown", failure.exception.code)
+        self.assertEqual("t1", failure.exception.details["task_id"])
+        send.assert_called_once()
 
     def test_bootstrap_failure_does_not_expose_script_output(self):
         with api() as server:
@@ -846,6 +932,23 @@ else:
             self.assertEqual(EXPORT, body)
             self.assertTrue(body["partial"])
             self.assertEqual([("GET", "/api/v1", None), ("GET", "/api/v1/tasks/t1/export", None)], server.calls)
+
+    def test_chunked_export_rejects_inconsistent_byte_counts(self):
+        cli = load_cli()
+        digest = hashlib.sha256(b"ab").hexdigest()
+        for first, last in [(1, 2), (2, 3), (3, 3), (2, 1)]:
+            with self.subTest(first=first, last=last):
+                def request(method, path):
+                    start = path.endswith("offset=0")
+                    return {"offset": 0 if start else 1, "size": first if start else last,
+                            "data": "YQ==" if start else "Yg==", "next_offset": 1 if start else None,
+                            "sha256": digest}
+
+                with patch.object(cli.Client, "request", side_effect=request) as read:
+                    with self.assertRaises(cli.CliError) as error:
+                        cli.export_chunks(cli.Client("", ""), "t1", False)
+                    self.assertEqual("protocol", error.exception.code)
+                    self.assertEqual(1 if first == 1 else 2, read.call_count)
 
     def test_export_larger_than_one_reply_is_read_in_chunks_and_reassembled(self):
         big = {**EXPORT, "events": [{"type": "note", "text": "中" * 4000} for _ in range(400)]}  # ~4.8 MB UTF-8

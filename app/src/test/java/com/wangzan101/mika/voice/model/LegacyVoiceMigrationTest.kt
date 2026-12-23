@@ -105,7 +105,6 @@ class LegacyVoiceMigrationTest {
             assertEquals(SttSelectionController.SYSTEM_STT_SERVICE, snapshot.services.single { it.id == "android-system" })
             assertEquals(SttSelectionController.SYSTEM_STT_MODEL, snapshot.models.single { it.id == "system-stt" })
             assertEquals(case.choice.toString(), case.selection, snapshot.selections.stt)
-            assertEquals(case.choice.toString(), case.choice, snapshot.selections.stt.toLegacySelection(snapshot))
             val ref = (case.selection as? SttSelection.Model)?.ref
             if (ref != null && ref != systemRef) {
                 val model = snapshot.models.single { it.serviceId == ref.serviceId && it.id == ref.modelId }
@@ -145,15 +144,11 @@ class LegacyVoiceMigrationTest {
                 protocol = com.wangzan101.mika.settings.TtsProtocol.OpenAiSpeech,
                 voice = "alloy",
                 speed = 1.25f,
-                streaming = true,
             ),
         )
         voice.setEnabled(false)
         voice.setAutoRead(true)
         voice.setSpeakTool(true)
-        voice.setSaveEnabled(true)
-        voice.setAskBeforeSave(false)
-        voice.setMaxChars(345)
         val legacyVoiceState = voice.state.value
 
         val realtimeBackend = ProfileBackend()
@@ -201,7 +196,6 @@ class LegacyVoiceMigrationTest {
         assertEquals(MigrationResult.Migrated, fixture.migration.migrateIfNeeded())
         val snapshot = fixture.catalog.state.value
         assertTrue(snapshot.legacyMigrationComplete)
-        assertEquals(legacySelection, snapshot.selections.stt.toLegacySelection(snapshot))
 
         val sharedRef = VoiceModelRef("provider:provider-1", "shared-model", VoiceCapability.STT)
         val shared = snapshot.models.single { it.serviceId == sharedRef.serviceId && it.id == sharedRef.modelId }
@@ -240,7 +234,6 @@ class LegacyVoiceMigrationTest {
         assertEquals(legacyVoiceState, voice.state.value)
         assertEquals("alloy", voice.state.value.choice?.voice)
         assertEquals(1.25f, voice.state.value.choice?.speed)
-        assertEquals(true, voice.state.value.choice?.streaming)
 
         val volcRef = VoiceModelRef("realtime:volc-profile", "volc-model", VoiceCapability.REALTIME)
         val openAiRef = VoiceModelRef("realtime:openai-profile", "gpt-realtime-test", VoiceCapability.REALTIME)
@@ -290,12 +283,9 @@ class LegacyVoiceMigrationTest {
         cases.forEach { (legacyProtocol, protocol) ->
             val legacyState = VoiceSettingsState(
                 enabled = false,
-                choice = VoiceChoice("p-tts", "voice-model", legacyProtocol, "Kore", 1.75f, streaming = false),
+                choice = VoiceChoice("p-tts", "voice-model", legacyProtocol, "Kore", 1.75f),
                 autoRead = true,
                 speakTool = true,
-                saveEnabled = true,
-                askBeforeSave = false,
-                maxCharsPerSpeak = 456,
             )
             val fixture = Fixture(LegacyVoiceSnapshot(tts = legacyState))
 
@@ -307,7 +297,6 @@ class LegacyVoiceMigrationTest {
             assertEquals(legacyState, fixture.source.snapshot.tts)
             assertEquals("Kore", fixture.source.snapshot.tts.choice?.voice)
             assertEquals(1.75f, fixture.source.snapshot.tts.choice?.speed)
-            assertEquals(false, fixture.source.snapshot.tts.choice?.streaming)
         }
     }
 
@@ -371,7 +360,6 @@ class LegacyVoiceMigrationTest {
         assertTrue(fixture.catalog.state.value.legacyMigrationComplete)
         assertEquals(1, fixture.catalog.state.value.services.count { it.id == "stt-doubao" })
         assertEquals(1, fixture.catalog.state.value.models.count { it.serviceId == "stt-doubao" })
-        assertEquals(legacySelection, fixture.catalog.state.value.selections.stt.toLegacySelection(fixture.catalog.state.value))
         assertEquals(1, fixture.credentialBackend.values.size)
         assertEquals(2, fixture.credentialBackend.writeAttempts)
         assertEquals(2, fixture.backend.writeAttempts)

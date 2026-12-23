@@ -193,7 +193,7 @@ internal suspend fun AgentLoop.appendSteers(history: MutableList<Message>, updat
         history += Message(Role.User, listOf(Part.Text("$STEER_MARKER\n${shown?.said ?: update.text}")) + shown?.images.orEmpty(), Author.User)
         shown?.details?.forEach { (source, body) -> history += ctx.userScreen(source, body) }
         utterances?.add(UserWords.said(shown?.words ?: update.text, tools))
-        emit(RunEvent.State(now(), "steer_received", RunEvent.clip(Redactor.text(update.messageId))))
+        emit(RunEvent.State(now(), RunEvent.State.STEER_RECEIVED, RunEvent.clip(Redactor.text(update.messageId))))
     }
     return updates.isNotEmpty()
 }

@@ -9,7 +9,7 @@ import java.util.Locale
 /**
  * 界面文字里写的「设置 › … › …」要是设置里真实的一条路:每一段都是该语言里的页面名,
  * 顺序和 [SettingsSearchIndex] 登记的位置一致(首页上的分组名不算一层,不写)。
- * 设置改了分组、改了名字而提示文字没跟上,这里会失败。13 种语言都查。
+ * 设置改了分组、改了名字而提示文字没跟上,这里会失败。15 种语言都查。
  */
 class SettingsPathTextsTest {
     @Test
@@ -76,6 +76,8 @@ class SettingsPathTextsTest {
             "values-in" to Locale("in"),
             "values-ar" to Locale("ar"),
             "values-fa" to Locale("fa"),
+            "values-ug" to Locale("ug"),
+            "values-b+ug+Latn" to Locale.forLanguageTag("ug-Latn"),
         )
     }
 }

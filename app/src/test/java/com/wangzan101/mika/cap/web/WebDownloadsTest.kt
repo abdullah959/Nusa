@@ -8,6 +8,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import com.wangzan101.mika.core.cap.web.DownloadAddressPolicy
+import com.wangzan101.mika.core.cap.web.DownloadInfo
 import com.wangzan101.mika.cap.sandbox.JVM_GATE
 import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -65,6 +66,10 @@ class WebDownloadsTest {
         list().first { it.file == path }
     }
 
+    /** 没下完时把记下的失败原因一起报出来,偶发失败才看得出是哪一步、什么错。 */
+    private fun assertDone(info: DownloadInfo, note: String = "") =
+        assertEquals("${note}error=${info.error}", "done", info.status)
+
     @Test
     fun downloadLandsInWorkspaceWithCookiesUaAndReferer() {
         server.enqueue(MockResponse().setBody("hello pdf").setHeader("Content-Type", "application/pdf"))
@@ -73,7 +78,7 @@ class WebDownloadsTest {
         val path = d.start(url, "TestUA/1", null, "application/pdf", "https://shop.example.com/page")
         assertEquals("/workspace/downloads/report.pdf", path)
         val info = d.awaitDone(path)
-        assertEquals("done", info.status)
+        assertDone(info)
         assertEquals(9L, info.bytes)
         assertEquals("application/pdf", info.mime)
         assertEquals("hello pdf", File(ws, "downloads/report.pdf").readText())
@@ -143,7 +148,7 @@ class WebDownloadsTest {
         val d = downloads()
         val path = d.start(server.url("/slow.bin").toString(), "UA", null, null, null)
         assertEquals("running", d.list().single().status)
-        assertEquals("done", d.awaitDone(path, 10_000).status)
+        assertDone(d.awaitDone(path, 10_000))
         assertEquals(64L * 1024, d.list().single().bytes)
     }
 
@@ -186,7 +191,7 @@ class WebDownloadsTest {
         }.apply { isDaemon = true; start() }
         val tls = d.awaitDone(d.start("https://$host:${plain.localPort}/a.pdf", "UA", null, null, null, viaPage = viaPage))
         plain.close(); answering.interrupt()
-        assertEquals(tls.error, "done", tls.status); assertEquals(1, asked)
+        assertDone(tls); assertEquals(1, asked)
         // 端口上没人听:普通的网络错误,带上出错类型,不换路
         val closed = MockWebServer().apply { start() }.let { s -> s.url("/b.pdf").toString().also { s.shutdown() } }
         val net = d.awaitDone(d.start(closed, "UA", null, null, null, viaPage = viaPage))
@@ -207,7 +212,7 @@ class WebDownloadsTest {
         val d = downloads()
         val blob = d.save("blob:https://a.example.com/123", null, "text/csv", "a,b\n1,2".toByteArray())
         assertEquals("/workspace/downloads/download.csv", blob)
-        assertEquals("done", d.list().single { it.file == blob }.status)
+        assertDone(d.list().single { it.file == blob })
         val data = d.dataUrl("data:text/plain;base64,aGVsbG8=", "attachment; filename=\"hi.txt\"")
         assertEquals("/workspace/downloads/hi.txt", data)
         assertEquals("hello", File(ws, "downloads/hi.txt").readText())
@@ -222,7 +227,7 @@ class WebDownloadsTest {
         fun check(payload: String, name: String, expected: ByteArray, base64: Boolean = false) {
             val marker = if (base64) ";base64" else ""
             val path = d.dataUrl("data:application/octet-stream$marker,$payload", null, suggested = name)
-            assertEquals(payload, "done", d.list().single { it.file == path }.status)
+            assertDone(d.list().single { it.file == path }, "$payload: ")
             assertArrayEquals(payload, expected, File(ws, "downloads/$name").readBytes())
         }
         check("a+b", "literal-plus.bin", byteArrayOf(0x61, 0x2B, 0x62))
@@ -309,7 +314,7 @@ class WebDownloadsTest {
         server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "/final/c.txt"))
         server.enqueue(MockResponse().setBody("ok"))
         val c = d.awaitDone(d.start(server.url("/c.txt").toString(), "UA", null, null, null))
-        assertEquals("done", c.status)
+        assertDone(c)
         assertTrue(cookieCalls.any { it.endsWith("/final/c.txt") })
     }
 
@@ -331,8 +336,8 @@ class WebDownloadsTest {
         val p1 = d.start(server.url("/1.txt").toString(), "UA", null, null, null)
         val p2 = d.start(server.url("/2.txt").toString(), "UA", null, null, null)
         val p3 = d.start(server.url("/3.txt").toString(), "UA", null, null, null)
-        assertEquals("done", d.awaitDone(p1).status)
-        assertEquals("done", d.awaitDone(p2).status)
+        assertDone(d.awaitDone(p1))
+        assertDone(d.awaitDone(p2))
         assertEquals("download_limit", d.list().single { it.file == p3 }.error)
 
         server.enqueue(MockResponse().setBody("x".repeat(10)))
@@ -364,7 +369,7 @@ class WebDownloadsTest {
         d.dataUrl("data:text/plain," + "a".repeat(100), null)
         assertEquals("too_large", d.list().last().error)
         val ok = d.dataUrl("data:text/plain;base64,aGVsbG8=", "attachment; filename=\"h.txt\"")
-        assertEquals("done", d.list().single { it.file == ok }.status)
+        assertDone(d.list().single { it.file == ok })
     }
 
     @Test

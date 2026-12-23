@@ -5,7 +5,7 @@ import com.wangzan101.mika.core.model.TtsCapabilities
 import com.wangzan101.mika.core.model.TtsRequest
 import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.settings.ProviderConfig
-import com.wangzan101.mika.voice.Pcm16
+import com.wangzan101.mika.core.model.Pcm16
 import com.wangzan101.mika.voice.model.adapters.VendorTtsAdapter
 import com.wangzan101.mika.voice.vendors.VendorHttp
 import kotlinx.coroutines.runBlocking

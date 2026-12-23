@@ -2,6 +2,7 @@ package com.wangzan101.mika.voice.model.adapters
 
 import android.content.ContextWrapper
 import com.wangzan101.mika.core.model.ModelError
+import com.wangzan101.mika.i18n.AppLanguage
 import com.wangzan101.mika.voice.SpeechEngineSpec
 import com.wangzan101.mika.voice.SpeechEvent
 import com.wangzan101.mika.voice.SpeechFailure
@@ -379,5 +380,13 @@ class OnDeviceSttAdapterTest {
         started.await()
         call.cancelAndJoin()
         assertTrue("调用方自己取消,不报本机失败,实际 $thrown", thrown is kotlinx.coroutines.CancellationException)
+    }
+
+    @Test fun latinInterfaceGetsLatinUyghurRecognitionOutput() {
+        assertTrue(shouldTransliterateUyghur("ug", AppLanguage.UyghurLatin))
+        assertFalse(shouldTransliterateUyghur("ug", AppLanguage.Uyghur))
+        assertFalse(shouldTransliterateUyghur("ug", AppLanguage.System))
+        assertFalse(shouldTransliterateUyghur("zh", AppLanguage.UyghurLatin))
+        assertFalse(shouldTransliterateUyghur(null, AppLanguage.UyghurLatin))
     }
 }

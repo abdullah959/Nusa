@@ -6,6 +6,7 @@ import com.wangzan101.mika.core.agent.RunOutcome
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.assembly.knownTools
 import com.wangzan101.mika.core.learn.knowledge.AppKnowledgeDrafter
+import com.wangzan101.mika.core.learn.knowledge.AppKnowledgeDraft
 import com.wangzan101.mika.core.learn.knowledge.AppKnowledgeStage
 import com.wangzan101.mika.core.learn.knowledge.KnowledgeStore
 import com.wangzan101.mika.core.learn.knowledge.GuideCatalog
@@ -75,6 +76,25 @@ class AppKnowledgeWiringTest {
         val revision = files.all().single { it.id != first.id }
         assertEquals(first.id, revision.revises)
         assertEquals(AppKnowledgeStage.Trial, revision.stage)
+    }
+
+    /**
+     * 以前的版本把草稿留着等用户在技能页收下,那一页现在没有了。升级前留下的草稿在重新打开存储时照新规矩收下:
+     * 留着的话这个 App 的知识既不注入,又会挡住往后的起草(draftApps 见到待确认的就不再起草)。
+     */
+    @Test fun draftsLeftByAnOlderVersionGoToTrialAndStopBlockingNewOnes() = runBlocking {
+        val dir = tmp.newFolder()
+        val older = AppKnowledgeFiles(dir)
+        assertTrue(older.putPending(AppKnowledgeDraft("old", "xianyu", "com.taobao.idlefish", facts, "r0", AppKnowledgeStage.Draft, 1)))
+        assertTrue(older.notes().isEmpty())
+
+        val files = AppKnowledgeFiles(dir)
+        val model = TextModel(more)
+        learning(files, model).learn(aftermath(runEvents()))
+        assertEquals(AppKnowledgeStage.Trial, files.all().single { it.id == "old" }.stage)
+        // 没被旧草稿挡住:对着它起草了修订,直接试用
+        assertEquals("old", files.all().single { it.id != "old" }.revises)
+        assertTrue(model.requests.isNotEmpty())
     }
 
     @Test fun notLearnedWhenOffCancelledOrNotFromChat() = runBlocking {

@@ -1,7 +1,16 @@
 package com.wangzan101.mika.task
 
 import com.wangzan101.mika.chat.ConversationStore
+import com.wangzan101.mika.chat.ui.ChatReduce
+import com.wangzan101.mika.chat.ui.ExchangeStatus
+import com.wangzan101.mika.chat.ui.directCardShown
+import com.wangzan101.mika.chat.ui.recordedRun
 import com.wangzan101.mika.core.agent.Turn
+import com.wangzan101.mika.core.run.DeliveryState
+import com.wangzan101.mika.core.trigger.TriggerDefinition
+import com.wangzan101.mika.core.trigger.TriggerEngine
+import com.wangzan101.mika.core.trigger.TriggerWindowState
+import com.wangzan101.mika.i18n.ChineseTexts
 import com.wangzan101.mika.core.run.RunId
 import com.wangzan101.mika.core.run.RunPhase
 import com.wangzan101.mika.core.run.StoredRun
@@ -19,6 +28,87 @@ import org.junit.rules.TemporaryFolder
  */
 class TriggerRuntimeTest {
     @get:Rule val tmp = TemporaryFolder()
+
+    @get:Rule val texts = ChineseTexts()
+
+    @Test fun pendingAndUncertainReminderReceiptsNeverShowTaskCompletion() {
+        val store = FileTriggerStore(tmp.newFolder().resolve("triggers.json"))
+        val conversations = ConversationStore(tmp.newFolder())
+        val plan = TriggerDefinition("p", thread, "提醒", 100L, reminderText = "喝水")
+        store.upsert(plan)
+        val window = store.claimDue(100L).single()
+        for (result in listOf(DeliveryState.Pending, DeliveryState.Uncertain)) {
+            recordReminder(store, conversations, plan, window.key, conversations.epoch(thread), result)
+            val ex = ChatReduce.fromTurn(conversations.turns(thread).single())
+            assertEquals("reminder:${window.key}", ex.runId)
+            assertFalse(directCardShown(ex))
+            assertNull(ex.recordedRun)
+            val reply = ex.status as ExchangeStatus.Done
+            assertFalse(reply.verified)
+            assertNull(reply.unverifiedLine)
+            assertEquals("定时任务结果待确认\n喝水", reply.answer)
+        }
+        val task = ChatReduce.fromTurn(Turn("查天气", "晴", "unverified", runId = "run-1"))
+        assertTrue(directCardShown(task))
+        assertEquals("run-1", task.recordedRun)
+        assertTrue((task.status as ExchangeStatus.Done).unverifiedLine != null)
+    }
+
+    @Test fun onlyConfirmedDeliveryRetiresAOneShotReminder() {
+        for (result in listOf(DeliveryState.Delivered, DeliveryState.Failed, DeliveryState.Uncertain)) {
+            val file = tmp.newFolder().resolve("triggers.json")
+            val store = FileTriggerStore(file)
+            val conversations = ConversationStore(tmp.newFolder())
+            val plan = TriggerDefinition("p", thread, "提醒", 100L, reminderText = "喝水")
+            store.upsert(plan)
+            // 渠道回执在派发之后到达。下面再投一遍闹钟广播,不能重复写对话。
+            val engine = TriggerEngine(store, {}) { t, w ->
+                recordReminder(store, conversations, t, w.key, conversations.epoch(thread), DeliveryState.Pending)
+            }
+            engine.fire(100L)
+            assertEquals("unverified", conversations.turns(thread).single().status)
+            val window = store.windows().single()
+            assertEquals(TriggerWindowState.Dispatched, window.state)
+            recordReminder(store, conversations, plan, window.key, conversations.epoch(thread), result)
+            engine.fire(101L)
+            val saved = FileTriggerStore(file)
+            val turn = conversations.turns(thread).single()
+            assertTrue("喝水" in turn.outcome)
+            when (result) {
+                DeliveryState.Delivered -> {
+                    assertEquals("succeeded", turn.status)
+                    assertNull(saved.get(plan.id))
+                }
+                DeliveryState.Failed -> {
+                    assertEquals("failed", turn.status)
+                    assertTrue("提醒未送达" in turn.outcome)
+                    assertEquals(TriggerWindowState.Failed, saved.windows().single().state)
+                    assertFalse(saved.get(plan.id)!!.enabled)
+                }
+                else -> {
+                    assertEquals("unverified", turn.status)
+                    assertEquals(TriggerWindowState.Unknown, saved.windows().single().state)
+                    assertFalse(saved.get(plan.id)!!.enabled)
+                }
+            }
+        }
+    }
+
+    @Test fun lateChannelReceiptKeepsTheNextReminderAndDoesNotReviveDeletedChat() {
+        val store = FileTriggerStore(tmp.newFolder().resolve("triggers.json"))
+        val conversations = ConversationStore(tmp.newFolder())
+        val plan = TriggerDefinition("p", thread, "提醒", 100L, intervalMs = 60_000L, reminderText = "喝水")
+        store.upsert(plan)
+        val window = store.claimDue(100L).single()
+        store.mark(window.key, TriggerWindowState.Dispatched)
+        val epoch = conversations.epoch(thread)
+        conversations.append(thread, Turn("before", "ok", "succeeded"))
+        conversations.delete(thread)
+        recordReminder(store, conversations, plan, window.key, epoch, DeliveryState.Delivered)
+        assertFalse(conversations.exists(thread))
+        assertEquals(60_100L, store.get(plan.id)!!.nextAtMs)
+        assertEquals(TriggerWindowState.Delivered, store.windows().single().state)
+    }
 
     private val key = "plan:2026-12-05T08:00"
     private val thread = "thread-plan"

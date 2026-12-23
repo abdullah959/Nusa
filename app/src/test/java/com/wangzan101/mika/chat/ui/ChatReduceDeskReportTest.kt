@@ -30,7 +30,7 @@ class ChatReduceDeskReportTest {
         assertEquals(listOf("r0", "ma0"), chatItemKeys(listOf(ex), kept = null, phoneSetupRow = null, hasBlocked = false))
         // 任务那一轮也一样：小应用那行排在文件卡片前面
         val task = ChatReduce.fromTurn(Turn("午饭 35", "记好了", "succeeded", runId = "r1", miniapps = marks))
-        assertEquals(listOf("u0", "r0", "ma0"), chatItemKeys(listOf(task), kept = null, phoneSetupRow = null, hasBlocked = false))
+        assertEquals(listOf("u0", "s0", "r0", "ma0"), chatItemKeys(listOf(task), kept = null, phoneSetupRow = null, hasBlocked = false))
     }
 
     /** 汇报那一行重读出来带着任务生成的图和视频,和普通一轮一样各占一行;回话正文里已引用的不再画一遍(行 key 跟着算)。 */
@@ -47,7 +47,7 @@ class ChatReduceDeskReportTest {
         assertEquals(listOf("r0", "p0"), chatItemKeys(listOf(cited), kept = null, phoneSetupRow = null, hasBlocked = false))
         // 普通一轮的音频、照片、视频行也在行 key 里
         val task = ChatReduce.fromTurn(Turn("画海报", "好了", "succeeded", runId = "r1", photos = photos, videos = videos))
-        assertEquals(listOf("u0", "r0", "p0", "vi0"), chatItemKeys(listOf(task), kept = null, phoneSetupRow = null, hasBlocked = false))
+        assertEquals(listOf("u0", "s0", "r0", "p0", "vi0"), chatItemKeys(listOf(task), kept = null, phoneSetupRow = null, hasBlocked = false))
     }
 
     @Test fun deskTurnRestoresBubbleReplyAndCards() {

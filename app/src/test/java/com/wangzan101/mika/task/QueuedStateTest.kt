@@ -32,8 +32,6 @@ class QueuedStateTest {
     @Test fun chatCardShowsQueuedNotPaused() {
         val ex = ChatViewModel.reduce(Exchange("订会议室", emptyList(), ExchangeStatus.Working, live = true), queued)
         assertEquals(ExchangeStatus.Queued(why), ex.status)
-        assertFalse(ChatCopy.paused(ex.status))
-        assertEquals("排队中", ChatCopy.progressLine(ex))
         assertEquals("排队中" to ChatCopy.Tone.Accent, ChatCopy.subtitle(ex, null))
     }
 

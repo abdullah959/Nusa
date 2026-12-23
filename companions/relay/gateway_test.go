@@ -93,8 +93,13 @@ func (f *fixture) pair(t *testing.T) string {
 
 func (f *fixture) connect(t *testing.T) *websocket.Conn {
 	t.Helper()
+	return f.connectWith(t, subprotocol)
+}
+
+func (f *fixture) connectWith(t *testing.T, protocols ...string) *websocket.Conn {
+	t.Helper()
 	c, _, err := websocket.Dial(context.Background(), strings.Replace(f.server.URL, "http:", "ws:", 1)+"/device", &websocket.DialOptions{
-		HTTPHeader: http.Header{"Authorization": []string{"Bearer " + f.device}}, Subprotocols: []string{subprotocol},
+		HTTPHeader: http.Header{"Authorization": []string{"Bearer " + f.device}}, Subprotocols: protocols,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -291,7 +296,8 @@ func TestTimeoutSendsCancellationAndRejectsOversizeBody(t *testing.T) {
 	}
 }
 
-func TestPhoneDecidesAuthorizationAndNoOAuthEndpointsRemain(t *testing.T) {
+// The gateway answers no OAuth itself: the phone's OAuth paths are forwarded (oauth_test.go), the old gateway-side ones are gone.
+func TestPhoneDecidesAuthorizationAndGatewayKeepsNoOAuthEndpoints(t *testing.T) {
 	f := newFixture(t)
 	f.pair(t)
 	c := f.connect(t)
@@ -313,7 +319,7 @@ func TestPhoneDecidesAuthorizationAndNoOAuthEndpointsRemain(t *testing.T) {
 		}
 	}
 	<-done
-	for _, path := range []string{"/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server", "/authorize", "/token", "/register"} {
+	for _, path := range []string{"/authorize", "/token", "/register"} {
 		status, _, _ := f.request(t, "GET", path, "", "", "")
 		if status != 404 {
 			t.Fatalf("old authorization endpoint %s status %d", path, status)

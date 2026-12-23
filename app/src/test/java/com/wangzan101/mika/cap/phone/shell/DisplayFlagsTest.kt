@@ -32,6 +32,14 @@ class DisplayFlagsTest {
         )
     }
 
+    @Test fun onlyTemporaryFocusWindowMayTakeTopFocus() {
+        val task = ShellService.displayFlags(sdk = 36, trusted = true)
+        val focus = ShellService.displayFlags(sdk = 36, trusted = true, focusWindow = true)
+        assertTrue(task and stealTopFocusDisabled != 0)
+        assertEquals(task and stealTopFocusDisabled.inv(), focus)
+        assertTrue(focus and ownFocus != 0)
+    }
+
     @Test fun untrustedFlagsOnAndroid14DropOnlyTheTrustedOnes() {
         val flags = ShellService.displayFlags(sdk = 34, trusted = false)
         assertEquals(base or touchFeedbackDisabled, flags)

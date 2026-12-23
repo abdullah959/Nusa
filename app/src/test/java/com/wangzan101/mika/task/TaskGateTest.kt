@@ -105,18 +105,32 @@ class TaskGateTest {
     }
 
     @Test
+    fun virtualDisplayWhileLockedSkipsTheLockGate() = runTest {
+        locked.value = true
+        var unlocks = 0
+        val gate = TaskGate(locked, shellUp,
+            unattendedUnlock = { unlocks++; "unlocked" },
+            allowVirtualDisplayWhileLocked = { true }) { true }
+
+        gate.pass { reported += it }
+
+        assertEquals(0, unlocks)
+        assertEquals(listOf<TaskState?>(null), reported)
+    }
+
+    @Test
     fun channelUnlockFailureUsesItsOwnGuidanceAndDoesNotRetry() = runTest {
         locked.value = true
         var unlocks = 0
         val channel = TaskGate(locked, shellUp,
             unattendedUnlock = { unlocks++; "disabled" },
-            unlockFailureMessage = { _ -> tr(R.string.channel_unlock_failed, "WeChat") }) { true }
+            unlockFailureMessage = { _ -> tr(R.string.device_local_unlock_failed) }) { true }
 
         val result = withTimeoutOrNull(1_000) { runCatching { channel.pass { reported += it } } }
 
         val error = result?.exceptionOrNull()
         assertTrue(error is UnattendedLockException)
-        assertEquals("${tr(R.string.channel_unlock_failed, "WeChat")} [disabled]", error?.message)
+        assertEquals("${tr(R.string.device_local_unlock_failed)} [disabled]", error?.message)
         assertEquals(1, unlocks)
         assertTrue(locked.value)
         assertEquals(listOf(TaskState.Held(TaskGate.LOCKED)), reported)

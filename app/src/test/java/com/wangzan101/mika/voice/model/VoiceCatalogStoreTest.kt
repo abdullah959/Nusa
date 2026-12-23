@@ -17,6 +17,39 @@ import org.junit.Test
 
 class VoiceCatalogStoreTest {
     @Test
+    fun `removing a custom think backup frees its slot even while using the main model`() {
+        val backend = MemoryVoiceCatalogBackend()
+        val store = VoiceCatalogStore(backend)
+        store.setCallStyle(think = ThinkModel.Main)
+        store.setThinkOwnModel("primary")
+        val backups = List(VoiceSelections.MAX_THINK_FALLBACKS) { "backup-$it" }
+        backups.forEach { assertTrue(store.addThinkFallback(it)) }
+        assertFalse(store.addThinkFallback("new"))
+
+        store.reconcileProviderModels { it != backups[1] }
+        val reloaded = VoiceCatalogStore(backend)
+        assertTrue(reloaded.addThinkFallback("new"))
+        val selections = reloaded.state.value.selections
+        assertEquals(ThinkModel.Main, selections.think)
+        assertEquals("primary", selections.thinkOwnConfigId)
+        assertEquals(backups - backups[1] + "new", selections.thinkOwnFallbacks)
+    }
+
+    @Test
+    fun `repair clears a deleted primary without activating disabled backups`() {
+        val store = VoiceCatalogStore(MemoryVoiceCatalogBackend())
+        store.setCallStyle(think = ThinkModel.Own)
+        store.setThinkUseFallbackChain(false)
+        store.setThinkOwnModel("gone")
+        assertTrue(store.addThinkFallback("backup"))
+        store.reconcileProviderModels { it == "backup" }
+        val selections = store.state.value.selections
+        assertNull(selections.thinkOwnConfigId)
+        assertEquals(listOf("backup"), selections.thinkOwnFallbacks)
+        assertFalse(selections.thinkUseFallbackChain)
+    }
+
+    @Test
     fun `same model keeps STT and TTS bindings independent`() {
         val store = VoiceCatalogStore(FakeBackend())
         store.upsertService(testService)

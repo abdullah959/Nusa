@@ -50,6 +50,21 @@ class PersonalHistoryImportTest {
         assertFalse(File(files, "personal").exists())
     }
 
+    @Test fun recoveryCopySurvivesImportAndLaterStartupWithoutHistory() {
+        val files = tmp.newFolder("files")
+        val store = ConversationStore(tmp.newFolder("chats"))
+        val history = personalFile(files, """{"messages":[{"role":"user","text":"新记录"}]}""")
+        val recovery = File(history.path + ".unreadable-111").apply { writeText("旧记录") }
+        val replay = File(files, "personal/replays/t1").apply { mkdirs() }
+
+        assertTrue(PersonalHistoryImport.run(files, store, "个人助手"))
+        assertFalse(history.exists())
+        assertFalse(replay.exists())
+        assertEquals("旧记录", recovery.readText())
+        assertFalse(PersonalHistoryImport.run(files, store, "个人助手"))
+        assertEquals("旧记录", recovery.readText())
+    }
+
     @Test fun nothingToImportLeavesConversationsAlone() {
         val files = tmp.newFolder("files")
         val store = ConversationStore(tmp.newFolder("chats"))

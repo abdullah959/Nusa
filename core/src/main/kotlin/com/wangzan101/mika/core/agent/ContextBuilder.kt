@@ -24,8 +24,6 @@ internal const val KNOWLEDGE_TRUNCATED_HINT = "…(truncated; use knowledge_read
 internal fun clipBody(body: String, limit: Int, hint: String): String =
     if (TokenEstimate.of(body) <= limit) body else TokenEstimate.clip(body, limit, "\n$hint")
 
-internal fun clipKnowledge(body: String): String = clipBody(body, KNOWLEDGE_BODY_LIMIT, KNOWLEDGE_TRUNCATED_HINT)
-
 /** 上下文的层。预算裁剪的优先级:[Task](L5)> [Knowledge](L2)> [Skills](L4);[Runtime] 很短,不进预算。 */
 enum class ContextLayer { Task, Knowledge, Skills, Runtime }
 

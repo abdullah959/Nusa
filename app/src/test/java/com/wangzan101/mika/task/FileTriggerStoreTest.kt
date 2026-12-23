@@ -2,6 +2,7 @@ package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.trigger.ConditionNotify
 import com.wangzan101.mika.core.trigger.PlanDraft
+import com.wangzan101.mika.core.trigger.PlanExecutionWindow
 import com.wangzan101.mika.core.trigger.PlanRepeat
 import com.wangzan101.mika.core.trigger.TriggerDefinition
 import com.wangzan101.mika.core.trigger.TriggerEngine
@@ -66,6 +67,104 @@ class FileTriggerStoreTest {
             assertEquals(second, armed)
         }
     }
+
+    @Test fun savingTaskTextKeepsTheRunWaitingForItsWindowUnlessTheClockChanges() {
+        val due = Instant.parse("2026-12-14T08:00:00Z").toEpochMilli()
+        val now = Instant.parse("2026-12-14T08:30:00Z").toEpochMilli()
+        val opens = Instant.parse("2026-12-14T09:00:00Z").toEpochMilli()
+        val moved = Instant.parse("2026-12-14T09:30:00Z").toEpochMilli()
+        val original = editedTrigger(windowedTask, null, "task", "thread", due - 60_000)
+
+        val draft = original.toPlanDraft().copy(content = "new goal")
+        for ((edit, slot) in listOf(draft to due, draft.copy(clock = "09:30") to moved)) {
+            val expected = maxOf(slot, opens)
+            val file = Files.createTempDirectory("trigger-window-edit").resolve("triggers.json").toFile()
+            val store = FileTriggerStore(file)
+            store.upsert(original)
+            assertTrue(store.edit(editedTrigger(edit, original, "unused", "unused", now), original))
+
+            val reopened = FileTriggerStore(file)
+            var armed: Long? = null
+            val dispatched = mutableListOf<Pair<Long, String>>()
+            val engine = TriggerEngine(reopened, { armed = it }) { trigger, window ->
+                dispatched += window.dueAtMs to trigger.goal
+                reopened.mark(window.key, TriggerWindowState.Delivered)
+            }
+            engine.rearm(now)
+            assertEquals(expected, armed)
+            engine.fire(expected - 1)
+            assertTrue(dispatched.isEmpty())
+            engine.fire(expected)
+            engine.fire(expected)
+            assertEquals(listOf(slot to "new goal"), dispatched)
+            assertEquals(expected + 86_400_000, armed)
+        }
+    }
+
+    @Test fun savingTaskTextWhileWaitingForIdleKeepsTheRunEvenIfTheWindowClosed() {
+        val due = Instant.parse("2026-12-14T08:00:00Z").toEpochMilli()
+        val opens = Instant.parse("2026-12-14T09:00:00Z").toEpochMilli()
+        val savedAt = Instant.parse("2026-12-14T09:05:00Z").toEpochMilli()
+        val idleAt = Instant.parse("2026-12-14T09:10:00Z").toEpochMilli()
+        val tomorrow = Instant.parse("2026-12-15T09:00:00Z").toEpochMilli()
+        val monday = windowedTask.copy(repeat = PlanRepeat.Weekly, weekdays = setOf(1), windowEnd = "09:01")
+        for ((plan, runAt) in listOf(windowedTask to idleAt, monday to tomorrow)) {
+            val file = Files.createTempDirectory("trigger-window-idle").resolve("triggers.json").toFile()
+            val store = FileTriggerStore(file)
+            store.upsert(editedTrigger(plan.copy(whenIdle = true), null, "task", "thread", due - 60_000))
+            var idle = false
+            var armed: Long? = null
+            val dispatched = mutableListOf<Pair<Long, String>>()
+            fun engine(store: FileTriggerStore) = TriggerEngine(store, { armed = it }, isIdle = { idle }) { trigger, window ->
+                dispatched += window.dueAtMs to trigger.goal
+                store.mark(window.key, TriggerWindowState.Delivered)
+            }
+            engine(store).fire(opens)
+            assertTrue(store.windows().isEmpty())
+
+            val original = store.get("task")!!
+            val draft = original.toPlanDraft().copy(content = "new goal")
+            assertTrue(store.edit(editedTrigger(draft, original, "unused", "unused", savedAt), original))
+            val reopened = engine(FileTriggerStore(file))
+            idle = true
+            reopened.rearm(idleAt)
+            assertEquals(runAt, armed)
+            reopened.fire(runAt)
+            assertEquals(listOf(due to "new goal"), dispatched)
+        }
+    }
+
+    @Test fun savingTaskTextKeepsTheIdleWaitOfTasksWithoutAnExecutionWindow() {
+        val due = Instant.parse("2026-12-14T08:00:00Z").toEpochMilli()
+        val savedAt = Instant.parse("2026-12-14T08:30:00Z").toEpochMilli()
+        val idleAt = Instant.parse("2026-12-14T08:35:00Z").toEpochMilli()
+        val file = Files.createTempDirectory("trigger-anytime-idle").resolve("triggers.json").toFile()
+        val store = FileTriggerStore(file)
+        store.upsert(editedTrigger(anytimeTask.copy(whenIdle = true), null, "task", "thread", due - 60_000))
+        var idle = false
+        val dispatched = mutableListOf<Pair<Long, String>>()
+        fun engine(store: FileTriggerStore) = TriggerEngine(store, {}, isIdle = { idle }) { trigger, window ->
+            dispatched += window.dueAtMs to trigger.goal
+            store.mark(window.key, TriggerWindowState.Delivered)
+        }
+        // 到点时忙:没认领,排期停在今天 08:00
+        engine(store).fire(due)
+        assertTrue(store.windows().isEmpty())
+        val original = store.get("task")!!
+        assertEquals(due, original.nextAtMs)
+
+        val draft = original.toPlanDraft().copy(content = "new goal")
+        assertTrue(store.edit(editedTrigger(draft, original, "unused", "unused", savedAt), original))
+        val reopened = FileTriggerStore(file)
+        assertEquals(due, reopened.get("task")!!.nextAtMs)
+        idle = true
+        engine(reopened).fire(idleAt)
+        assertEquals(listOf(due to "new goal"), dispatched)
+    }
+
+    private val windowedTask = PlanDraft("old goal", repeat = PlanRepeat.Daily, firstAt = "", clock = "08:00", zone = "UTC",
+        executionWindow = PlanExecutionWindow.Custom, windowStart = "09:00", windowEnd = "10:00")
+    private val anytimeTask = PlanDraft("old goal", repeat = PlanRepeat.Daily, firstAt = "", clock = "08:00", zone = "UTC")
 
     @Test fun savingAnOpenCalendarEditorKeepsTheChatRescheduleUnlessTheClockWasEdited() {
         val openedAt = Instant.parse("2026-12-14T08:00:00Z").toEpochMilli()

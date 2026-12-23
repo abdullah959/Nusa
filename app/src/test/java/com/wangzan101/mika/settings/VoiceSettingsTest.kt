@@ -85,24 +85,21 @@ class VoiceSettingsTest {
         assertNull(state.choice)
         assertFalse(state.autoRead)
         assertFalse(state.speakTool)
-        assertEquals(VoiceSettingsState.DEFAULT_MAX_CHARS, state.maxCharsPerSpeak)
     }
 
     @Test fun choiceAndFlagsSurviveARestart() {
         val prefs = MemoryPrefs()
         val settings = VoiceSettings(prefs)
-        val choice = VoiceChoice("p1", "gpt-4o-mini-tts", TtsProtocol.OpenAiSpeech, "alloy", 1.2f, streaming = true)
+        val choice = VoiceChoice("p1", "gpt-4o-mini-tts", TtsProtocol.OpenAiSpeech, "alloy", 1.2f)
         settings.setChoice(choice)
         settings.setAutoRead(true)
         settings.setSpeakTool(true)
-        settings.setMaxChars(300)
         settings.setEnabled(false)
 
         val restarted = VoiceSettings(prefs).state.value
         assertEquals(choice, restarted.choice)
         assertTrue(restarted.autoRead)
         assertTrue(restarted.speakTool)
-        assertEquals(300, restarted.maxCharsPerSpeak)
         assertFalse(restarted.enabled)
     }
 
@@ -112,16 +109,6 @@ class VoiceSettingsTest {
         val state = VoiceSettings(prefs).state.value
         assertNull(state.choice)
         assertFalse(state.autoRead)
-        assertEquals(VoiceSettingsState.DEFAULT_MAX_CHARS, state.maxCharsPerSpeak)
-    }
-
-    @Test fun existingChoiceDefaultsToFullAudio() {
-        val prefs = MemoryPrefs()
-        prefs.edit().putString(
-            "voice_settings",
-            """{"providerId":"p","model":"tts","protocol":"openai-speech","voice":"alloy"}""",
-        ).commit()
-        assertFalse(VoiceSettings(prefs).state.value.choice!!.streaming)
     }
 
     @Test fun incompleteChoiceIsDropped() {
@@ -144,13 +131,8 @@ class VoiceSettingsTest {
         assertEquals(4f, VoiceSettings(prefs).state.value.choice?.speed)
     }
 
-    @Test fun maxCharsAndSpeedAreClamped() {
-        val prefs = MemoryPrefs()
-        val settings = VoiceSettings(prefs)
-        settings.setMaxChars(0)
-        assertEquals(1, settings.state.value.maxCharsPerSpeak)
-        settings.setMaxChars(999_999)
-        assertEquals(VoiceSettingsState.MAX_CHARS_LIMIT, settings.state.value.maxCharsPerSpeak)
+    @Test fun speedIsClamped() {
+        val settings = VoiceSettings(MemoryPrefs())
         settings.setChoice(VoiceChoice("p", "m", TtsProtocol.GeminiTts, "Kore", 9f))
         assertEquals(4.0f, settings.state.value.choice!!.speed)
     }

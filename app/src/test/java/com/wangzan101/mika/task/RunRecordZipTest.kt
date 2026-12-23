@@ -3,7 +3,7 @@ package com.wangzan101.mika.task
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.run.record.RunMetrics
 import com.wangzan101.mika.core.run.record.RunSummary
-import com.wangzan101.mika.record.RunStore
+import com.wangzan101.mika.record.RunRecordStore
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -25,9 +25,9 @@ class RunRecordZipTest {
     @Test fun zipCarriesRedactedRecordLogsAndCrashes() {
         val files = tmp.root.resolve("files")
         val dir = files.resolve("runs/$runId").also { it.mkdirs() }
-        dir.resolve(RunStore.RUN_JSON).writeText(RunEvent.json.encodeToString(RunSummary.serializer(),
+        dir.resolve(RunRecordStore.RUN_JSON).writeText(RunEvent.json.encodeToString(RunSummary.serializer(),
             RunSummary(id = runId, goal = "打开设置 $key", startedAtMs = 10, endedAtMs = 30, outcome = "failed")))
-        dir.resolve(RunStore.EVENTS).writeText(buildString {
+        dir.resolve(RunRecordStore.EVENTS).writeText(buildString {
             appendLine(RunEvent.encode(RunEvent.TaskStarted(10, "打开设置 $key", "main", null)))
             appendLine(RunEvent.encode(RunEvent.TaskEnded(30, "failed", "没办成")))
         })
@@ -38,7 +38,7 @@ class RunRecordZipTest {
         val staging = tmp.root.resolve("staging")
 
         val out = ByteArrayOutputStream()
-        RunRecordZip.write(RunStore(files, { null }, 30, { 1L }) { it }, runId, staging, out, listOf(log), listOf(crash))
+        RunRecordZip.write(RunRecordStore(files, { null }, 30, { 1L }) { it }, runId, staging, out, listOf(log), listOf(crash))
 
         val entries = unzip(out.toByteArray())
         assertEquals(setOf(RunRecordZip.RECORD, "logs/recent.log", "crash/1790000000000-crash.txt"), entries.keys)
@@ -78,7 +78,7 @@ class RunRecordZipTest {
 
     @Test(expected = IOException::class)
     fun missingRunFails() {
-        RunRecordZip.write(RunStore(tmp.root.resolve("files"), { null }, 30, { 1L }) { it }, runId, tmp.root.resolve("s"), ByteArrayOutputStream())
+        RunRecordZip.write(RunRecordStore(tmp.root.resolve("files"), { null }, 30, { 1L }) { it }, runId, tmp.root.resolve("s"), ByteArrayOutputStream())
     }
 
     private fun unzip(bytes: ByteArray): Map<String, String> {

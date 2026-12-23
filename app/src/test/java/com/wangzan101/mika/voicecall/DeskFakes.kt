@@ -23,7 +23,7 @@ internal class FakeDeskPort : DeskTaskPort {
     val cancels = mutableListOf<String>()
 
     @Synchronized
-    override fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome {
+    override fun dispatch(words: String, note: String, parentConversation: String, resultOf: String?): DispatchOutcome {
         dispatched += Triple(words, note, parentConversation)
         val id = "t${dispatched.size}"
         states[id] = MutableStateFlow(TaskState.Running(1, "开始"))

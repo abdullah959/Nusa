@@ -1,5 +1,7 @@
 package com.wangzan101.mika.voice.model
 
+import com.wangzan101.mika.settings.setProviderHeaders
+import com.wangzan101.mika.settings.ProviderHttpHeader
 import android.content.ContextWrapper
 import com.wangzan101.mika.core.model.KeyPoolManager
 import com.wangzan101.mika.core.model.ModelError
@@ -80,6 +82,24 @@ class VoiceFailoverSimulationTest {
 
     private fun providerId(ref: VoiceModelRef) = ref.serviceId.removePrefix("provider:")
 
+    @Test fun providerHeadersInvalidateProbeAndFollowVoiceKeyRotation() = runBlocking {
+        val ref = sttModel("speech", "k1,k2", "whisper-1")
+        val env = voiceTestEnvironment(catalog, ProviderStoreVoiceAccountSource(store))
+        val before = env.stt.requireModel(ref).configurationFingerprint
+        store.setProviderHeaders(providerId(ref), listOf(ProviderHttpHeader("X-Key", "{{apiKey}}")))
+        val after = env.stt.requireModel(ref).configurationFingerprint
+        assertTrue(before != after)
+        assertEquals(after, env.stt.requireModel(ref).configurationFingerprint)
+        server.enqueue(MockResponse().setResponseCode(401).setBody("{}"))
+        server.enqueue(MockResponse().setBody("""{"text":"ok"}"""))
+        assertEquals("ok", env.stt.transcribeChain(context, listOf(ref), "en")(wav))
+        val requests = List(2) { server.takeRequest() }
+        assertEquals(setOf("k1", "k2"), requests.map { it.getHeader("X-Key") }.toSet())
+        for (request in requests) {
+            assertEquals("Bearer " + request.getHeader("X-Key"), request.getHeader("Authorization"))
+        }
+    }
+
     @Test fun `throttled key rotates inside the shared chat pool, then an overloaded model fails over to the backup`() = runBlocking {
         val primary = sttModel("primary", "k1, k2", "whisper-1")
         val backup = sttModel("backup", "b1", "whisper-2")
@@ -110,7 +130,7 @@ class VoiceFailoverSimulationTest {
         assertEquals("b1", trace.last().substringAfter(':'))
         // 对话那边看到的是同一个池:k1 在冷却,只剩 k2 可用
         val id = providerId(primary)
-        assertEquals(1, KeyPoolManager.shared.activeKeyCount(id))
+        assertEquals(setOf("k2"), (1..4).mapNotNull { KeyPoolManager.shared.getActiveKey(id) }.toSet())
         assertEquals("k2", store.activeApiKey(id))
     }
 

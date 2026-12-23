@@ -1,10 +1,11 @@
 package com.wangzan101.mika.voice.vendors
 
+import com.wangzan101.mika.core.model.ProviderRequestHeaders
 import com.wangzan101.mika.calls.OpenAiCallProtocol
 import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.TtsCapabilities
 import com.wangzan101.mika.core.model.TtsRequest
-import com.wangzan101.mika.voice.Pcm16
+import com.wangzan101.mika.core.model.Pcm16
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -25,6 +26,25 @@ import java.util.Base64
 import java.util.Collections
 
 class OpenAiRealtimeSpeechTest {
+    @Test fun redirectedHandshakeKeepsCredentialsOnTheOriginalHost() = runBlocking {
+        MockWebServer().use { source ->
+            MockWebServer().use { other ->
+                val url = source.url("/realtime").toString()
+                source.enqueue(MockResponse().setResponseCode(302).setHeader("Location", other.url("/foreign")))
+                other.enqueue(MockResponse().setResponseCode(403))
+                val headers = ProviderRequestHeaders(url, emptyMap(), mapOf(
+                    "authorization" to "Custom {{apiKey}}", "X-Tenant" to "private",
+                ))
+                val failure = runCatching { VendorHttp.openSocket(url, headers = headers, apiKey = "key") }.exceptionOrNull()
+                assertTrue(failure is ModelError)
+                val handshake = source.takeRequest()
+                assertEquals(listOf("Custom key"), handshake.headers.values("Authorization"))
+                assertEquals("private", handshake.getHeader("X-Tenant"))
+                assertEquals(0, other.requestCount)
+            }
+        }
+    }
+
     @Test
     fun `session asks for audio only at 24 kHz and swaps speech-only voices`() {
         val session = Json.parseToJsonElement(OpenAiCallProtocol.speechSession(OpenAiCallProtocol.speechVoice("nova"), 3f))

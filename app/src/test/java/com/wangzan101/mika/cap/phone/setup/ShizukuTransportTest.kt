@@ -9,8 +9,6 @@ import com.wangzan101.mika.core.device.shell.ShizukuPlatformState
 import com.wangzan101.mika.shell.IMikaShell
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -108,7 +106,7 @@ class ShizukuTransportTest {
     @Test
     fun refreshMapsInstalledRunningPermissionAndSuiBinderAlive() {
         val bridge = FakeBridge()
-        val controller = ShizukuController(TestScope(), bridge, { fakeShell() }, {}, {})
+        val controller = ShizukuController(bridge, { fakeShell() }, {}, {})
 
         assertEquals(ShizukuPlatformState(false, false, false), controller.refresh())
 
@@ -134,7 +132,7 @@ class ShizukuTransportTest {
     @Test
     fun launchHelperValidatesStateAndMapsBindFailures() = runTest {
         val bridge = FakeBridge()
-        val controller = ShizukuController(this, bridge, { fakeShell() }, {}, {})
+        val controller = ShizukuController(bridge, { fakeShell() }, {}, {})
 
         assertEquals(BuiltinShellFailure.ShizukuNotInstalled, controller.launchHelper())
         assertEquals(0, bridge.bindCalls)
@@ -153,7 +151,6 @@ class ShizukuTransportTest {
 
         bridge.bindThrows = IllegalStateException("dead").also { bridge.binderAlive = true }
         val transientController = ShizukuController(
-            this,
             object : ShizukuController.Bridge by bridge {
                 override fun bindUserService(connection: ServiceConnection) {
                     bridge.binderAlive = false
@@ -184,7 +181,6 @@ class ShizukuTransportTest {
         var changed = 0
         val shell = fakeShell()
         val controller = ShizukuController(
-            scope = this,
             bridge = bridge,
             attach = { b -> attached += b; shell },
             detach = { detached += it },
@@ -204,7 +200,6 @@ class ShizukuTransportTest {
         var stopDuringAttach = false
         lateinit var raceController: ShizukuController
         raceController = ShizukuController(
-            scope = this,
             bridge = bridge,
             attach = { b ->
                 attached += b
@@ -231,7 +226,6 @@ class ShizukuTransportTest {
         var stopAndRelaunchDuringAttach = false
         lateinit var relaunchController: ShizukuController
         relaunchController = ShizukuController(
-            scope = this,
             bridge = bridge,
             attach = { b ->
                 attached += b
@@ -286,7 +280,7 @@ class ShizukuTransportTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun prepareStopAndStopHelperAsyncDetachSynchronouslyAndUnbindOnIo() = runTest {
+    fun prepareStopAndStopHelperDetachAndUnbind() = runTest {
         val bridge = FakeBridge().apply {
             installed = true
             binderAlive = true
@@ -294,31 +288,25 @@ class ShizukuTransportTest {
         }
         val detached = mutableListOf<IMikaShell?>()
         val shell = fakeShell()
-        val dispatcher = StandardTestDispatcher(testScheduler)
         val controller = ShizukuController(
-            scope = this,
             bridge = bridge,
             attach = { shell },
             detach = { detached += it },
             onChanged = {},
-            io = dispatcher,
         )
 
-        // Calling prepareStop() / stopHelperAsync() when inactive does not unbind.
+        // Calling prepareStop() / stopHelper() when inactive does not unbind.
         assertFalse(controller.prepareStop())
-        controller.stopHelperAsync()
+        controller.stopHelper()
         advanceUntilIdle()
         assertEquals(0, bridge.unbindCalls)
         assertTrue(detached.isEmpty())
 
-        // After launch + bind, stopHelperAsync() synchronously detaches & clears active bind before IO unbind runs.
+        // After launch + bind, stopHelper() detaches, clears the active bind and unbinds.
         assertNull(controller.launchHelper())
         controller.connection.onServiceConnected(null, fakeBinder())
-        controller.stopHelperAsync()
+        controller.stopHelper()
         assertEquals(listOf<IMikaShell?>(shell), detached)
-        assertEquals(0, bridge.unbindCalls)
-
-        advanceUntilIdle()
         assertEquals(1, bridge.unbindCalls)
         assertEquals(listOf(true), bridge.unbindRemoveFlags)
 
@@ -339,7 +327,7 @@ class ShizukuTransportTest {
     fun listenersAndGrantPermissionOrAppBehavior() {
         val bridge = FakeBridge()
         var changed = 0
-        val controller = ShizukuController(TestScope(), bridge, { fakeShell() }, {}, { changed++ })
+        val controller = ShizukuController(bridge, { fakeShell() }, {}, { changed++ })
 
         controller.start()
         assertEquals(ShizukuPlatformState(false, false, false), controller.state.value)

@@ -1,5 +1,6 @@
 package com.wangzan101.mika.calls
 
+import com.wangzan101.mika.voice.model.CallEngine
 import com.wangzan101.mika.voice.model.FakeVoiceOwnedAccountSource
 import com.wangzan101.mika.voice.model.MemoryVoiceCatalogBackend
 import com.wangzan101.mika.voice.model.RealtimeBinding
@@ -7,8 +8,10 @@ import com.wangzan101.mika.voice.model.RealtimeProtocol
 import com.wangzan101.mika.voice.model.VoiceAccount
 import com.wangzan101.mika.voice.model.VoiceAdapterRegistry
 import com.wangzan101.mika.voice.model.VoiceCapability
+import com.wangzan101.mika.voice.model.VoiceCredentials
 import com.wangzan101.mika.voice.model.VoiceModel
 import com.wangzan101.mika.voice.model.VoiceModelRef
+import com.wangzan101.mika.voice.model.VoiceOwnedAccountSource
 import com.wangzan101.mika.voice.model.VoiceService
 import com.wangzan101.mika.voice.model.VoiceCatalogStore
 import com.wangzan101.mika.voice.model.adapters.OpenAiRealtimeAdapter
@@ -79,7 +82,10 @@ class CallRealtimeUnifiedTest {
                 OpenAiRealtimeAdapter(recording),
             ),
         )
-        val environment = voiceTestEnvironment(catalog, owned = FakeVoiceOwnedAccountSource(), registry = registry)
+        val owned = object : VoiceOwnedAccountSource by FakeVoiceOwnedAccountSource() {
+            override fun read(secretId: String) = VoiceCredentials(apiKey = "key-$secretId")
+        }
+        val environment = voiceTestEnvironment(catalog, owned = owned, registry = registry)
         return environment.realtime to recording
     }
 
@@ -126,12 +132,48 @@ class CallRealtimeUnifiedTest {
     }
 
     @Test
+    fun `carrier calls use their own realtime credentials without a shared selection`() = kotlinx.coroutines.test.runTest {
+        val (controller, recording) = controller(RecordingRealtimeProvider())
+        controller.catalog.setCallStyle(engine = CallEngine.Standard)
+        controller.catalog.setPhoneVoice(CallEngine.Realtime, stt = null, tts = null, ttsVoice = "")
+        controller.selectForCalls(openAiRef, "verse")
+        assertEquals(null, controller.current())
+
+        val credentials = controller.callCredentials()
+        controller.callProvider().connect(controller.callProfile(), credentials, "carrier", enablePhoneDtmf = true)
+
+        val (profile, connected) = recording.connected.single()
+        assertEquals(openAiRef.modelId, profile.model)
+        assertEquals("verse", profile.speaker)
+        assertEquals("key-owned-openai", credentials.apiKey)
+        assertEquals(credentials.apiKey, connected.apiKey)
+    }
+
+    @Test
+    fun `carrier credentials take precedence over a different shared account`() = kotlinx.coroutines.test.runTest {
+        val (controller, recording) = controller(RecordingRealtimeProvider())
+        controller.select(volcRef)
+        controller.selectForCalls(openAiRef)
+
+        val credentials = controller.callCredentials()
+        controller.callProvider().connect(controller.callProfile(), credentials, "carrier", enablePhoneDtmf = true)
+
+        val (profile, connected) = recording.connected.single()
+        assertEquals(openAiRef.modelId, profile.model)
+        assertEquals("key-owned-volc", controller.credentials().apiKey)
+        assertEquals("key-owned-openai", credentials.apiKey)
+        assertEquals(credentials.apiKey, connected.apiKey)
+    }
+
+    @Test
     fun `carrier connect and in-app resolution agree on the active profile and credentials`() = kotlinx.coroutines.test.runTest {
         val (controller, recording) = controller(RecordingRealtimeProvider())
+        controller.catalog.setCallStyle(engine = CallEngine.Realtime)
         controller.select(volcRef)
 
         // Carrier entry point (CallRuntime) connects through the catalog-backed provider.
-        controller.provider().connect(CallVoiceProfile(), VolcRealtimeCredentials(), "carrier", enablePhoneDtmf = true)
+        val credentials = controller.callCredentials()
+        controller.callProvider().connect(controller.callProfile(), credentials, "carrier", enablePhoneDtmf = true)
 
         // In-app entry point (VoiceCallController) resolves profile + credentials through the same
         // controller: activeProfile() -> profile(), activeCredentials() -> credentials(). It keeps
@@ -145,6 +187,7 @@ class CallRealtimeUnifiedTest {
         assertEquals(inAppProfile.endpoint, carrierProfile.endpoint)
         assertEquals(inAppProfile.model, carrierProfile.model)
         assertEquals(inAppProfile.speaker, carrierProfile.speaker)
+        assertEquals(inAppCredentials.apiKey, credentials.apiKey)
         assertEquals(inAppCredentials.apiKey, carrierCredentials.apiKey)
         assertEquals(inAppCredentials.appId, carrierCredentials.appId)
         assertEquals(inAppCredentials.accessKey, carrierCredentials.accessKey)

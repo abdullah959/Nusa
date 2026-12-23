@@ -26,13 +26,11 @@ class OriginCapabilitiesTest {
         RunOrigin.entries.forEach { assertEquals("$it", it == RunOrigin.Ui, OriginCapabilities.of(RunProvenance(it)).selfPort) }
     }
 
-    @Test fun channelsScheduleAndMcpAlwaysAsksBeforePaying() {
+    @Test fun channelsScheduleAndMcpChildAgents() {
         assertTrue(OriginCapabilities.of(RunProvenance(RunOrigin.Channel)).schedule)
         assertTrue(OriginCapabilities.of(RunProvenance(RunOrigin.Channel, groupChat = true)).scheduleAdmin)
         assertFalse(OriginCapabilities.of(RunProvenance(RunOrigin.Trigger)).schedule)
         assertFalse(OriginCapabilities.of(RunProvenance(RunOrigin.Child)).schedule)
-        assertTrue(OriginCapabilities.of(RunProvenance(RunOrigin.Mcp)).alwaysAskPayments)
         assertTrue(OriginCapabilities.of(RunProvenance(RunOrigin.Mcp)).childAgents)
-        assertFalse(OriginCapabilities.of(RunProvenance(RunOrigin.Ui)).alwaysAskPayments)
     }
 }

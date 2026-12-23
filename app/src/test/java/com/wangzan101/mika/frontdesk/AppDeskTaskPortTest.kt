@@ -1,11 +1,25 @@
 package com.wangzan101.mika.frontdesk
 
+import com.wangzan101.mika.R
 import com.wangzan101.mika.chat.ConversationStore
+import com.wangzan101.mika.chat.ui.DeskCards
+import com.wangzan101.mika.chat.ui.Exchange
+import com.wangzan101.mika.chat.ui.ExchangeStatus
 import com.wangzan101.mika.core.agent.FailKind
 import com.wangzan101.mika.core.agent.GateReason
+import com.wangzan101.mika.core.agent.GoalChecklist
+import com.wangzan101.mika.core.agent.RunProgress
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.agent.Turn
+import com.wangzan101.mika.core.frontdesk.DeskTaskPhase
+import com.wangzan101.mika.core.frontdesk.DeskTools
 import com.wangzan101.mika.core.frontdesk.DispatchOutcome
+import com.wangzan101.mika.core.run.record.RunEvent
+import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
+import com.wangzan101.mika.core.safety.gate.IrrevAction
+import com.wangzan101.mika.i18n.ChineseTexts
+import com.wangzan101.mika.i18n.tr
+import com.wangzan101.mika.settings.ui.StatusCopy
 import com.wangzan101.mika.task.TaskCapacity
 import com.wangzan101.mika.task.TaskCenterState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,6 +30,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -27,10 +44,12 @@ import org.junit.rules.TemporaryFolder
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppDeskTaskPortTest {
     @get:Rule val tmp = TemporaryFolder()
+    @get:Rule val texts = ChineseTexts()
 
     private class FakeRun(override val conversationId: String, initial: TaskState, override val key: String = "run-$conversationId") : DeskRun {
         val flow = MutableStateFlow(initial)
         override val state: StateFlow<TaskState> get() = flow
+        override val activities = MutableStateFlow<List<RunEvent.Activity>>(emptyList())
         val steered = mutableListOf<String>()
         val answered = mutableListOf<String>()
         var cancelled = false
@@ -43,12 +62,108 @@ class AppDeskTaskPortTest {
 
     private data class Start(val words: String, val conversationId: String, val brief: String?)
 
-    private inner class Rig(scope: TestScope, limit: Int = 2, timeoutMs: Long = 60_000) {
+    private inner class Rig(
+        scope: TestScope, limit: Int = 2, timeoutMs: Long = 60_000,
+        carryResult: (String, String) -> List<Pair<String, Long>> = { _, _ -> emptyList() },
+    ) {
         val store = ConversationStore(tmp.newFolder())
         val runs = MutableStateFlow<List<DeskRun>>(emptyList())
         val starts = mutableListOf<Start>()
         val port = AppDeskTaskPort(store, runs, { runs.value }, { w, c, b -> starts += Start(w, c, b) }, { limit },
-            scope.backgroundScope, { "没开始" }, { "中断了" }, timeoutMs)
+            scope.backgroundScope, { "没开始" }, { "中断了" }, timeoutMs, carryResult = carryResult,
+            appLabel = { if (it == "com.chat") "聊天" else it })
+    }
+
+    @Test fun cardAndBoardFollowTheDispatchedRunEvenWhenItRegistersLater() = runTest {
+        val rig = Rig(this)
+        var now = 100L
+        val registry = DeskRegistry(rig.store, rig.port, DeskNotifier(rig.store) {}, { null },
+            clock = { now }, context = backgroundScope.coroutineContext)
+        val result = registry.executor("p", AnyWords).execute(DeskTools.DISPATCH, buildJsonObject { put("words", "查日程") })
+        val id = result["task_id"]!!.jsonPrimitive.content
+        val turns = listOf(Exchange("查日程", emptyList(), ExchangeStatus.Working, live = true, deskReply = "", deskTasks = listOf(id)))
+        val desk = registry.desk("p")
+        val background = registry.background("p")
+        fun card() = DeskCards.of(turns, desk.active.value).at(0).single()
+        runCurrent()
+        assertTrue(card().actions.isEmpty())
+        assertNull(card().line)
+
+        val goals = GoalChecklist(listOf("查日程", "核对时间"), emptySet(), stale = false)
+        val progress = RunProgress.Task("", 0, 2, null, goals)
+        val run = FakeRun(id, TaskState.Running(1, "phone_launch_app", tool = "phone_launch_app", progress = progress))
+        val other = FakeRun("other", TaskState.Running(1, ""))
+        rig.runs.value = listOf(other, run)
+        runCurrent()
+        assertEquals(tr(R.string.tool_open_app), card().line)
+        assertTrue(card().actions.isEmpty())
+        now = 200L
+        other.activities.value = listOf(RunEvent.Activity(now, 1, "act", "phone_tap", "别的任务"))
+        run.activities.value = listOf(RunEvent.Activity(now, 1, "act", "phone_launch_app", "com.chat"))
+        runCurrent()
+        val opened = card()
+        assertEquals("打开 App · 聊天", opened.actions.single().text)
+        assertEquals(opened.actions.last().text, opened.line)
+        assertEquals(now, opened.updatedAt)
+
+        now = 300L
+        run.flow.value = TaskState.Running(2, "phone_launch_app", progress = progress, preview = "草稿")
+        runCurrent()
+        assertEquals(opened, card())
+        assertFalse("0/2" in background.render("到哪了？")!!)
+        run.activities.value += listOf(
+            RunEvent.Activity(now, 2, "observe", "phone_observe", "com.chat", title = "日程 [20,40]"),
+            RunEvent.Activity(now, 2, "observe", "web_observe", "网站 example.org", title = "天气"),
+            RunEvent.Activity(now, 2, "act", "mcp_private__read", mcpConnector = "日历"),
+        )
+        runCurrent()
+        val steps = listOf("打开 App · 聊天", "看了聊天的日程", "看了example.org的天气", "已调用 日历 MCP")
+        assertEquals(steps, card().actions.map { it.text })
+        assertEquals(steps.last(), card().line)
+        val board = background.render("到哪了？")!!
+        assertTrue(board, board.endsWith(steps.joinToString(" → ")))
+        assertFalse(board, "phone_" in board || "mcp_private" in board || "别的任务" in board || "草稿" in board)
+
+        // 下一轮已经开始时收到上一轮的动作。卡片补上这一步,当前进度仍是刚开始的那件事。
+        run.flow.value = TaskState.Running(3, "phone_tap", tool = "phone_tap", reason = "选明天")
+        runCurrent()
+        run.activities.value += RunEvent.Activity(now, 2, "act", "phone_tap", "日历")
+        runCurrent()
+        assertEquals("点击 · 日历", card().actions.last().text)
+        assertEquals("选明天", card().line)
+        assertTrue(background.render("到哪了？")!!.endsWith("已调用 日历 MCP → 点击 · 日历 → 选明天"))
+
+        run.flow.value = TaskState.Cancelled
+        runCurrent()
+        assertEquals(DeskTaskPhase.Cancelled, card().state)
+        assertEquals(0, run.activities.subscriptionCount.value)
+    }
+
+    @Test fun liveProgressUsesTheConnectorAndLocalizedActionsWithoutRawToolNames() = runTest {
+        val port = Rig(this).port
+        val running = TaskState.Running(1, "mcp_private__read", tool = "mcp_private__read")
+        assertNull(port.runningLine(running))
+        assertEquals(StatusCopy.callingMcp("日历"), port.runningLine(running.copy(mcpConnector = "日历", narration = "查看")))
+        for (progress in listOf(RunProgress.Batch(3), RunProgress.Replay(2, 5), RunProgress.WaitingForApp("日历"))) {
+            assertEquals(StatusCopy.progress(progress), port.runningLine(running.copy(progress = progress)))
+        }
+        assertEquals("找日程", port.runningLine(running.copy(reason = "找日程 [10,20]")))
+        assertEquals("查明天", port.runningLine(running.copy(narration = "查明天", reason = "找日程")))
+    }
+
+    @Test fun confirmationUsesTheActionAndObjectInsteadOfCapabilityIds() = runTest {
+        val port = Rig(this).port
+        val order = ConfirmationRequest(IrrevAction.order, "咖啡店", "大杯拿铁", "¥18", "com.chat")
+        assertEquals("要你同意：下单 · 在 聊天 · 对象：咖啡店 · 内容：大杯拿铁 · 金额：¥18", port.confirmationPrompt(order))
+        val dial = ConfirmationRequest(IrrevAction.other, "12345", "拨号 12345（SIM 1）", null, "calls")
+        val prompt = port.confirmationPrompt(dial)
+        assertTrue(prompt, "拨号 12345（SIM 1）" in prompt && "calls" !in prompt)
+        fun reset(op: String): String {
+            val target = "app $op com.chat"
+            return port.confirmationPrompt(ConfirmationRequest(IrrevAction.delete, target, "修改手机数据:$target", null, "mika:phonedata"))
+        }
+        assertEquals("清除「聊天」的全部数据", reset("clear_data"))
+        assertEquals("卸载「聊天」", reset("uninstall"))
     }
 
     // 收尾后补写的交代:等写好了才从子会话里那次运行的一轮读出来;停下的取交代,没办成的取原因后面补的进度
@@ -122,19 +237,23 @@ class AppDeskTaskPortTest {
         assertNull(store.projectId(elsewhere))
     }
 
-    @Test fun noteIsCappedAtThisLayer() = runTest {
+    // 前台补的说明原样交给后台,不截
+    @Test fun noteIsPassedWhole() = runTest {
         val rig = Rig(this)
-        rig.port.dispatch("查天气", "说".repeat(DESK_NOTE_MAX_CHARS + 50), "p")
-        assertEquals(DESK_NOTE_MAX_CHARS, rig.starts.single().brief!!.length)
+        val note = "说".repeat(5_000)
+        rig.port.dispatch("查天气", note, "p")
+        assertEquals(note, rig.starts.single().brief)
     }
 
-    // 截断不切开一个字符的两半(表情等占两个 char)。
-    @Test fun noteCapKeepsSurrogatePairsWhole() = runTest {
-        val rig = Rig(this)
-        rig.port.dispatch("查天气", "a" + "\uD83D\uDE00".repeat(DESK_NOTE_MAX_CHARS), "p")
+    // 接着上一件的结果派单:上一件交给用户的文件放进新任务,另起一段列出来
+    @Test fun resultFilesOfTheEarlierTaskAreCarriedIntoTheNewOne() = runTest {
+        val carried = mutableListOf<Pair<String, String>>()
+        val rig = Rig(this, carryResult = { source, child -> carried += source to child; listOf("/workspace/inbox/对比.md" to 8_400L) })
+        val out = rig.port.dispatch("挑一趟最便宜的", "", "p", resultOf = "t1") as DispatchOutcome.Started
+        assertEquals(listOf("t1" to out.taskId), carried)
         val brief = rig.starts.single().brief!!
-        assertEquals(DESK_NOTE_MAX_CHARS - 1, brief.length)
-        assertFalse(brief.last().isHighSurrogate())
+        assertTrue(brief, brief.startsWith(CARRIED_RESULT_FILES))
+        assertTrue(brief, "/workspace/inbox/对比.md" in brief)
     }
 
     @Test fun queuedWhenParallelLimitReached() = runTest {

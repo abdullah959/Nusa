@@ -211,6 +211,33 @@ class McpServerStoreTest {
         }
     }
 
+    @Test fun zeroPreviewIsRejectedBeforeSavingOrTesting() = runBlocking {
+        val s = McpServerStore(tmp.root, ReverseCipher(), OkHttpClient(), stdio = stdioLauncher())
+        val good = McpServerConfig(name = "local", url = "", transport = "stdio", command = "fake-server", previewChars = 1)
+        val bad = good.copy(previewChars = 0)
+        assertTrue(s.test(bad).isFailure)
+        assertTrue(s.add(bad).isFailure)
+        s.add(good).getOrThrow()
+        assertTrue(s.update(bad).isFailure)
+        assertEquals(1, s.servers.value.single().previewChars)
+    }
+
+    @Test fun invalidSavedPreviewSkipsOnlyThatServer() = runBlocking {
+        File(tmp.root, "mcp-servers.json").writeText("""
+            [{"id":"bad","name":"bad","url":"","transport":"stdio","command":"fake-server","previewChars":0},
+             {"id":"ok","name":"ok","url":"","transport":"stdio","command":"fake-server"}]
+        """.trimIndent())
+        val s = McpServerStore(tmp.root, ReverseCipher(), OkHttpClient(), stdio = stdioLauncher())
+        val group = s.connections()
+        try {
+            assertEquals(listOf("bad"), group.failures.map { it.first })
+            assertEquals(listOf("ok"), group.connections.map { it.displayName })
+            assertEquals(false, s.health.value["bad"]?.ok)
+        } finally {
+            group.close()
+        }
+    }
+
     @Test fun stdioConnectionsGoThroughTheSandboxLauncher() = runBlocking {
         val s = McpServerStore(tmp.root, ReverseCipher(), OkHttpClient(), stdio = stdioLauncher())
         s.add(McpServerConfig(name = "local", url = "", transport = "stdio", command = "fake-server")).getOrThrow()

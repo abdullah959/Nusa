@@ -1,6 +1,6 @@
 package com.wangzan101.mika.task
 
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.core.agent.FailKind
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.run.Channel
@@ -50,7 +50,7 @@ class ResultDeliveryTest {
         val result = TaskService.resultDelivery("result:plan", peer.threadId, failure, failureStreak = 3)
 
         ResultDelivery.prepare(outbox, channel, peer, result, emptyList())
-        val saved = outbox.pendingRecovery().single().delivery as Delivery.Result
+        val saved = outbox.records().single { it.state == DeliveryState.Pending }.delivery as Delivery.Result
         assertEquals("定时任务已连续失败 3 次", saved.title)
         assertEquals("没有打开网页\n可以在定时任务页暂停或修改这个计划。", saved.text)
         assertEquals(DeliveryState.Delivered, ResultDelivery.send(outbox, channel, peer, result))

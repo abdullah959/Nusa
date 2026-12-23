@@ -1,5 +1,8 @@
 package com.wangzan101.mika.voice
 
+import com.wangzan101.mika.core.device.DeviceProfile
+import com.wangzan101.mika.core.device.SystemSkin
+import com.wangzan101.mika.core.device.VendorFamily
 import android.speech.SpeechRecognizer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -140,17 +143,19 @@ class SystemSpeechTest {
         assertEquals(listOf(null, "a.b/.One", "a.b/.Two"), SystemSpeech.attempts(services, remembered = "a.b/.Gone"))
     }
 
-    @Test fun compatibilityIsLimitedToTheVerifiedBuildFamilyAndApi() {
-        assertEquals(true, SystemSpeech.serviceCompatibility("Xiaomi", "OS3.0.1.0.TEST", 36))
-        assertEquals(true, SystemSpeech.serviceCompatibility("POCO", "OS3.1.0.0.TEST", 36))
-        assertEquals(true, SystemSpeech.serviceCompatibility(" Redmi ", " OS4.0.0.0.TEST ", 37))
-        assertEquals(false, SystemSpeech.serviceCompatibility("Other", "OS3.0.1.0.TEST", 36))
-        assertEquals(false, SystemSpeech.serviceCompatibility("Xiaomi", "AOSP.TEST", 36))
-        assertEquals(false, SystemSpeech.serviceCompatibility("Xiaomi", "V14.0.1.0.TEST", 36))
-        assertEquals(true, SystemSpeech.serviceCompatibility("Xiaomi", "OS1.0.1.0.TEST", 34))
-        assertEquals(true, SystemSpeech.serviceCompatibility("Xiaomi", "OS2.0.1.0.TEST", 35))
-        assertEquals(false, SystemSpeech.serviceCompatibility("Xiaomi", "OS1.0.1.0.TEST", 33))
-        assertEquals(false, SystemSpeech.serviceCompatibility("Xiaomi", "OS-preview", 36))
+    @Test fun compatibilityIsLimitedToHyperOsFromTheDeviceProfileAndApi() {
+        fun compat(sdk: Int, family: VendorFamily, skin: SystemSkin?) = SystemSpeech.serviceCompatibility(sdk, family) { skin }
+        assertEquals(true, compat(36, VendorFamily.Xiaomi, SystemSkin.HyperOS))
+        assertEquals(true, compat(34, VendorFamily.Xiaomi, SystemSkin.HyperOS))
+        assertEquals(false, compat(33, VendorFamily.Xiaomi, SystemSkin.HyperOS))
+        // 同族的老系统、认不出皮肤的都不走兼容路径
+        assertEquals(false, compat(36, VendorFamily.Xiaomi, SystemSkin.MIUI))
+        assertEquals(false, compat(36, VendorFamily.Xiaomi, null))
+        // 别的族不读皮肤
+        assertEquals(false, SystemSpeech.serviceCompatibility(36, VendorFamily.Generic) { error("skin read for another family") })
+        // 厂商族按设备档案认:Redmi、POCO 都是小米族
+        assertEquals(true, compat(36, DeviceProfile.family(" Redmi ", null), SystemSkin.HyperOS))
+        assertEquals(true, compat(36, DeviceProfile.family("unknown", "POCO"), SystemSkin.HyperOS))
     }
 
     @Test fun compatibleSingleServiceStillHasAnExplicitFallback() {

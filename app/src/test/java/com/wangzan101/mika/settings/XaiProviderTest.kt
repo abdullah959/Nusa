@@ -29,7 +29,8 @@ class XaiProviderTest {
 
     @Test fun xaiSessionIsEncryptedAndListingUsesTheAccessToken() = runTest {
         val calls = mutableListOf<Triple<ProviderConfig.Kind, String, String?>>()
-        val s = store { kind, url, token, _ ->
+        val s = store { kind, url, token, headers ->
+            assertFalse(headers.containsKey("X-Private"))
             calls += Triple(kind, url, token)
             ModelListResult.Ok(listOf(ListedModel("grok-4")))
         }
@@ -47,6 +48,7 @@ class XaiProviderTest {
         tmp.root.walk().filter(File::isFile).forEach { f ->
             assertFalse(f.name, f.readText().contains("SECRET"))
         }
+        s.setProviderHeaders(p.id, listOf(ProviderHttpHeader("X-Private", "{{apiKey}}")))
         s.listModels(p)
         assertEquals(Triple(ProviderConfig.Kind.Xai, XaiAuth.API_BASE, "xai-access-SECRET"), calls.single())
         assertTrue(s.use(ModelRole.Main, p.id, "grok-4", caps))

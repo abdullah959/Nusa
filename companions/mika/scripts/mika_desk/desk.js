@@ -215,21 +215,16 @@ function applyLanguage() {
 }
 applyLanguage();
 
-const tones = {
-  starting: "active",
-  queued: "active",
-  running: "active",
-  paused: "",
-  waiting_for_answer: "attention",
-  waiting_on_phone: "attention",
-  done: "",
-  failed: "bad",
-  cancelled: ""
-};
+// Only final and needs-a-person statuses are known here; any other status, including ones a
+// newer phone adds, shows as in progress.
 const terminal = new Set(["done", "failed", "cancelled"]);
+const attention = new Set(["waiting_for_answer", "waiting_on_phone"]);
+const toneOf = status =>
+  attention.has(status) ? "attention" : status === "failed" ? "bad" : terminal.has(status) || status === "paused" ? "" : "active";
+const statusText = status => (STRINGS[status] ? t(status) : status);
 const fresh = "@new";
 const isActive = task => !terminal.has(task.status);
-const urgency = task => (tones[task.status] === "attention" ? 0 : isActive(task) ? 1 : 2);
+const urgency = task => (attention.has(task.status) ? 0 : isActive(task) ? 1 : 2);
 const threadOf = task => (task.conversation ? "chat:" + task.conversation : "task:" + task.task_id);
 const date = ms =>
   new Date(ms).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -420,6 +415,8 @@ function taskMessage(task) {
       return task.reason || task.failure_kind || t("msgNoReason");
     case "cancelled":
       return t("msgCancelled");
+    default:
+      return task.progress || t("msgRunning");
   }
 }
 
@@ -647,7 +644,7 @@ function renderNav() {
   const rows = groups.map(g => {
     const task = g.primary;
     const shortLabel = { waiting_for_answer: "attention", waiting_on_phone: "handoff" }[task?.status];
-    const marker = task && isActive(task) ? t(shortLabel || task.status) : "";
+    const marker = task && isActive(task) ? (shortLabel ? t(shortLabel) : statusText(task.status)) : "";
     return { key: g.key, name: g.title || label(g.turns[0]), count: g.turns.length, marker, archived: g.archived };
   });
   const signature = JSON.stringify([rows, groupKey, busy, !!overview, moreChats, overview?.history_enabled]);
@@ -743,8 +740,8 @@ function addTurn(task, index) {
   logo.width = 18;
   logo.height = 18;
   logo.alt = "";
-  const state = el("span", "state", t(task.status));
-  state.dataset.tone = tones[task.status];
+  const state = el("span", "state", statusText(task.status));
+  state.dataset.tone = toneOf(task.status);
   author.append(logo, el("span", "", "Mika"), state);
   if (task.status === "done") {
     const mark = el("span", "verification", "· " + verification(task));

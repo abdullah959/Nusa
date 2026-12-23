@@ -125,7 +125,7 @@ class CallFarewellPolicyTest {
     @Test fun everyLocalesTimeLimitClosingLineIsRecognized() {
         val folders = File("src/main/res").listFiles { f -> f.isDirectory && File(f, "strings_calls.xml").isFile }!!
             .map { it.name }.sorted()
-        assertEquals(13, folders.size)
+        assertEquals(15, folders.size)
         folders.forEach { folder ->
             val line = ResFileTexts(folder, Locale.ROOT).strings.getValue("calls_closing_line")
             assertTrue("$folder: $line", CallFarewellPolicy.isAssistantClosing(line))
@@ -133,9 +133,19 @@ class CallFarewellPolicyTest {
         assertTrue(CallFarewellPolicy.isAssistantClosing("时间差不多了，那我们先这样吧"))
     }
 
+    @Test fun uyghurFarewellsInBothScripts() {
+        listOf("بولىدۇ، رەھمەت، خەير خوش", "ماقۇل، خەير خوش", "Bolidu, rehmet, xeyr xosh", "Maqul, tëlëfonni qoyuwëtey").forEach {
+            assertTrue(it, CallFarewellPolicy.isExplicitCallerFarewell(it))
+        }
+        listOf("توختاپ تۇر، خەير خوش", "تېلېفوننى قويۇۋەتمەڭ", "خەير خوش دېگەن نېمە؟", "بولىدۇ", "Xosh dëgen nëme?").forEach {
+            assertFalse(it, CallFarewellPolicy.isExplicitCallerFarewell(it))
+        }
+    }
+
     @Test fun ambiguousForeignWordsAloneAreNotCallerFarewells() {
         // 打招呼也说的(buen día、ciao、пока、失礼します),光一个挂断动词(可能在问或转述),都不当成要挂
-        listOf("Buen día", "Ciao!", "はい、失礼します", "Colgar", "Desligar", "Hang up", "Пока", "End the call").forEach {
+        listOf("Buen día", "Ciao!", "はい、失礼します", "Colgar", "Desligar", "Hang up", "Пока", "End the call",
+            "خوش", "Xosh", "خوش آمدید", "Xosh kelibsiz").forEach {
             assertFalse(it, CallFarewellPolicy.isExplicitCallerFarewell(it))
         }
         listOf("I'll hang up now, bye.", "You can hang up now.", "Vale, voy a colgar.", "Obrigado, vou desligar.",

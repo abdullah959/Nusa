@@ -49,7 +49,6 @@ class VoicePacksViewModelTest {
         val flows = mutableMapOf<String, MutableStateFlow<DownloadProgress>>()
         val started = mutableListOf<String>()
         val deleted = mutableListOf<String>()
-        var importResult: VoicePackInstaller.ImportResult = VoicePackInstaller.ImportResult.Installed
 
         fun flow(id: String) = flows.getOrPut(id) { MutableStateFlow(DownloadProgress(DownloadPhase.Idle, 0, -1)) }
         override fun runnable(entry: VoicePackEntry) = entry.id in runnableIds
@@ -68,11 +67,6 @@ class VoicePacksViewModelTest {
             deleted += entry.id
             statuses[entry.id] = VoicePackStatus.NotInstalled
         }
-        override suspend fun import(entry: VoicePackEntry, inputs: List<VoicePackInstaller.ImportInput>): VoicePackInstaller.ImportResult {
-            if (importResult == VoicePackInstaller.ImportResult.Installed) statuses[entry.id] = VoicePackStatus.Installed
-            return importResult
-        }
-        override fun downloadUrls(entry: VoicePackEntry) = "https://example.invalid/${entry.id}--m.onnx"
         override val mirrorEnabled = MutableStateFlow(false)
         var mirrorSaves = true
         override fun setMirrorEnabled(on: Boolean): Boolean {
@@ -81,8 +75,8 @@ class VoicePacksViewModelTest {
         }
     }
 
-    private fun TestScope.vm(ops: VoicePackOps, recommended: VoicePackEntry? = null, copied: MutableList<String> = mutableListOf()) =
-        VoicePacksViewModel(ops, recommended, backgroundScope, copy = { copied += it }, io = UnconfinedTestDispatcher(testScheduler))
+    private fun TestScope.vm(ops: VoicePackOps, recommended: VoicePackEntry? = null) =
+        VoicePacksViewModel(ops, recommended, backgroundScope, io = UnconfinedTestDispatcher(testScheduler))
 
     @Test fun recommendedPackFirst() = runTest(UnconfinedTestDispatcher()) {
         val packs = listOf(entry("sense", listOf("zh-Hans")), entry("whisper", listOf("tr")), entry("dolphin", listOf("vi")))
@@ -186,28 +180,15 @@ class VoicePacksViewModelTest {
         assertNull(card.progress)
     }
 
-    @Test fun importDeleteAndCopyUpdateCardsAndNotices() = runTest(UnconfinedTestDispatcher()) {
+    @Test fun deleteUpdatesTheCard() = runTest(UnconfinedTestDispatcher()) {
         val pack = entry("sense")
-        val ops = FakeOps(listOf(pack))
-        val copied = mutableListOf<String>()
-        val vm = vm(ops, copied = copied)
-
-        ops.importResult = VoicePackInstaller.ImportResult.Missing(listOf("m.onnx"))
-        vm.import(pack, emptyList())
-        assertEquals(VoicePackNotice.Imported(VoicePackInstaller.ImportResult.Missing(listOf("m.onnx"))), vm.notice.value)
-        assertEquals(VoicePackStatus.NotInstalled, vm.cards.value.single().status)
-
-        ops.importResult = VoicePackInstaller.ImportResult.Installed
-        vm.import(pack, emptyList())
+        val ops = FakeOps(listOf(pack)).apply { statuses["sense"] = VoicePackStatus.Installed }
+        val vm = vm(ops)
         assertEquals(VoicePackStatus.Installed, vm.cards.value.single().status)
 
         vm.delete(pack)
         assertEquals(listOf("sense"), ops.deleted)
         assertEquals(VoicePackStatus.NotInstalled, vm.cards.value.single().status)
-
-        vm.copyUrls(pack)
-        assertEquals(listOf("https://example.invalid/sense--m.onnx"), copied)
-        assertEquals(VoicePackNotice.Copied, vm.notice.value)
     }
 
     private var savedTexts: com.wangzan101.mika.i18n.UiTexts? = null

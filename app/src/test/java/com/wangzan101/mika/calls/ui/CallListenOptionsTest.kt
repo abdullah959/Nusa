@@ -7,6 +7,7 @@ import com.wangzan101.mika.voice.model.SttSelectionController
 import com.wangzan101.mika.voice.model.VoiceAccount
 import com.wangzan101.mika.voice.model.VoiceCatalogSnapshot
 import com.wangzan101.mika.voice.model.VoiceModel
+import com.wangzan101.mika.voice.model.VoiceModelRef
 import com.wangzan101.mika.voice.model.VoiceSelections
 import com.wangzan101.mika.voice.model.VoiceService
 import com.wangzan101.mika.voice.ondevice.OnDeviceCatalog
@@ -35,6 +36,17 @@ class CallListenOptionsTest {
 
     @Test fun callPickersNeverOfferVoicePacks() {
         assertEquals(listOf("doubao"), callListenOptions(snapshot, emptyList()).map { it.ref.modelId })
+    }
+
+    @Test fun callPickerKeepsOnlyItsOwnGuessedSelectionWhenOverridingSpeechInput() {
+        val shared = VoiceModelRef(cloud.serviceId, "shared", VoiceCapability.STT)
+        val own = shared.copy(modelId = "own")
+        val catalog = snapshot.copy(
+            models = listOf(cloud.copy(id = shared.modelId, guessed = true), cloud.copy(id = own.modelId, guessed = true)),
+            selections = VoiceSelections(stt = SttSelection.Model(shared), callStt = own),
+        )
+        assertEquals(own, callListenOptions(catalog, emptyList()).single().ref)
+        assertEquals(shared, voiceOptions(VoiceCapability.STT, catalog, emptyList()).single().ref)
     }
 
     @Test fun voicePackSelectionIsNotACallListenModel() {

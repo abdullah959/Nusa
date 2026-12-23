@@ -1,16 +1,13 @@
 package com.wangzan101.mika.settings
 
-import com.wangzan101.mika.core.model.chatgpt.ChatGptAuth
 import com.wangzan101.mika.core.model.usage.AllowanceSource
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AllowanceRouteTest {
-    @Test fun everyBuiltInConnectionHasAnAllowanceRouteOrLocalExplanation() {
+    @Test fun onlyProvidersWithABalanceApiAreQueried() {
         val sources = mapOf(
             "DeepSeek" to AllowanceSource.DeepSeek,
             "Kimi" to AllowanceSource.Kimi,
@@ -20,8 +17,7 @@ class AllowanceRouteTest {
         for (preset in ProviderPresets.all.filter { it.baseUrl.isNotEmpty() }) {
             val route = AllowanceRoute.forProvider(Provider("p", preset.label, preset.kind, preset.baseUrl))
             assertEquals(preset.label, sources[preset.label], route.source)
-            if (preset.selfHosted) assertTrue(preset.label, route.selfHosted)
-            else assertNotNull(preset.label, route.dashboard)
+            assertEquals(preset.label, preset.selfHosted, route.selfHosted)
         }
     }
 
@@ -38,16 +34,9 @@ class AllowanceRouteTest {
         assertTrue(route("http://192.168.1.10:11434/v1", name = "Ollama").selfHosted)
     }
 
-    @Test fun accountLoginSelectsTheCorrectUsagePageAndSharesOnlyTheOpenRouterKeyQuery() {
-        val chatGpt = route("https://api.openai.com/v1", kind = ProviderConfig.Kind.ChatGpt)
-        assertEquals(ChatGptAuth.USAGE_URL, chatGpt.dashboard)
-        assertNull(chatGpt.source)
-        assertNotEquals(chatGpt.dashboard, route("https://api.openai.com/v1").dashboard)
-
-        val grok = route("https://api.x.ai/v1", kind = ProviderConfig.Kind.Xai)
-        assertNull(grok.source)
-        assertNotEquals(grok.dashboard, route("https://api.x.ai/v1").dashboard)
-
+    @Test fun accountSignInSharesOnlyTheOpenRouterKeyQuery() {
+        assertNull(route("https://api.openai.com/v1", kind = ProviderConfig.Kind.ChatGpt).source)
+        assertNull(route("https://api.x.ai/v1", kind = ProviderConfig.Kind.Xai).source)
         val openRouter = Provider("p", "OpenRouter", ProviderConfig.Kind.OpenAiCompat, "https://openrouter.ai/api/v1")
         assertEquals(AllowanceRoute.forProvider(openRouter),
             AllowanceRoute.forProvider(openRouter.copy(signIn = ProviderStore.OPENROUTER_SIGN_IN)))

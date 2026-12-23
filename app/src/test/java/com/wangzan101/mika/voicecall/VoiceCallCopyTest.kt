@@ -1,6 +1,5 @@
 package com.wangzan101.mika.voicecall
 
-import com.wangzan101.mika.core.frontdesk.DESK_RESULT_MAX_CHARS
 import com.wangzan101.mika.core.frontdesk.DeskEvent
 import com.wangzan101.mika.core.frontdesk.DeskReport
 import com.wangzan101.mika.i18n.ChineseTexts
@@ -19,6 +18,7 @@ class VoiceCallCopyTest {
     @Test
     fun `每类错误各占一条文案`() {
         assertEquals("实时语音凭据没过，去配置里检查", voiceCallErrorText(VoiceCallError.Auth))
+        assertEquals("选定的语音模型不可用，请换一个模型", voiceCallErrorText(VoiceCallError.ModelUnavailable))
         assertEquals("连接超时，再试一次", voiceCallErrorText(VoiceCallError.ConnectTimeout))
         assertEquals("连接断开了", voiceCallErrorText(VoiceCallError.Disconnected))
         assertEquals("请求太密，稍后再试", voiceCallErrorText(VoiceCallError.RateLimited))
@@ -55,8 +55,9 @@ class VoiceCallCopyTest {
     fun `前台汇报说成一句话,正文截到上限`() {
         assertEquals("订日料那件，办好了：七点两位", deskReportSpeech(DeskReport(DeskEvent.Succeeded("t1", "七点两位"), "订日料")))
         assertEquals("订日料那件，在问你：几点？", deskReportSpeech(DeskReport(DeskEvent.NeedsAnswer("t1", "几点？", null), "订日料")))
-        val long = deskReportSpeech(DeskReport(DeskEvent.Succeeded("t1", "字".repeat(DESK_RESULT_MAX_CHARS)), "订日料"))
-        assertTrue(long.length <= "订日料那件，".length + DESK_RESULT_MAX_CHARS)
+        // 只有通话里按协议帧截(1800 字);聊天和前台都不截
+        val long = deskReportSpeech(DeskReport(DeskEvent.Succeeded("t1", "字".repeat(5_000)), "订日料"))
+        assertTrue(long.length <= "订日料那件，".length + 1_800)
     }
 
     @Test

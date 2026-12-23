@@ -17,6 +17,7 @@ import com.wangzan101.mika.core.tool.ToolDispatcher
 import com.wangzan101.mika.core.tool.ToolExecution
 import com.wangzan101.mika.core.tool.Until
 import com.wangzan101.mika.core.tool.UntilOutcome
+import com.wangzan101.mika.core.tool.Verb
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -97,7 +98,11 @@ class BatchRunner(
                 break
             }
             // 上一步的界面还在变时判定会读到过渡画面,expect 也会误判
-            if (i > 0) tools.settle(SETTLE_MS)
+            if (i > 0) {
+                // 连续点按、上一步没有额外等待条件时,允许端口核对上次读屏后是否仍然稳定。
+                val consecutive = steps[i - 1].until == null && tools.verb(s.tool) == Verb.Tap && tools.surfaceOf(s.tool) == tools.surface
+                tools.settle(SETTLE_MS, if (consecutive) last?.stableRevision else null)
+            }
             val out = executor.run(Part.ToolCall("$callId.${i + 1}", s.tool, s.argsJson), Origin.Batch(step))
             val before = out.before
             note(s, null, before)

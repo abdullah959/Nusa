@@ -9,6 +9,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CompletableDeferred
@@ -174,6 +175,41 @@ class CallPcmBridgeTest {
             }
             delay(300)
             assertTrue("drained playback stops reporting until new audio", reported.tryReceive().isFailure)
+        } finally {
+            running.cancelAndJoin()
+        }
+    }
+
+    @Test fun `tool cancellation cancels the matching desk job`() = runBlocking {
+        val events = Channel<VolcRealtimeEvent>(Channel.UNLIMITED)
+        val started = CompletableDeferred<Unit>()
+        val cancelled = CompletableDeferred<Unit>()
+        val session = object : CallRealtimeSession {
+            override val events = events.receiveAsFlow()
+            override fun sendPcm16(bytes: ByteArray, byteCount: Int) = true
+            override fun sendGreeting(text: String) = true
+            override fun setMuted(muted: Boolean) = true
+            override fun sendToolResult(callId: String, result: kotlinx.serialization.json.JsonObject) = true
+            override fun close() {}
+        }
+        val bridge = CallPcmBridge(BlockingCapture(), OutputStream.nullOutputStream()) { true }
+        val running = launch(start = CoroutineStart.UNDISPATCHED) {
+            bridge.run(session, "", null, { _, _ -> }, desk = { _, _ ->
+                started.complete(Unit)
+                try {
+                    awaitCancellation()
+                } catch (cancelledException: CancellationException) {
+                    cancelled.complete(Unit)
+                    throw cancelledException
+                }
+                error("unreachable")
+            })
+        }
+        try {
+            events.send(VolcRealtimeEvent.FunctionCall("c1", "dispatch_task", kotlinx.serialization.json.buildJsonObject {}))
+            withTimeout(1_000) { started.await() }
+            events.send(VolcRealtimeEvent.ToolCallCancellation(setOf("c1")))
+            withTimeout(1_000) { cancelled.await() }
         } finally {
             running.cancelAndJoin()
         }

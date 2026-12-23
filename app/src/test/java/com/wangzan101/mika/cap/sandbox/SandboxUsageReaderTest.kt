@@ -1,7 +1,5 @@
 package com.wangzan101.mika.cap.sandbox
 
-import com.wangzan101.mika.chat.ConversationSummary
-import com.wangzan101.mika.chat.Project
 import com.wangzan101.mika.core.workspace.SandboxTree
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -17,7 +15,7 @@ class SandboxUsageReaderTest {
     private val tmp: File = Files.createTempDirectory("usage").toFile()
     private val dirs = SandboxDirs(File(tmp, "files/sandbox"), File(tmp, "cache"), File(tmp, "lib"), JVM_GATE, SandboxTree())
     private val active = mutableListOf<String>()
-    private val reader = SandboxUsageReader(dirs, { listOf(ConversationSummary("a", "查快递", 0), ConversationSummary("b", "整理表格", 0)) }, { active })
+    private val reader = SandboxUsageReader(dirs, { listOf(WorkspaceConversation("a", "查快递"), WorkspaceConversation("b", "整理表格")) }, { active })
 
     /** 工作区外面一个大文件,工作区里有指向它(和它所在目录)的链接。 */
     private val outside = File(tmp, "outside").apply { mkdirs() }
@@ -67,7 +65,7 @@ class SandboxUsageReaderTest {
     }
 
     @Test fun projectWorkspacesShowProjectNameAndBusyAcrossMemberChats() = runBlocking {
-        val proj = Project(id = "proj-1", name = "科研项目")
+        val proj = WorkspaceProject(id = "proj-1", name = "科研项目")
         val projDir = dirs.workspace(WorkspaceKey.Project(proj.id)).apply {
             mkdirs()
             File(this, "data.bin").writeBytes(ByteArray(400))
@@ -81,9 +79,9 @@ class SandboxUsageReaderTest {
             dirs,
             conversations = {
                 listOf(
-                    ConversationSummary("c1", "检索", 0, projectId = proj.id),
-                    ConversationSummary("c2", "总结", 0, projectId = proj.id),
-                    ConversationSummary("solo", "独立对话", 0),
+                    WorkspaceConversation("c1", "检索", projectId = proj.id),
+                    WorkspaceConversation("c2", "总结", projectId = proj.id),
+                    WorkspaceConversation("solo", "独立对话"),
                 )
             },
             active = { activeMembers },

@@ -46,6 +46,32 @@ class ProjectEnvStoreTest {
         assertEquals(emptyMap<String, String>(), store.get(id))
     }
 
+    @Test fun failedClearKeepsCachedValuesUntilRetrySucceeds() {
+        val dir = tmp.newFolder()
+        val store = ProjectEnvStore(dir, Flip)
+        val id = UUID.randomUUID().toString()
+        val original = mapOf("REGION" to "north")
+        store.set(id, original).getOrThrow()
+        // 用非空目录稳定复现删除失败,不依赖测试进程的文件权限。
+        val target = dir.listFiles()!!.single()
+        val saved = tmp.root.resolve("saved")
+        assertTrue(target.renameTo(saved))
+        assertTrue(target.mkdir())
+        val child = target.resolve("block")
+        assertTrue(child.createNewFile())
+        assertTrue(store.set(id, emptyMap()).isFailure)
+        assertEquals(original, store.get(id))
+
+        assertTrue(child.delete())
+        assertTrue(target.delete())
+        assertTrue(saved.renameTo(target))
+        store.set(id, emptyMap()).getOrThrow()
+        assertFalse(target.exists())
+        assertTrue(store.get(id).isEmpty())
+        assertTrue(ProjectEnvStore(dir, Flip).get(id).isEmpty())
+        store.set(id, emptyMap()).getOrThrow()
+    }
+
     @Test fun parseReadsLinesAndPointsAtTheBadOne() {
         val vars = ProjectEnvStore.parse("# 注释\n\n TOKEN =a=b \nEMPTY=\n").getOrThrow()
         assertEquals(mapOf("TOKEN" to "a=b ", "EMPTY" to ""), vars)

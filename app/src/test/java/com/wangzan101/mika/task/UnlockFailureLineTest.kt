@@ -10,20 +10,16 @@ import org.junit.Test
 class UnlockFailureLineTest {
     @get:Rule val texts = ChineseTexts()
 
-    /** 这条分流的自动解锁已暂停:原句后补上去哪里重新保存凭据,本机和远程(电脑、渠道、定时走远程)各指各的设置入口。 */
+    /** 已暂停:原句后补上去哪里重新保存凭据;所有来源都指向「手机操作」同一处。 */
     @Test
-    fun pausedAppendsHowToResumeForEachRoute() {
-        val local = tr(R.string.device_local_unlock_failed)
-        assertEquals(local + " " + tr(R.string.device_local_unlock_paused), unlockFailureLine(local, paused = true, local = true))
-        val remote = tr(R.string.trigger_unlock_failed)
-        assertEquals(remote + " " + tr(R.string.device_remote_unlock_paused), unlockFailureLine(remote, paused = true, local = false))
+    fun pausedAppendsHowToResume() {
+        val base = tr(R.string.device_local_unlock_failed)
+        assertEquals(base + " " + tr(R.string.device_local_unlock_paused), unlockFailureLine(paused = true))
     }
 
     /** 没暂停(占位没落或已清掉)时保持原句,不误导用户去重新保存凭据。 */
     @Test
     fun notPausedKeepsTheOriginalLine() {
-        val original = tr(R.string.device_local_unlock_failed)
-        assertEquals(original, unlockFailureLine(original, paused = false, local = true))
-        assertEquals(original, unlockFailureLine(original, paused = false, local = false))
+        assertEquals(tr(R.string.device_local_unlock_failed), unlockFailureLine(paused = false))
     }
 }

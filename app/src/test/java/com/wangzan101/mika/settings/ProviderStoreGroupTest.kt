@@ -89,6 +89,46 @@ class ProviderStoreGroupTest {
     }
 
     @Test
+    fun mainGroupMemberInheritsItsVisionRoleUntilExplicitlyDisabled() {
+        val s = store()
+        val p = s.connectOne(models = arrayOf("plain"))
+        val id = s.member(p, "plain")
+        assertTrue(s.saveGroup(ModelGroup("g", "g", members = listOf(GroupMember(id)))))
+        assertTrue(s.choose(ModelRole.Main, RoleChoice.Group("g")))
+        assertTrue(s.choose(ModelRole.Vision, RoleChoice.Model(id)))
+        assertTrue(s.primaryModelFor(ModelRole.Main)!!.capabilities.vision)
+
+        assertTrue(s.setModelVision(p.id, "plain", false))
+        assertFalse(s.primaryModelFor(ModelRole.Main)!!.capabilities.vision)
+    }
+
+    @Test
+    fun visionGroupUsesCurrentOverridesForSelectionAndRouting() {
+        val s = store()
+        val p = s.connectOne(models = arrayOf("eye", "plain"))
+        val eye = s.member(p, "eye", vision = true)
+        val plain = s.member(p, "plain")
+        val group = ModelGroup("g", "g", members = listOf(GroupMember(eye), GroupMember(plain)))
+        assertTrue(s.saveGroup(group))
+        assertTrue(s.choose(ModelRole.Vision, RoleChoice.Group(group.id)))
+
+        assertTrue(s.setModelVision(p.id, "eye", false))
+        assertFalse(s.groupUsable(group.id, ModelRole.Vision))
+        assertEquals(RoleChoice.Off, s.roles.value.vision)
+        assertNull(s.primaryModelFor(ModelRole.Vision))
+        assertEquals(s.configJson(), s.configFile.readText())
+        assertEquals(RoleChoice.Off, store().roles.value.vision)
+        assertTrue(s.saveGroup(group))
+
+        assertTrue(s.setModelVision(p.id, "plain", true))
+        assertTrue(s.groupUsable(group, ModelRole.Vision))
+        assertTrue(s.choose(ModelRole.Vision, RoleChoice.Group(group.id)))
+        val pool = s.primaryModelFor(ModelRole.Vision) as GroupPool
+        assertEquals(listOf(false, true), pool.members.map { it.model.capabilities.vision })
+        assertTrue(s.saveGroup(group.copy(members = listOf(GroupMember(plain)))))
+    }
+
+    @Test
     fun providerRemovalDropsMembersAndFallsBack() {
         val s = store()
         val p1 = s.connectOne("One", "m1")

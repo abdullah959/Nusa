@@ -2,7 +2,7 @@ package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.safety.verify.AnswerSource
-import com.wangzan101.mika.record.RunStore
+import com.wangzan101.mika.record.RunRecordStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -12,7 +12,7 @@ import org.junit.rules.TemporaryFolder
 
 class SourceViewModelTest {
     @get:Rule val tmp = TemporaryFolder()
-    private val store by lazy { RunStore(tmp.root.resolve("files"), { null }, 30, { 1L }) { it } }
+    private val store by lazy { RunRecordStore(tmp.root.resolve("files"), { null }, 30, { 1L }) { it } }
 
     @Test fun mapsSavedSourceToObservedTextAndScreenshot() {
         val run = store.open("看页面")

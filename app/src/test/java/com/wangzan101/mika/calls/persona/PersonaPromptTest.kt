@@ -22,9 +22,8 @@ class PersonaPromptTest {
     }
 
     @Test
-    fun focusRuleStaysOutOfRealtimeCallsAndWhenOff() {
+    fun focusRuleStaysOutOfRealtimeCalls() {
         assertFalse(PersonaPrompt.FOCUS_RULE in PersonaPrompt.systemBlock(cfg, standard = false, outgoing = true))
-        assertFalse(PersonaPrompt.FOCUS_RULE in PersonaPrompt.systemBlock(cfg.copy(focus = false), standard = true, outgoing = true))
     }
 
     @Test

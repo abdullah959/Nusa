@@ -14,7 +14,9 @@ import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
@@ -135,6 +137,7 @@ class VoiceCallSessionTest {
         idleMs: Long? = 600_000L,
         connect: suspend (Int) -> CallRealtimeSession,
         onDeskCall: (String, String, JsonObject) -> Unit = { _, _, _ -> },
+        onDeskCallCancellation: (Set<String>) -> Unit = {},
         onTypedText: (String) -> Unit = {},
         clockNanos: () -> Long,
         nowMillis: () -> Long,
@@ -156,6 +159,7 @@ class VoiceCallSessionTest {
             echoWindow = echoWindow,
             requestGate = requestGate,
             onDeskCall = onDeskCall,
+            onDeskCallCancellation = onDeskCallCancellation,
             onTypedText = onTypedText,
             onUserTranscript = { text, isFinal -> userTranscripts += text to isFinal },
             onAssistantTranscript = { text, isFinal -> assistantTranscripts += text to isFinal },
@@ -174,10 +178,11 @@ class VoiceCallSessionTest {
         idleMs: Long? = 600_000L,
         connect: suspend (Int) -> CallRealtimeSession,
         onDeskCall: (String, String, JsonObject) -> Unit = { _, _, _ -> },
+        onDeskCallCancellation: (Set<String>) -> Unit = {},
         onTypedText: (String) -> Unit = {},
         clockNanos: () -> Long,
         nowMillis: () -> Long,
-    ) = Harness(scope, greeting, idleMs, connect, onDeskCall, onTypedText, clockNanos, nowMillis)
+    ) = Harness(scope, greeting, idleMs, connect, onDeskCall, onDeskCallCancellation, onTypedText, clockNanos, nowMillis)
 
     private fun reachActive(h: Harness, scope: kotlinx.coroutines.test.TestScope) {
         h.audio.offerChunk()
@@ -342,6 +347,12 @@ class VoiceCallSessionTest {
         val h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { throw VolcRealtimeException(VolcRealtimeException.Kind.AUTH) })
         runCurrent()
         assertEquals(VoiceCallState.Failed(VoiceCallError.Auth, 1), h.session.state.value)
+    }
+
+    @Test fun `connect model failure maps to model unavailable`() = runTest {
+        val h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { throw VolcRealtimeException(VolcRealtimeException.Kind.MODEL_UNAVAILABLE) })
+        runCurrent()
+        assertEquals(VoiceCallState.Failed(VoiceCallError.ModelUnavailable, 1), h.session.state.value)
     }
 
     @Test fun `connect timeout maps to connect timeout`() = runTest {
@@ -600,6 +611,8 @@ class VoiceCallSessionTest {
         assertEquals(0f, h.session.speakerLevel.value, 0.001f)
         h.audio.writeGate?.complete(Unit)
         runCurrent()
+        assertEquals(VoiceCallTurn.Listening, h.session.turn.value)
+        assertEquals(0f, h.session.speakerLevel.value, 0.001f)
         h.rt.emit(VolcRealtimeEvent.Audio(pcm3))
         runCurrent()
         // 提示音 + 打断瞬间已在写入的 pcm1 + 新代次 pcm3;被打断时仍在队列里的 pcm2 绝不入耳
@@ -919,6 +932,28 @@ class VoiceCallSessionTest {
         assertTrue(port.states.getValue("t1").value is TaskState.Running)
     }
 
+    @Test fun `provider cancellation cancels the matching running desk task`() = runTest {
+        var running: Job? = null
+        lateinit var h: Harness
+        h = harness(
+            backgroundScope,
+            connect = { h.rt },
+            onDeskCall = { _, _, _ -> running = backgroundScope.launch { awaitCancellation() } },
+            onDeskCallCancellation = { ids -> if ("c1" in ids) running?.cancel() },
+            clockNanos = { currentTime * 1_000_000L },
+            nowMillis = { currentTime },
+        )
+        runCurrent()
+        reachActive(h, this)
+        h.rt.emit(VolcRealtimeEvent.UserTranscript("请帮我查一下。", isFinal = true))
+        h.rt.emit(requestCall("c1", "请帮我查一下。"))
+        runCurrent()
+        assertTrue(running?.isActive == true)
+        h.rt.emit(VolcRealtimeEvent.ToolCallCancellation(setOf("c1")))
+        runCurrent()
+        assertFalse(running?.isActive == true)
+    }
+
     @Test fun `answering a spoken question with one of its options reaches the task`() = runTest {
         val port = FakeDeskPort()
         val ledger = DeskLedger()
@@ -1004,6 +1039,65 @@ class VoiceCallSessionTest {
         h.rt.emit(VolcRealtimeEvent.UserTranscriptionEmpty)
         runCurrent()
         assertEquals("没听清就回到听", VoiceCallTurn.Listening, h.session.turn.value)
+    }
+
+    @Test fun `interrupting old playback does not cancel the new typed turn timeout`() = runTest {
+        val h = quietCall(this, idleMs = null)
+        h.rt.acceptsText = true
+        h.rt.emit(VolcRealtimeEvent.Audio(ByteArray(3200)))
+        runCurrent()
+        assertEquals(VoiceCallTurn.Speaking, h.session.turn.value)
+
+        val pending = CompletableDeferred<Unit>()
+        h.audio.writeGate = pending
+        h.rt.emit(VolcRealtimeEvent.Audio(ByteArray(480)))
+        runCurrent()
+        h.session.sendUserText("再查一下")
+        h.rt.emit(VolcRealtimeEvent.AssistantInterrupted)
+        runCurrent()
+        assertEquals(VoiceCallTurn.Thinking, h.session.turn.value)
+        pending.complete(Unit)
+        runCurrent()
+        assertEquals(VoiceCallTurn.Thinking, h.session.turn.value)
+        wait(VoiceCallSession.THINKING_TIMEOUT_MS)
+        assertEquals(VoiceCallState.Failed(VoiceCallError.Disconnected, 1), h.session.state.value)
+    }
+
+    @Test fun `new playback after a typed interruption ends the timeout`() = runTest {
+        val h = quietCall(this, idleMs = null)
+        h.rt.acceptsText = true
+        h.session.sendUserText("查天气")
+        h.rt.emit(VolcRealtimeEvent.AssistantInterrupted)
+        h.rt.emit(VolcRealtimeEvent.Audio(ByteArray(480)))
+        runCurrent()
+        assertEquals(VoiceCallTurn.Speaking, h.session.turn.value)
+        wait(VoiceCallSession.THINKING_TIMEOUT_MS)
+        assertEquals(VoiceCallTurn.Listening, h.session.turn.value)
+        assertTrue(h.session.state.value is VoiceCallState.Active)
+    }
+
+    @Test fun `typed input after a long pause gets a fresh thinking timeout`() = runTest {
+        val h = quietCall(this, idleMs = null)
+        h.rt.acceptsText = true
+        wait(1_000L)
+        h.rt.emit(VolcRealtimeEvent.AssistantTranscript("上一轮"))
+        h.rt.emit(VolcRealtimeEvent.AssistantTextEnded)
+        runCurrent()
+        wait(VoiceCallSession.THINKING_TIMEOUT_MS + 1_000L)
+
+        h.session.sendUserText("再查一下")
+        wait(VoiceCallSession.THINKING_TIMEOUT_MS - 1)
+        assertTrue(h.session.state.value is VoiceCallState.Active)
+        wait(1)
+        assertEquals(VoiceCallState.Failed(VoiceCallError.Disconnected, 1), h.session.state.value)
+    }
+
+    @Test fun `first typed input times out even when the clock starts at zero`() = runTest {
+        val h = quietCall(this, idleMs = null)
+        h.rt.acceptsText = true
+        h.session.sendUserText("在吗")
+        wait(VoiceCallSession.THINKING_TIMEOUT_MS)
+        assertEquals(VoiceCallState.Failed(VoiceCallError.Disconnected, 1), h.session.state.value)
     }
 
     @Test fun `a reply shown locally ends thinking without waiting for speech`() = runTest {

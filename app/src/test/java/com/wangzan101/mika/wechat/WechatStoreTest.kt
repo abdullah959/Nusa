@@ -75,24 +75,17 @@ class WechatStoreTest {
         store.journal("old-pending", oldPeer, "待登记")
         store.journal("old-ack", oldPeer, "已登记")
         store.acknowledge("old-ack")
-        store.setUnlockAllowed(true)
 
         store.saveAccount(WechatAccount("new-token", "https://example.test", "bot", "owner"))
-        assertFalse(store.unlockAllowed())
-        assertFalse(store.allowUnlock.value)
-        assertFalse(store.canUnlock(oldPeer))
-        assertFalse(WechatStore(dir, cipher).unlockAllowed())
         assertTrue(store.enabled())
+        assertTrue(store.canUnlock(oldPeer))
         assertEquals("next", store.cursor())
         assertEquals("context", store.contextToken("owner"))
         assertEquals(oldPeer, store.peer("owner"))
         assertEquals(1, store.pending().size)
         assertFalse(store.journal("old-ack", oldPeer, "重复"))
 
-        store.setUnlockAllowed(true)
         store.saveAccount(WechatAccount("secret", "https://example.test", "bot", "new-owner"))
-        assertFalse(store.unlockAllowed())
-        assertFalse(store.allowUnlock.value)
         assertFalse(store.enabled())
         assertEquals("", store.cursor())
         assertEquals(null, store.contextToken("owner"))
@@ -100,8 +93,8 @@ class WechatStoreTest {
         val newPeer = store.peer("new-owner")
         assertTrue(store.journal("old-ack", newPeer, "新账号消息"))
         assertTrue(newPeer.threadId != oldPeer.threadId)
+        assertFalse(store.canUnlock(newPeer))
         store.setEnabled(true)
-        store.setUnlockAllowed(true)
         assertTrue(store.canUnlock(newPeer))
         assertFalse(store.canUnlock(oldPeer))
     }
@@ -112,101 +105,27 @@ class WechatStoreTest {
         store.saveAccount(WechatAccount("secret", "https://example.test", "bot", "owner"))
         store.setEnabled(true)
         val oldPeer = store.peer("owner")
-        store.setUnlockAllowed(true)
+        assertTrue(store.canUnlock(oldPeer))
         store.clear()
         assertEquals(null, store.account())
         assertFalse(store.enabled())
-        assertFalse(store.unlockAllowed())
-        assertFalse(store.allowUnlock.value)
         assertFalse(store.canUnlock(oldPeer))
         assertEquals("", store.cursor())
         val reopened = WechatStore(dir, cipher)
         assertEquals(null, reopened.account())
-        assertFalse(reopened.unlockAllowed())
         assertFalse(reopened.canUnlock(oldPeer))
 
         reopened.saveAccount(WechatAccount("secret", "https://example.test", "bot", "owner"))
         reopened.setEnabled(true)
-        reopened.setUnlockAllowed(true)
         val newPeer = reopened.peer("owner")
         assertTrue(reopened.canUnlock(newPeer))
         assertFalse(reopened.canUnlock(oldPeer))
-    }
-
-    @Test fun unlockPermissionIsOptInAndPersistsGrantAndRevocation() {
-        val dir = tmp.newFolder()
-        val store = WechatStore(dir, cipher)
-        assertFalse(store.unlockAllowed())
-        assertFalse(store.allowUnlock.value)
-        store.saveAccount(WechatAccount("secret", "https://example.test", "bot", "owner"))
-        store.setEnabled(true)
-        val peer = store.peer("owner")
-        assertFalse(store.canUnlock(peer))
-
-        store.setUnlockAllowed(true)
-        assertTrue(store.unlockAllowed())
-        assertTrue(store.allowUnlock.value)
-        assertTrue(store.canUnlock(peer))
-        val reopened = WechatStore(dir, cipher)
-        assertTrue(reopened.unlockAllowed())
-        assertTrue(reopened.allowUnlock.value)
-        assertTrue(reopened.canUnlock(peer))
-
-        reopened.setUnlockAllowed(false)
-        assertFalse(reopened.unlockAllowed())
-        assertFalse(reopened.allowUnlock.value)
-        assertFalse(reopened.canUnlock(peer))
-        assertFalse(WechatStore(dir, cipher).canUnlock(peer))
-    }
-
-    @Test fun legacyStateCannotGrantUnlockWithoutTheSeparateRecord() {
-        val dir = tmp.newFolder()
-        boundStore(dir)
-        File(dir, "state.json").writeText("""
-            {"enabled":true,"allowUnlock":true,"cursor":"next","threads":{"owner":"legacy-thread"}}
-        """.trimIndent())
-
-        val reopened = WechatStore(dir, cipher)
-        val peer = ChannelPeer(WechatChannel.ID, "owner", "legacy-thread")
-        assertTrue(reopened.enabled())
-        assertEquals("next", reopened.cursor())
-        assertEquals(peer, reopened.peer("owner"))
-        assertFalse(reopened.unlockAllowed())
-        assertFalse(reopened.allowUnlock.value)
-        assertFalse(reopened.canUnlock(peer))
-    }
-
-    @Test fun corruptMissingOrMismatchedUnlockRecordsFailClosed() {
-        val dir = tmp.newFolder()
-        val store = boundStore(dir)
-        val peer = store.peer("owner")
-        store.setUnlockAllowed(true)
-        val grantFile = File(dir, "unlock.json")
-        val invalid = listOf(
-            "not-json",
-            "{}",
-            """{"ownerId":"owner","botId":"bot"}""",
-            """{"ownerId":"other-owner","botId":"bot","allowed":true}""",
-            """{"ownerId":"owner","botId":"other-bot","allowed":true}""",
-            """{"ownerId":"owner","botId":"bot","allowed":false}""",
-        )
-        for (record in invalid) {
-            grantFile.writeText(record)
-            val reopened = WechatStore(dir, cipher)
-            assertFalse(record, reopened.unlockAllowed())
-            assertFalse(record, reopened.allowUnlock.value)
-            assertFalse(record, reopened.canUnlock(peer))
-            assertEquals(peer, reopened.peer("owner"))
-        }
-        assertTrue(grantFile.delete())
-        assertFalse(WechatStore(dir, cipher).canUnlock(peer))
     }
 
     @Test fun unlockRequiresTheBoundOwnerAndItsCurrentWechatThread() {
         val store = boundStore(tmp.newFolder())
         val peer = store.peer("owner")
         val otherPeer = store.peer("other-owner")
-        store.setUnlockAllowed(true)
 
         assertTrue(store.canUnlock(peer))
         assertFalse(store.canUnlock(null))
@@ -217,186 +136,76 @@ class WechatStoreTest {
         assertFalse(store.canUnlock(peer.copy(threadId = otherPeer.threadId)))
     }
 
+    @Test fun unboundStoreCannotUnlock() {
+        val store = WechatStore(tmp.newFolder(), cipher)
+        assertFalse(store.canUnlock(ChannelPeer(WechatChannel.ID, "owner", "thread")))
+    }
+
+    @Test fun missingCredentialsCannotUnlock() {
+        val dir = tmp.newFolder()
+        val peer = boundStore(dir).peer("owner")
+        assertTrue(File(dir, "account.enc").delete())
+
+        val reopened = WechatStore(dir, cipher)
+        assertEquals(null, reopened.account())
+        assertFalse(reopened.canUnlock(peer))
+    }
+
     @Test fun pausingReceptionBlocksUnlockUntilReceptionResumes() {
         val dir = tmp.newFolder()
         val store = boundStore(dir)
         val peer = store.peer("owner")
-        store.setUnlockAllowed(true)
         store.setEnabled(false)
-        assertTrue(store.unlockAllowed())
         assertFalse(store.canUnlock(peer))
 
         val reopened = WechatStore(dir, cipher)
-        assertTrue(reopened.unlockAllowed())
         assertFalse(reopened.canUnlock(peer))
         reopened.setEnabled(true)
         assertTrue(reopened.canUnlock(peer))
-        reopened.setUnlockAllowed(false)
-        reopened.setEnabled(false)
-        reopened.setEnabled(true)
-        assertFalse(reopened.canUnlock(peer))
     }
 
     @Test fun changingBotsForTheSameOwnerCannotReuseAnOldThread() {
         val store = boundStore(tmp.newFolder())
         val oldPeer = store.peer("owner")
-        store.setUnlockAllowed(true)
 
         store.saveAccount(WechatAccount("other-token", "https://example.test", "other-bot", "owner"))
-        assertFalse(store.unlockAllowed())
-        assertFalse(store.allowUnlock.value)
         store.setEnabled(true)
-        store.setUnlockAllowed(true)
         assertFalse(store.canUnlock(oldPeer))
         val newPeer = store.peer("owner")
         assertTrue(store.canUnlock(newPeer))
         assertFalse(store.canUnlock(oldPeer))
     }
 
-    @Test fun unlockCannotBeGrantedWithoutBinding() {
-        val store = WechatStore(tmp.newFolder(), cipher)
-        assertThrows(IllegalStateException::class.java) { store.setUnlockAllowed(true) }
-        assertFalse(store.unlockAllowed())
-        assertFalse(store.allowUnlock.value)
-        assertFalse(store.canUnlock(ChannelPeer(WechatChannel.ID, "owner", "thread")))
-    }
-
-    @Test fun missingCredentialsCannotRestoreAnUnlockGrant() {
+    @Test fun leftoverPerChannelGrantFileIsRemovedOnOpen() {
         val dir = tmp.newFolder()
-        val store = boundStore(dir)
-        val peer = store.peer("owner")
-        store.setUnlockAllowed(true)
-        assertTrue(File(dir, "account.enc").delete())
+        val peer = boundStore(dir).peer("owner")
+        val grantFile = File(dir, "unlock.json")
+        grantFile.writeText("""{"ownerId":"owner","botId":"bot","allowed":false}""")
 
         val reopened = WechatStore(dir, cipher)
-        assertEquals(null, reopened.account())
-        assertFalse(reopened.unlockAllowed())
-        assertFalse(reopened.allowUnlock.value)
-        assertFalse(reopened.canUnlock(peer))
-    }
-
-    @Test fun failedGrantStaysOffAndDoesNotLeakIntoALaterSave() {
-        val dir = tmp.newFolder()
-        val store = boundStore(dir)
-        val peer = store.peer("owner")
-        val blocker = blockWrites(dir, "unlock.json")
-
-        assertThrows(IOException::class.java) { store.setUnlockAllowed(true) }
-        assertFalse(store.unlockAllowed())
-        assertFalse(store.allowUnlock.value)
-        assertFalse(store.canUnlock(peer))
-        assertFalse(WechatStore(dir, cipher).canUnlock(peer))
-        assertTrue(blocker.delete())
-        store.saveCursor("next")
-        assertFalse(WechatStore(dir, cipher).canUnlock(peer))
-    }
-
-    @Test fun revocationSurvivesRestartWhenTheMessageLedgerCannotBeWritten() {
-        val dir = tmp.newFolder()
-        val store = boundStore(dir)
-        val peer = store.peer("owner")
-        store.saveCursor("next")
-        store.journal("pending", peer, "待登记")
-        store.journal("acknowledged", peer, "已登记")
-        store.acknowledge("acknowledged")
-        store.setUnlockAllowed(true)
-        val originalLedger = File(dir, "state.json").readText()
-        blockWrites(dir, "state.json")
-
-        store.setUnlockAllowed(false)
-        assertFalse(store.unlockAllowed())
-        assertFalse(store.allowUnlock.value)
-        assertFalse(store.canUnlock(peer))
-        val reopened = WechatStore(dir, cipher)
-        assertFalse(reopened.unlockAllowed())
-        assertFalse(reopened.canUnlock(peer))
-        assertEquals(originalLedger, File(dir, "state.json").readText())
-        assertEquals("next", reopened.cursor())
-        assertEquals(listOf(PendingWechatMessage("pending", peer, "待登记")), reopened.pending())
-        assertFalse(reopened.journal("acknowledged", peer, "不应重放"))
-    }
-
-    @Test fun revocationRemovesTheGrantWhenItsReplacementCannotBeWritten() {
-        val dir = tmp.newFolder()
-        val store = boundStore(dir)
-        val peer = store.peer("owner")
-        store.setUnlockAllowed(true)
-        blockWrites(dir, "unlock.json")
-
-        store.setUnlockAllowed(false)
-
-        assertFalse(store.allowUnlock.value)
-        assertFalse(store.canUnlock(peer))
-        assertFalse(WechatStore(dir, cipher).canUnlock(peer))
-    }
-
-    @Test fun failedRevocationBlocksUnlockWithoutReportingADurableChange() {
-        val dir = tmp.newFolder()
-        val store = boundStore(dir)
-        val peer = store.peer("owner")
-        store.setUnlockAllowed(true)
-        val grantFile = object : File(dir, "unlock.json") {
-            override fun delete(): Boolean = false
-        }
-        val reopened = WechatStore(dir, cipher, grantFile)
-        val blocker = blockWrites(dir, "unlock.json")
-
-        assertThrows(IOException::class.java) { reopened.setUnlockAllowed(false) }
-
-        assertTrue(reopened.allowUnlock.value)
-        assertFalse(reopened.canUnlock(peer))
-        assertTrue(blocker.delete())
-        reopened.setUnlockAllowed(false)
-        assertFalse(WechatStore(dir, cipher).canUnlock(peer))
-    }
-
-    @Test fun revocationReplacesARegularGrantThatCannotBeDeletedAndSurvivesRestart() {
-        val dir = tmp.newFolder()
-        val store = boundStore(dir)
-        val peer = store.peer("owner")
-        store.setUnlockAllowed(true)
-        val grantFile = object : File(dir, "unlock.json") {
-            override fun delete(): Boolean = false
-        }
-        val reopened = WechatStore(dir, cipher, grantFile)
+        assertFalse(grantFile.exists())
         assertTrue(reopened.canUnlock(peer))
-
-        reopened.setUnlockAllowed(false)
-
-        assertFalse(reopened.unlockAllowed())
-        assertFalse(reopened.allowUnlock.value)
-        assertFalse(reopened.canUnlock(peer))
-        assertTrue(grantFile.isFile)
-        assertFalse(WechatStore(dir, cipher).unlockAllowed())
-        assertFalse(WechatStore(dir, cipher).canUnlock(peer))
     }
 
-    @Test fun failedRebindRevokesUnlockBeforeUpdatingCredentials() {
+    @Test fun failedRebindKeepsTheOldCredentials() {
         val dir = tmp.newFolder()
         val store = boundStore(dir)
         val peer = store.peer("owner")
-        store.setUnlockAllowed(true)
         blockWrites(dir, "account.enc")
 
         assertThrows(IOException::class.java) {
             store.saveAccount(WechatAccount("new-token", "https://example.test", "bot", "owner"))
         }
         assertEquals("secret", store.account()?.token)
-        assertFalse(store.unlockAllowed())
-        assertFalse(store.allowUnlock.value)
-        assertFalse(store.canUnlock(peer))
-        val reopened = WechatStore(dir, cipher)
-        assertEquals("secret", reopened.account()?.token)
-        assertFalse(reopened.unlockAllowed())
-        assertFalse(reopened.canUnlock(peer))
+        assertTrue(store.canUnlock(peer))
+        assertEquals("secret", WechatStore(dir, cipher).account()?.token)
     }
 
-    @Test fun failedAccountSwitchCannotRestoreAnOldGrantOnReopen() {
+    @Test fun failedAccountSwitchKeepsTheOldLedgerOnDisk() {
         val dir = tmp.newFolder()
         val store = boundStore(dir)
         val peer = store.peer("owner")
         store.journal("pending", peer, "待登记")
-        store.setUnlockAllowed(true)
         blockWrites(dir, "state.json")
 
         assertThrows(IOException::class.java) {
@@ -404,8 +213,6 @@ class WechatStoreTest {
         }
         val reopened = WechatStore(dir, cipher)
         assertEquals("owner", reopened.account()?.ownerId)
-        assertFalse(reopened.unlockAllowed())
-        assertFalse(reopened.canUnlock(peer))
         assertEquals(listOf(PendingWechatMessage("pending", peer, "待登记")), reopened.pending())
     }
 
@@ -415,7 +222,6 @@ class WechatStoreTest {
         val peer = store.peer("owner")
         store.saveCursor("next")
         store.journal("pending", peer, "待登记")
-        store.setUnlockAllowed(true)
         store.setEnabled(false)
         val blocker = blockWrites(dir, "state.json")
 
@@ -427,14 +233,11 @@ class WechatStoreTest {
         store.setEnabled(true)
         assertTrue(store.canUnlock(peer))
         blockWrites(dir, "state.json")
+        // 关闭没能落盘也要立刻在内存里生效
         assertThrows(IOException::class.java) { store.setEnabled(false) }
         assertFalse(store.enabled())
-        assertFalse(store.unlockAllowed())
-        assertFalse(store.allowUnlock.value)
         assertFalse(store.canUnlock(peer))
         val reopened = WechatStore(dir, cipher)
-        assertFalse(reopened.unlockAllowed())
-        assertFalse(reopened.canUnlock(peer))
         assertEquals("next", reopened.cursor())
         assertEquals(listOf(PendingWechatMessage("pending", peer, "待登记")), reopened.pending())
     }

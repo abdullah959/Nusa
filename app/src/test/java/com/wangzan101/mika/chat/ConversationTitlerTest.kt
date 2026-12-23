@@ -160,25 +160,22 @@ class ConversationTitlerTest {
         assertNull(ConversationTitler.generate(listOf(answering), "打开设置看看电池"))
     }
 
-    /** 模型起的标题和用户改的名字分开记;以前截到上限的旧标题清一次,用户改过的、模型新起的不动,只做一次。 */
-    @Test fun oldCutTitlesAreDroppedOnceAndRenamesAreKept() {
-        val dir = tmp.newFolder("cut")
+    /** 旧版手动标题也没有来源标记，长度刚好等于模型上限时仍要保留。 */
+    @Test fun legacyAndRenamedTitlesAtTheLimitSurviveReopening() {
+        val dir = tmp.newFolder("titles")
         val s = ConversationStore(dir)
-        val cut = s.newConversation(); val fine = s.newConversation(); val auto = s.newConversation(); val renamed = s.newConversation()
-        java.io.File(dir, "$cut.title").writeText("抱歉，我无法直接打开您设备上的设")
-        java.io.File(dir, "$fine.title").writeText("附近的川菜")
-        assertTrue(s.setTitle(auto, "界".repeat(16)))
-        assertTrue(s.rename(renamed, "我改的名字"))
-        assertTrue(s.titleByModel(auto))
-        assertFalse(s.titleByModel(renamed))
-        val drop = { t: String -> com.wangzan101.mika.core.model.ModelName.looksCut(t, com.wangzan101.mika.core.model.ModelName.Title) }
-        assertEquals(1, s.dropOldCutTitles(drop))
-        assertNull(s.title(cut))
-        assertEquals("附近的川菜", s.title(fine))
-        assertEquals("界".repeat(16), s.title(auto))
-        assertEquals("我改的名字", s.title(renamed))
-        java.io.File(dir, "$fine.title").writeText("抱歉，我无法访问外部网页或登录你")
-        assertEquals(0, s.dropOldCutTitles(drop))
+        val legacy = s.newConversation()
+        val renamed = s.newConversation()
+        java.io.File(dir, "$legacy.title").writeText("项目".repeat(8))
+        assertTrue(s.setTitle(renamed, "模型标题"))
+        assertTrue(s.titleByModel(renamed))
+        assertTrue(s.rename(renamed, "a".repeat(40)))
+
+        val reopened = ConversationStore(dir)
+        assertEquals("项目".repeat(8), reopened.title(legacy))
+        assertEquals("a".repeat(40), reopened.title(renamed))
+        assertFalse(reopened.titleByModel(renamed))
+        assertFalse(reopened.setTitle(legacy, "新标题"))
     }
 
     @Test fun titleRoundTripsAndShowsInTheList() {

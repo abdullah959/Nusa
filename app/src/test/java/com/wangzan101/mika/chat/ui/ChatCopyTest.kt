@@ -24,13 +24,13 @@ class ChatCopyTest {
         assertEquals(ChatCopy.examples.map { it.title to it.prompt }, ChatCopy.recommendationSeeds())
     }
 
-    /** 顶部推广卡:三张,第一张是 GitHub star,每张都有标题、说明和提示词。 */
+    /** 空对话的推广:三条,第一条是 GitHub star,每条都有标题和提示词。 */
     @Test fun promosStartWithGithubStar() {
         val promos = ChatCopy.promos
         assertEquals(3, promos.size)
         assertEquals(ChatCopy.ExampleKind.Web, promos.first().kind)
         assertTrue(promos.first().prompt.contains("https://github.com/wangzan101/mika"))
-        promos.forEach { assertTrue(it.title.isNotBlank() && it.prompt.isNotBlank() && !it.blurb.isNullOrBlank()) }
+        promos.forEach { assertTrue(it.title.isNotBlank() && it.prompt.isNotBlank()) }
     }
 
     @Test fun taskCostShowsTwoDecimalPlaces() {
@@ -255,6 +255,18 @@ class ChatCopyTest {
         assertEquals("晚上好", ChatCopy.greeting(20))
         assertEquals("夜深了", ChatCopy.greeting(2))
         assertEquals("夜深了", ChatCopy.greeting(23))
+        // one wording: every turn shows it
+        assertEquals("夜深了", ChatCopy.greeting(23, turn = -7))
+    }
+
+    @Test fun greetingVariantsRotateByTurn() {
+        assertEquals("A", ChatCopy.greetingVariant("A|B", 0))
+        assertEquals("B", ChatCopy.greetingVariant("A|B", 1))
+        assertEquals("A", ChatCopy.greetingVariant("A|B", 2))
+        assertEquals("B", ChatCopy.greetingVariant("A|B", -1))
+        assertEquals("A", ChatCopy.greetingVariant("A", 3))
+        assertEquals("B", ChatCopy.greetingVariant("|B|", 0))
+        assertEquals("", ChatCopy.greetingVariant("", 0))
     }
 
     @Test fun clockLabel() {
@@ -276,14 +288,6 @@ class ChatCopyTest {
         assertNull(ChatCopy.subtitle(null, null))
     }
 
-    @Test fun progressLineSaysPausedWhileWaitingForYou() {
-        val ex = Exchange("x", emptyList(), ExchangeStatus.Working, live = true, line = "按评分排序")
-        assertEquals("按评分排序", ChatCopy.progressLine(ex))
-        assertEquals("已暂停", ChatCopy.progressLine(ex.copy(status = ExchangeStatus.NeedsTakeover("login", "登录"))))
-        assertEquals("已暂停", ChatCopy.progressLine(ex.copy(status = ExchangeStatus.NeedsConfirmation("t", "b", 1))))
-        assertEquals("已暂停", ChatCopy.progressLine(ex.copy(status = ExchangeStatus.WaitingUnlock)))
-        assertEquals("正在处理", ChatCopy.progressLine(ex.copy(line = "", waitingForModel = true)))
-    }
 
     @Test fun placeholderFollowsTheComposer() {
         assertEquals(ChatCopy.EMPTY_PROMPT, ChatCopy.placeholder(ComposerMode.Idle, hasHistory = false))

@@ -41,6 +41,13 @@ class FeatureFlagsAppPaceTest {
         assertEquals(mapOf("com.a" to OperatingPace.FAST), FeatureFlags(prefs).appPaceOverrides())
     }
 
+    /** 存盘格式不变:按包名排序的紧凑 JSON 对象,和以前手拼的一字不差。 */
+    @Test fun storedFormatIsSortedCompactJson() {
+        val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
+        FeatureFlags(prefs).setAppPaceOverrides(mapOf("com.b" to OperatingPace.HUMAN, "com.a" to OperatingPace.FAST, "com.\"q\\" to OperatingPace.HUMAN))
+        assertEquals("""{"com.\"q\\":"HUMAN","com.a":"FAST","com.b":"HUMAN"}""", prefs.getString("app_pace_overrides", null))
+    }
+
     @Test fun corruptStoredJsonFallsBackToSeeding() {
         val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
         prefs.edit().putString("app_pace_overrides", "{oops").commit()

@@ -20,9 +20,9 @@ Wi-Fi/private VPN: use `--url http://PHONE:8765 --token-file /path/to/token-file
 
 Notes:
 - ADB mode needs Android platform-tools; the APK must include task API v1 (an older MCP-only APK is insufficient). Humans can run `mika ui` for a local task desk; agents should use the commands below.
-- If the user selects a parallel Mika build, add `--package APPLICATION_ID` to `connect`, `doctor`, `screen`, `ui` and each `task` command (not `devices` or `--url`). The default ADB package is `com.wangzan101.mika`.
+- If the user selects a parallel Mika build, add `--package APPLICATION_ID` before the subcommand — it is a connection option, accepted by every command that works over ADB, like `--device`. It cannot be combined with `--url`, and `devices` has no build to pick. The default ADB package is `com.wangzan101.mika`.
 - To look at what is on the phone's screen over ADB without starting a task, run `mika screen --device SERIAL --json` (read-only; password fields are omitted; check `truncated`). Never use `adb shell uiautomator dump`: it disconnects Mika's accessibility service.
-- If the user says another program occupies the computer's ADB server port, add `--adb-server-port PORT` to every ADB command (`devices`, `connect`, `doctor`, `screen`, `task`, `ui`, `notification-doctor`). It cannot be combined with `--url`.
+- If the user says another program occupies the computer's ADB server port, add `--adb-server-port PORT` to every command — it is a connection option, accepted by every subcommand like `--device`. It cannot be combined with `--url`.
 
 ## Common failures
 
@@ -40,6 +40,7 @@ notification contents. A clear report does not prove delivery; test with a real 
 | `stale_connection`, `credentials` | Phone rebooted or token changed: rerun `connect`. |
 | `connection_info` | Mika's connection information could not be read or is invalid: ask the user to unlock the phone and open Mika once, then rerun `connect`. |
 | `incompatible_api` | The phone app is older than the option needs. The message names the missing capability and the phone's version. Update the Mika APK on the phone, or rerun without the gated option (for example drop `--request-id` and the task still runs, without recovery). |
+| `device_frozen` | Android froze Mika. Ask the user to wake the phone and open Mika, then check the existing task. If it recurs, check background battery restrictions for Mika. |
 | `adb` / `connection` errors, phone locked | Ask the user to unlock the phone and open Mika, then rerun `connect`. |
 
 ## Delegate and follow the task

@@ -197,6 +197,17 @@ class CallPolicyTest {
         assertTrue(zhPrompt.contains("使用简短、自然的中文"))
     }
 
+    @Test fun promptNamesTheSpokenLanguageForAnyTag() {
+        // 界面语言只支持 15 种,但电话能说界面上没有的语言(希伯来语等);
+        // 传进来的标签是什么,提示词里就点名让模型说什么语言。
+        val hePrompt = CallPolicy.prompt("", CallDirection.OUTGOING, languageTag = "he")
+        assertTrue(hePrompt.contains("Default spoken language for this call is Hebrew"))
+        assertFalse(hePrompt.contains("Default spoken language for this call is English"))
+
+        val iwPrompt = CallPolicy.prompt("", CallDirection.OUTGOING, languageTag = "iw-IL")
+        assertTrue(iwPrompt.contains("Default spoken language for this call is Hebrew"))
+    }
+
     @Test fun spokenGreetingUsesEnglishFallbackForNonChineseLocale() {
         val enGreeting = CallPolicy.spokenGreeting(CallPolicy.DEFAULT_GREETING, hasTask = true, languageTag = "en")
         assertTrue(enGreeting.contains("Hello, I'm Nusa"))
@@ -208,7 +219,7 @@ class CallPolicyTest {
         val cjk = Regex("[\\u3000-\\u30ff\\u3400-\\u9fff\\uff00-\\uffef]")
         val task = CallTaskBrief(goal = "预约周五晚上七点", questions = listOf("有没有包间"), context = "两位", constraints = "不付定金")
         val userText = listOf(task.goal, task.questions.single(), task.context, task.constraints, "确认对方称呼。", "保存的规则")
-        listOf("en", "ja", "ko", "es", "pt", "ru", "ar", "fa", "id", "tr", "vi").forEach { tag ->
+        listOf("en", "ja", "ko", "es", "pt", "ru", "ar", "fa", "id", "tr", "vi", "he").forEach { tag ->
             CallDirection.entries.forEach { direction ->
                 listOf(null, task).forEach { brief ->
                     var prompt = CallPolicy.prompt("确认对方称呼。", direction, "保存的规则", brief, languageTag = tag) +

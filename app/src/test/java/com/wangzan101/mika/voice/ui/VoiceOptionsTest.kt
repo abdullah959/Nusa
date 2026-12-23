@@ -2,16 +2,23 @@ package com.wangzan101.mika.voice.ui
 
 import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.settings.ProviderConfig
+import com.wangzan101.mika.voice.model.ListedModel
 import com.wangzan101.mika.voice.model.RealtimeBinding
 import com.wangzan101.mika.voice.model.RealtimeProtocol
 import com.wangzan101.mika.voice.model.SttBinding
 import com.wangzan101.mika.voice.model.SttProtocol
+import com.wangzan101.mika.voice.model.SttSelection
 import com.wangzan101.mika.voice.model.SttSelectionController
+import com.wangzan101.mika.voice.model.TtsBinding
+import com.wangzan101.mika.voice.model.TtsProtocol
 import com.wangzan101.mika.voice.model.VoiceAccount
 import com.wangzan101.mika.voice.model.VoiceCapability
 import com.wangzan101.mika.voice.model.VoiceCatalogSnapshot
+import com.wangzan101.mika.voice.model.VoiceListing
 import com.wangzan101.mika.voice.model.VoiceModel
+import com.wangzan101.mika.voice.model.VoiceModelLists
 import com.wangzan101.mika.voice.model.VoiceModelRef
+import com.wangzan101.mika.voice.model.VoiceSelections
 import com.wangzan101.mika.voice.model.VoiceService
 import com.wangzan101.mika.voice.model.VoiceVerification
 import com.wangzan101.mika.voice.model.VoiceVerificationRecord
@@ -51,6 +58,36 @@ class VoiceOptionsTest {
         val doubao = choices.single { it.ref.serviceId == "stt-doubao" }
         assertTrue(doubao.verified)
         assertEquals(listOf(VoiceTrait.Live), doubao.traits)
+    }
+
+    private val refreshed = VoiceCatalogSnapshot(
+        services = listOf(VoiceService("openai", "OpenAI", VoiceAccount.None)),
+        models = VoiceModelLists.merge(
+            listOf(
+                VoiceModel("openai", "whisper-1", "Whisper", stt = SttBinding(SttProtocol.AudioTranscriptions)),
+                VoiceModel("openai", "tts-1", "Speech", tts = TtsBinding(TtsProtocol.OpenAiSpeech)),
+            ),
+            "openai", VoiceListing(listOf(ListedModel("gpt-5"), ListedModel("custom"), ListedModel("embedding"))),
+        ),
+    )
+
+    @Test fun `refresh keeps unknown models out of both default pickers`() {
+        assertEquals("whisper-1", voiceOptions(VoiceCapability.STT, refreshed, emptyList()).single().ref.modelId)
+        assertEquals("tts-1", voiceOptions(VoiceCapability.TTS, refreshed, emptyList()).single().ref.modelId)
+    }
+
+    @Test fun `guessed models stay visible only for their selected use or fallback chain`() {
+        val listen = VoiceModelRef("openai", "custom", VoiceCapability.STT)
+        val backup = VoiceModelRef("openai", "gpt-5", VoiceCapability.STT)
+        val speak = backup.copy(capability = VoiceCapability.TTS)
+        val selections = VoiceSelections(stt = SttSelection.Model(listen), sttFallbacks = listOf(backup), tts = speak)
+        val catalog = refreshed.copy(selections = selections)
+        val stt = voiceOptions(VoiceCapability.STT, catalog, emptyList())
+        val tts = voiceOptions(VoiceCapability.TTS, catalog, emptyList())
+        val chain = voiceOptions(VoiceCapability.STT, catalog, emptyList(), fallbacks = selections.sttFallbacks)
+        assertEquals(listen, stt.single { it.model.guessed }.ref)
+        assertEquals(speak, tts.single { it.model.guessed }.ref)
+        assertEquals(setOf(listen, backup), chain.filter { it.model.guessed }.map { it.ref }.toSet())
     }
 
     @Test fun `realtime adds the chat account offer as an interruptible in-app choice`() {

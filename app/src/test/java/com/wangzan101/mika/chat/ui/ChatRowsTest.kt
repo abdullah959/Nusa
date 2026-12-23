@@ -1,7 +1,8 @@
 package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.cap.phone.setup.PhoneSetupPrompt
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
+import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.task.SteerNote
 import com.wangzan101.mika.task.SteerState
 import org.junit.Assert.assertEquals
@@ -16,6 +17,36 @@ class ChatRowsTest {
     ) = chatItemCount(exchanges, kept = null, phoneSetupRow, hasBlocked)
 
     @Test
+    fun fixedReminderKeepsItsReceiptIdWithoutAnExpiredRunLink() {
+        val id = "reminder:plan:100"
+        for (status in listOf("succeeded", "failed", "unverified")) {
+            val ex = ChatReduce.fromTurn(Turn("提醒", "喝水", status, runId = id))
+            assertEquals(id, ex.runId)
+            assertNull(ex.recordedRun)
+            assertEquals(listOf("u0", "r0"), chatItemKeys(listOf(ex), null, null, false))
+        }
+        // 有真实运行记录的定时任务仍能查看过程。
+        val task = ChatReduce.fromTurn(Turn("查天气", "晴", "succeeded", runId = "run-1"))
+        assertEquals("run-1", task.recordedRun)
+        assertEquals(listOf("u0", "s0", "r0"), chatItemKeys(listOf(task), null, null, false))
+    }
+
+    /** 「未能启动」「结果待确认」是 App 直接写进对话的说明轮,编号下没有运行记录:和固定提醒一样不出「查看过程」。
+     *  「任务中断」那一轮的编号前面挂着真实运行的编号:记录在,给那个。 */
+    @Test
+    fun scheduleNoticesWithoutARecordHaveNoRunLinkAndTheInterruptedOnePointsAtItsRun() {
+        for ((id, status) in listOf("schedule-failed:p:1" to "failed", "schedule-uncertain:p:1" to "unverified")) {
+            val ex = ChatReduce.fromTurn(Turn("每天九点查天气", "没能启动", status, runId = id))
+            assertEquals(id, ex.runId)
+            assertNull(ex.recordedRun)
+            assertEquals(listOf("u0", "r0"), chatItemKeys(listOf(ex), null, null, false))
+        }
+        val interrupted = ChatReduce.fromTurn(Turn("查天气", "任务中断了", "failed", runId = "interrupted:run-7"))
+        assertEquals("run-7", interrupted.recordedRun)
+        assertEquals(listOf("u0", "s0", "r0"), chatItemKeys(listOf(interrupted), null, null, false))
+    }
+
+    @Test
     fun emptyAndBlockedStatesHaveTheirActualRows() {
         assertEquals(1, count(emptyList()))
         assertEquals(1, count(emptyList(), hasBlocked = true))
@@ -27,18 +58,20 @@ class ChatRowsTest {
         val previous = List(30) { Exchange("问题 $it", emptyList(), ExchangeStatus.Done("回答 $it", null), live = false) }
         val oldTail = count(previous) - 1
         val sent = previous + Exchange("刚发送的新一轮", emptyList(), ExchangeStatus.Working, live = true)
-        // 新一轮是用户气泡、工作区、状态行三项。这个目标只依赖当前状态,与旧布局里有几项无关。
+        // 新一轮是用户气泡、任务卡片、回答三项。这个目标只依赖当前状态,与旧布局里有几项无关。
         assertEquals(oldTail + 3, count(sent) - 1)
     }
 
     @Test
     fun streamingAnswerAndOptionalRowsStayAlignedWithTheDsl() {
         val working = Exchange("问", emptyList(), ExchangeStatus.Working, live = true, draft = "正在回答")
-        assertEquals(3, count(listOf(working)))
+        // 原话、任务卡片、正在长出来的回答、回答
+        assertEquals(4, count(listOf(working)))
+        // 办完:原话、收起的那一行(有运行记录可看)、回答
         val done = working.copy(status = ExchangeStatus.Done("回答", null), draft = null, runId = "run")
-        assertEquals(2, count(listOf(done)))
-        assertEquals(3, count(listOf(done), phoneSetupRow = -1))
-        assertEquals(4, count(listOf(done), phoneSetupRow = -1, hasBlocked = true))
+        assertEquals(3, count(listOf(done)))
+        assertEquals(4, count(listOf(done), phoneSetupRow = -1))
+        assertEquals(5, count(listOf(done), phoneSetupRow = -1, hasBlocked = true))
     }
 
     @Test
@@ -48,12 +81,12 @@ class ChatRowsTest {
         val both = listOf(first, second)
         // 挂在触发它的那一轮后面:第一轮后面多一行,末尾没有
         assertEquals(
-            listOf("u0", "r0", "ps0", "u1", "r1"),
+            listOf("u0", "s0", "r0", "ps0", "u1", "s1", "r1"),
             chatItemKeys(both, kept = null, phoneSetupRow = phoneSetupRow(PhoneSetupPrompt.Need("c", "run-1"), "c", both), hasBlocked = false),
         )
         // 配不上具体轮次(编号还没同步进来):照旧挂在最后
         assertEquals(
-            listOf("u0", "r0", "u1", "r1", "phone-setup"),
+            listOf("u0", "s0", "r0", "u1", "s1", "r1", "phone-setup"),
             chatItemKeys(both, kept = null, phoneSetupRow = phoneSetupRow(PhoneSetupPrompt.Need("c", "run-9"), "c", both), hasBlocked = false),
         )
     }
@@ -77,7 +110,7 @@ class ChatRowsTest {
     @Test
     fun keysListRowsInTheSameOrderTheDslEmitsThem() {
         val working = Exchange("问", emptyList(), ExchangeStatus.Working, live = true, draft = "正在回答")
-        assertEquals(listOf("u0", "d0", "r0"), chatItemKeys(listOf(working), kept = null, phoneSetupRow = null, hasBlocked = false))
+        assertEquals(listOf("u0", "s0", "d0", "r0"), chatItemKeys(listOf(working), kept = null, phoneSetupRow = null, hasBlocked = false))
 
         val steer = SteerNote("s1", "改成靠窗", SteerState.Joined, interrupted = "被打断", finished = "正在改")
         val done = Exchange(
@@ -86,7 +119,7 @@ class ChatRowsTest {
             files = listOf(SharedFile("a.txt", 1L, "a.txt", "content://a")),
         )
         assertEquals(
-            listOf("u0", "m0-s1", "r0", "f0"),
+            listOf("u0", "m0-s1", "s0", "r0", "f0"),
             chatItemKeys(listOf(done), kept = null, phoneSetupRow = null, hasBlocked = false),
         )
     }

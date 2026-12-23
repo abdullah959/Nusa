@@ -3,11 +3,13 @@ package com.wangzan101.mika.backup
 import com.wangzan101.mika.settings.AesGcmKeyCipher
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.security.ProviderException
 import javax.crypto.KeyGenerator
 
 /** 非秘密数据明文存:旧密文读得出、改写成明文;明文照读;写出去的就是明文。 */
@@ -28,12 +30,23 @@ class PlainDataTest {
     }
 
     @Test fun migrationRewritesOldCiphertextAsPlainOnce() {
-        val file = File(tmp.root, "saved-checklists-v1.bin").apply { writeBytes(legacy.encrypt(json)) }
+        val file = File(tmp.root, "memory.bin").apply { writeBytes(legacy.encrypt(json)) }
         assertTrue(PlainData.migrateFile(file, legacy))
         assertEquals(String(json), file.readText())
         // 已经是明文的不动
         assertTrue(PlainData.migrateFile(file, legacy))
         assertEquals(String(json), file.readText())
+    }
+
+    @Test fun unavailableProviderLeavesCiphertextForRetry() {
+        val encrypted = legacy.encrypt(json)
+        val file = tmp.newFile().apply { writeBytes(encrypted) }
+        val busy = AesGcmKeyCipher { throw ProviderException("temporarily unavailable") }
+
+        assertThrows(ProviderException::class.java) { PlainData.migrateFile(file, busy) }
+        assertArrayEquals(encrypted, file.readBytes())
+        assertTrue(PlainData.migrateFile(file, legacy))
+        assertArrayEquals(json, file.readBytes())
     }
 
     @Test fun everyPlainStoreIsStillCoveredByTheInAppBackup() {

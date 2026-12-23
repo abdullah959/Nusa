@@ -1,5 +1,6 @@
 package com.wangzan101.mika.calls.ui
 
+import com.wangzan101.mika.calls.CallConfig
 import com.wangzan101.mika.calls.CallMsg
 import com.wangzan101.mika.calls.CallRuntimeState
 import com.wangzan101.mika.i18n.ResFileTexts
@@ -50,5 +51,15 @@ class CallSetupChecklistTest {
             assertEquals(lockNote, callBackgroundStandbyNote(starting, lockNote))
             assertEquals(lockNote, callBackgroundStandbyNote(CallRuntimeState(), lockNote))
         }
+    }
+
+    /** 手机通话音频平时不算一步;第一通电话后说声音不正常,才多出这一步。 */
+    @Test fun audioStepOnlyAfterAFailedSoundCheck() {
+        val device = CallDeviceReadiness(emptyList(), CallNotificationBlock.None, CallBatteryPolicy.values().first())
+        val state = CallRuntimeState(prepared = true, shellConnected = true)
+        val ok = CallConfig(enabled = true)
+        assertEquals(emptyList<CallSetupStep>(), callSetupMissing(ok, state, device, voiceReady = true).filter { it == CallSetupStep.Audio })
+        assertEquals(listOf(CallSetupStep.Audio),
+            callSetupMissing(ok.copy(audioCheckFailed = true), state, device, voiceReady = true).filter { it == CallSetupStep.Audio })
     }
 }

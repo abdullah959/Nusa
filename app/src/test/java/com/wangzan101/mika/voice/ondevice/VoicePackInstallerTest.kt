@@ -30,16 +30,13 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
 import java.util.Collections
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 /**
- * 语音包的下载、导入、删除。下载地址照真的拼(镜像、Release、上游)、照真的过白名单,
+ * 语音包的下载、删除。下载地址照真的拼(镜像、Release、上游)、照真的过白名单,
  * 测试用的 HTTP 客户端把请求改发到 MockWebServer,按「主机 + 路径」回内容。
  */
 class VoicePackInstallerTest {
@@ -172,20 +169,6 @@ class VoicePackInstallerTest {
         }
     }
 
-    private fun zip(vararg entries: Pair<String, ByteArray>): ByteArray {
-        val out = ByteArrayOutputStream()
-        ZipOutputStream(out).use { z ->
-            entries.forEach { (name, bytes) ->
-                z.putNextEntry(ZipEntry(name))
-                z.write(bytes)
-                z.closeEntry()
-            }
-        }
-        return out.toByteArray()
-    }
-
-    private fun input(name: String, bytes: ByteArray) = VoicePackInstaller.ImportInput(name) { bytes.inputStream() }
-
     // ---- 来源 ----
 
     @Test fun sourcesOrderMirrorsReleaseUpstream() = runTest {
@@ -211,13 +194,6 @@ class VoicePackInstallerTest {
         mirrors = MirrorSettings(true, listOf(UpdateMirror("1", "Plain", "http://plain.example.com/")))
         val rel = release + "pk--model.onnx"
         assertEquals(listOf(rel, e.upstream + "model.onnx"), installer(this).sources(e, e.files[0]))
-    }
-
-    @Test fun downloadUrlsListsReleaseUrls() = runTest {
-        assertEquals(
-            listOf("model.onnx", "tokens.txt", "LICENSE").joinToString("\n") { release + "pk--$it" },
-            installer(this).downloadUrls(entry()),
-        )
     }
 
     // ---- 下载前检查 ----
@@ -366,11 +342,11 @@ class VoicePackInstallerTest {
         assertTrue(i.download(e))
         assertTrue(i.busy(e))
         assertFalse("second download of the same pack", i.download(e))
-        val zip = zip(*e.files.map { it.name to data(it) }.toTypedArray())
-        assertEquals(VoicePackInstaller.ImportResult.Busy, i.import(e, listOf(input("pk.zip", zip))))
         i.cancel(e)
         waitFor { !i.busy(e) }
-        assertEquals(VoicePackInstaller.ImportResult.Installed, i.import(e, listOf(input("pk.zip", zip))))
+        assertTrue("free again after cancel", i.download(e))
+        i.cancel(e)
+        waitFor { !i.busy(e) }
     }
 
     @Test fun deleteDuringDownloadCancelsAndCleans() = withRealScope { scope ->
@@ -388,122 +364,6 @@ class VoicePackInstallerTest {
         assertFalse(File(root, "pk").exists())
         assertEquals(VoicePackStatus.NotInstalled, store.status(e))
         assertFalse(hasModel())
-    }
-
-    // ---- 导入 ----
-
-    @Test fun importZipWithAndWithoutSubdir() = runTest {
-        val e = entry()
-        val i = installer(this)
-        val withDir = zip(*e.files.map { "pk/${it.name}" to data(it) }.toTypedArray())
-        assertEquals(VoicePackInstaller.ImportResult.Installed, i.import(e, listOf(input("pk.zip", withDir))))
-        assertNotNull(store.installed(e))
-        assertTrue(hasModel())
-
-        i.delete(e)
-        assertNull(store.installed(e))
-        val flat = zip(*e.files.map { it.name to data(it) }.toTypedArray())
-        assertEquals(VoicePackInstaller.ImportResult.Installed, i.import(e, listOf(input("whatever.zip", flat))))
-        assertNotNull(store.installed(e))
-        assertFalse(stagingOf(e).exists())
-    }
-
-    /** 分别选的几个文件:清单名,或 Release 附件名(`<包id>--<文件名>`)都认。 */
-    @Test fun importSeparateFilesIncludingReleaseNames() = runTest {
-        val e = entry()
-        val i = installer(this)
-        val result = i.import(e, listOf(
-            input("model.onnx", modelData),
-            input("pk--tokens.txt", tokensData),
-            input("pk--LICENSE", licenseData),
-        ))
-        assertEquals(VoicePackInstaller.ImportResult.Installed, result)
-        assertNotNull(store.installed(e))
-    }
-
-    @Test fun importReportsMissingAndMismatchByName() = runTest {
-        val e = entry()
-        val i = installer(this)
-        assertEquals(
-            VoicePackInstaller.ImportResult.Missing(listOf("tokens.txt")),
-            i.import(e, listOf(input("model.onnx", modelData), input("LICENSE", licenseData))),
-        )
-        assertFalse(stagingOf(e).exists())
-        assertEquals(
-            VoicePackInstaller.ImportResult.Mismatch("tokens.txt"),
-            i.import(e, listOf(input("model.onnx", modelData), input("tokens.txt", "TOK\n".toByteArray()), input("LICENSE", licenseData))),
-        )
-        assertFalse(stagingOf(e).exists())
-        assertNull(store.installed(e))
-        assertFalse(hasModel())
-        assertFalse(i.busy(e))
-    }
-
-    @Test fun importIgnoresExtraFiles() = runTest {
-        val e = entry()
-        val i = installer(this)
-        val z = zip(
-            "README.md" to "hi".toByteArray(),
-            "pk/" to ByteArray(0),
-            *e.files.map { "pk/${it.name}" to data(it) }.toTypedArray(),
-            "other.bin" to ByteArray(100),
-        )
-        assertEquals(VoicePackInstaller.ImportResult.Installed, i.import(e, listOf(input("pk.zip", z), input("notes.txt", "x".toByteArray()))))
-        assertEquals(setOf("model.onnx", "tokens.txt", "LICENSE"), store.installed(e)!!.dir.list()!!.toSet())
-    }
-
-    /** zip 里带 `..`、绝对路径、别的子目录的条目一律不认,也不往 staging 外面写。 */
-    @Test fun zipSlipEntriesAreIgnored() = runTest {
-        val e = entry()
-        val i = installer(this)
-        val bad = "EVIL".toByteArray()
-        val z = zip(
-            "../model.onnx" to bad,
-            "../../evil.txt" to bad,
-            "/tokens.txt" to bad,
-            "pk/../LICENSE" to bad,
-            "other/pk/model.onnx" to bad,
-            "pk/sub/model.onnx" to bad,
-            "..\\model.onnx" to bad,
-            "model.onnx" to modelData,
-            "LICENSE" to licenseData,
-        )
-        assertEquals(VoicePackInstaller.ImportResult.Missing(listOf("tokens.txt")), i.import(e, listOf(input("pk.zip", z))))
-        assertFalse(File(root, "model.onnx").exists())
-        assertFalse(File(root, ".staging/model.onnx").exists())
-        assertFalse(File(tmp.root, "evil.txt").exists())
-        assertFalse(File(root, "evil.txt").exists())
-    }
-
-    /** 比清单大的条目:写到清单大小就停,报对不上(防 zip 炸弹)。 */
-    @Test fun oversizedEntryIsMismatch() = runTest {
-        val e = entry()
-        val i = installer(this)
-        val z = zip(
-            "model.onnx" to ByteArray(5_000_000),
-            "tokens.txt" to tokensData,
-            "LICENSE" to licenseData,
-        )
-        assertEquals(VoicePackInstaller.ImportResult.Mismatch("model.onnx"), i.import(e, listOf(input("pk.zip", z))))
-        assertFalse(stagingOf(e).exists())
-        assertEquals(VoicePackInstaller.ImportResult.Mismatch("model.onnx"),
-            i.import(e, listOf(input("model.onnx", ByteArray(11)), input("tokens.txt", tokensData), input("LICENSE", licenseData))))
-    }
-
-    @Test fun importNeedsSpace() = runTest {
-        val e = entry()
-        free = 10
-        val result = installer(this).import(e, listOf(input("model.onnx", modelData)))
-        assertEquals(VoicePackInstaller.ImportResult.NoSpace(e.totalBytes + VoicePackStore.SPACE_MARGIN, 10), result)
-    }
-
-    @Test fun importUnreadableZipFailsAndCleans() = runTest {
-        val e = entry()
-        val i = installer(this)
-        val broken = VoicePackInstaller.ImportInput("pk.zip") { throw java.io.IOException("gone") }
-        assertTrue(i.import(e, listOf(broken)) is VoicePackInstaller.ImportResult.Failed)
-        assertFalse(stagingOf(e).exists())
-        assertFalse(i.busy(e))
     }
 
     // ---- 复审修正 ----

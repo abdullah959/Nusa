@@ -5,7 +5,6 @@ import com.wangzan101.mika.core.model.ListedModel
 import com.wangzan101.mika.settings.FeatureFlagsCapsuleTest.MemoryPrefs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -43,21 +42,29 @@ class ImageModelSettingsTest {
         assertTrue(state.active)
     }
 
-    @Test fun addedServiceIsSelectedAndSurvivesARestartWithItsKeyEncrypted() {
+    /** 以前在图片页自己添加的服务:存下的选择和加密的 Key 照样读回来,能删。 */
+    private fun oldService(prefs: MemoryPrefs, id: String, protocol: ImageProtocol, model: String, key: String) {
+        prefs.edit().putString("image_settings",
+            """{"providerId":"$id","model":"$model","protocol":"${protocol.wire}","services":[{"id":"$id","name":"Relay","baseUrl":"https://relay.test/v1","protocol":"${protocol.wire}"}]}""",
+        ).commit()
+        MediaServiceKeys(prefs, "image_service_keys", reverse).set(id, key)
+    }
+
+    @Test fun oldAddedServiceIsReadWithItsKeyAndCanBeRemoved() {
         val prefs = MemoryPrefs()
-        val settings = ImageModelSettings(prefs, reverse)
-        val s = settings.addService("Relay", "https://relay.test/v1", " sk-abc ", ImageProtocol.GeminiImage, "img-1")
-        assertEquals(ImageChoice(s.id, "img-1", ImageProtocol.GeminiImage), settings.state.value.choice)
+        oldService(prefs, "image-service-1", ImageProtocol.GeminiImage, "img-1", " sk-abc ")
         assertFalse(prefs.getString("image_service_keys", "")!!.contains("sk-abc"))
 
-        val restarted = ImageModelSettings(prefs, reverse)
-        assertEquals(listOf(s), restarted.state.value.services)
-        assertEquals("sk-abc", restarted.serviceKey(s.id))
+        val settings = ImageModelSettings(prefs, reverse)
+        val s = ImageService("image-service-1", "Relay", "https://relay.test/v1", ImageProtocol.GeminiImage)
+        assertEquals(listOf(s), settings.state.value.services)
+        assertEquals(ImageChoice(s.id, "img-1", ImageProtocol.GeminiImage), settings.state.value.choice)
+        assertEquals("sk-abc", settings.serviceKey(s.id))
 
-        restarted.removeService(s.id)
-        assertTrue(restarted.state.value.services.isEmpty())
-        assertNull(restarted.state.value.choice)
-        assertNull(restarted.serviceKey(s.id))
+        settings.removeService(s.id)
+        assertTrue(settings.state.value.services.isEmpty())
+        assertNull(settings.state.value.choice)
+        assertNull(settings.serviceKey(s.id))
     }
 
     @Test fun badJsonFallsBackToDefaults() {
@@ -86,6 +93,12 @@ class ImageModelSettingsTest {
         assertTrue(compat.canGenerateImages())
         assertFalse(anthropic.canGenerateImages())
         assertEquals(ImageProtocol.OpenAiImages, compat.imageProtocol())
+        // 认得出是哪一家时照服务商表:接口一样是 OpenAI 兼容,只能聊天的不算能出图
+        val deepSeek = store.connect("DeepSeek", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com", null, listOf(ListedModel("deepseek-chat")))
+        val gemini = store.connect("Gemini", ProviderConfig.Kind.Gemini, "https://generativelanguage.googleapis.com", null, listOf(ListedModel("g")))
+        assertFalse(deepSeek.canGenerateImages())
+        assertTrue(gemini.canGenerateImages())
+        assertEquals(ImageProtocol.GeminiImage, gemini.imageProtocol())
 
         val settings = ImageModelSettings(MemoryPrefs())
         settings.setChoice(ImageChoice(compat.id, "image-model", ImageProtocol.OpenAiImages))
@@ -95,13 +108,13 @@ class ImageModelSettingsTest {
         assertNull(store.imageModel(ImageChoice(anthropic.id, "c", ImageProtocol.OpenAiImages), caps))
     }
 
-    @Test fun addedServiceBuildsAnImageModelWithoutBeingAProvider() {
+    @Test fun oldAddedServiceBuildsAnImageModelWithoutBeingAProvider() {
         val store = ProviderStore(tmp.root, AesGcmKeyCipher { error("No credentials in this fixture") })
-        val settings = ImageModelSettings(MemoryPrefs(), reverse)
-        val s = settings.addService("Relay", "https://relay.test/v1", "k", ImageProtocol.OpenAiImages, "flux")
+        val prefs = MemoryPrefs()
+        oldService(prefs, "image-service-1", ImageProtocol.OpenAiImages, "flux", "k")
+        val settings = ImageModelSettings(prefs, reverse)
         val model = store.imageModel(settings.state.value.choice!!, settings.capabilities()!!, settings)
         assertEquals("flux", model?.name)
         assertTrue(store.providers.value.isEmpty())
-        assertNotEquals("", s.id)
     }
 }

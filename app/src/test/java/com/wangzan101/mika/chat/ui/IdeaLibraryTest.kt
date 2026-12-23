@@ -12,6 +12,12 @@ class IdeaLibraryTest {
         assertEquals("zh" to "zh-Hant", IdeaLibrary.setFor(Locale.forLanguageTag("zh-TW")))
     }
 
+    @Test fun uyghurUiUsesTheDomesticSetInItsScript() {
+        assertEquals("zh" to "ug", IdeaLibrary.setFor(Locale.forLanguageTag("ug")))
+        assertEquals("zh" to "ug", IdeaLibrary.setFor(Locale.forLanguageTag("ug-CN")))
+        assertEquals("zh" to "ug-Latn", IdeaLibrary.setFor(Locale.forLanguageTag("ug-Latn")))
+    }
+
     @Test fun otherLanguagesUseTheOverseasSetInTheirOwnLanguage() {
         assertEquals("intl" to "en", IdeaLibrary.setFor(Locale.forLanguageTag("en-US")))
         assertEquals("intl" to "ja", IdeaLibrary.setFor(Locale.JAPAN))

@@ -3,7 +3,6 @@ package com.wangzan101.mika.knowledge
 import com.wangzan101.mika.core.learn.replay.Anchors
 import com.wangzan101.mika.core.learn.replay.MAX_ROUTE_STEPS
 import com.wangzan101.mika.core.learn.replay.Route
-import com.wangzan101.mika.core.learn.replay.RouteImport
 import com.wangzan101.mika.core.learn.replay.RouteStep
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertEquals
@@ -67,22 +66,6 @@ class FileRouteStoreTest {
         val r = FileRouteStore(dir).all().single()
         assertEquals("new", r.id); assertEquals(true, r.disabled)
         assertEquals(2, r.consecutiveMisses); assertEquals(0, r.missStep)
-    }
-
-    @Test fun overwritingAnImportedRouteKeepsOtherCopies() {
-        val dir = tmp.newFolder("routes")
-        val store = FileRouteStore(dir)
-        val selected = route("selected", "com.a", 1).copy(template = "打开A", successes = 3)
-        val copy = selected.copy(id = "copy", successes = 7)
-        store.put(selected)
-        store.put(copy)
-
-        RouteImport.save(store, selected.copy(packages = listOf("com.b"), successes = 0), overwrite = true)
-
-        val saved = FileRouteStore(dir).all().associateBy { it.id }
-        assertEquals(copy, saved["copy"])
-        assertEquals(listOf("com.b"), saved["selected"]?.packages)
-        assertEquals(3, saved["selected"]?.successes)
     }
 
     @Test fun tooLargeRouteRefusedAndOldKept() {

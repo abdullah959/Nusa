@@ -3,7 +3,7 @@ package com.wangzan101.mika.voice.vendors
 import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.TtsCapabilities
 import com.wangzan101.mika.core.model.TtsRequest
-import com.wangzan101.mika.voice.Pcm16
+import com.wangzan101.mika.core.model.Pcm16
 import com.wangzan101.mika.voice.model.VoiceErrorCategory
 import com.wangzan101.mika.voice.model.VoiceFailover
 import com.wangzan101.mika.voice.model.VoiceModelError

@@ -81,7 +81,7 @@ class McpPackageManagerTest {
         override fun hostPath(workspace: String, sandboxPath: String, forWrite: Boolean): File? = null
         override val files = WorkspaceFileGate(NioFdSys)
         override fun hostRoot(workspace: String, normalized: String, forWrite: Boolean): Pair<File, String>? = null
-        override suspend fun share(file: File, name: String): String = ""
+        override suspend fun share(file: File, name: String, download: Boolean): String = ""
         override fun freeBytes(): Long = 1L shl 30
         override fun workspaceBytes(workspace: String): Long = 0
         override fun saveOutput(workspace: String, text: String): String = ""

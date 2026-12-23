@@ -11,7 +11,6 @@ import com.wangzan101.mika.core.export.ExportDocument
 import com.wangzan101.mika.core.export.ExportIds
 import com.wangzan101.mika.core.export.ExportLabels
 import com.wangzan101.mika.core.export.ExportMeta
-import com.wangzan101.mika.core.export.ExportPresentation
 import com.wangzan101.mika.core.export.ExportWarning
 import com.wangzan101.mika.core.export.PageRef
 import com.wangzan101.mika.core.export.QuotedText
@@ -48,9 +47,9 @@ class HtmlExportBackendTest {
                     ),
                 ),
                 assets = listOf(image, file),
-                warnings = listOf(ExportWarning("asset_missing", "gone <file>.txt")),
+                warnings = listOf(ExportWarning(ExportWarning.Code.AssetMissing, "gone <file>.txt")),
             )
-            HtmlExportBackend(ExportLabels.English).render(document, ExportPresentation(), Reader, DirectoryExportSink(root)) {}
+            HtmlExportBackend(ExportLabels.English).render(document, Reader, DirectoryExportSink(root)) {}
             val html = File(root, "document.html").readText()
 
             assertTrue(html.startsWith("<!doctype html>"))
@@ -119,7 +118,7 @@ class HtmlExportBackendTest {
                 ExportMeta("c", "title", 1L, "test", "en"), users + answer, listOf(asset),
             )
 
-            HtmlExportBackend(ExportLabels.English).render(document, ExportPresentation(), Reader, DirectoryExportSink(root)) {}
+            HtmlExportBackend(ExportLabels.English).render(document, Reader, DirectoryExportSink(root)) {}
             val html = File(root, "document.html").readText()
 
             assertFalse(html.contains("href=\"javascript:"))

@@ -26,6 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -104,7 +105,7 @@ class DiscordStoreAndChannelTest {
         referencedMessage = quote?.let { DiscordReferencedMessage("q$id", it) },
     )
 
-    @Test fun storePersistsAccountUnlockGrantAndDeduplicatesMessages() {
+    @Test fun storePersistsAccountUnlockChecksAndDeduplicatesMessages() {
         val dir = tmp.newFolder()
         val store = DiscordStore(dir, passthroughCipher)
         assertNull(store.current())
@@ -115,8 +116,11 @@ class DiscordStoreAndChannelTest {
         assertFalse(store.isOwner("other", "dm1"))
         assertFalse(store.isOwner("owner1", "other_dm"))
 
-        store.setUnlockAllowed(true)
         assertTrue(store.canUnlock(peer))
+        assertFalse(store.canUnlock(null))
+        assertFalse(store.canUnlock(ChannelPeer(DiscordChannel.ID, "owner1", "other_dm")))
+        // 群里的消息不能解锁，主人本人发的也不行
+        assertFalse(store.canUnlock(ChannelPeer(DiscordChannel.ID, "owner1", "dm1", group = "G1")))
         assertFalse(store.canUnlock(ChannelPeer(DiscordChannel.ID, "other", "dm1")))
         assertFalse(store.canUnlock(ChannelPeer("wechat", "owner1", "dm1")))
 
@@ -133,6 +137,16 @@ class DiscordStoreAndChannelTest {
         // 关掉接收后不再解锁
         reloaded.setEnabled(false)
         assertFalse(reloaded.canUnlock(peer))
+
+        reloaded.clear()
+        assertFalse(reloaded.canUnlock(peer))
+    }
+
+    @Test fun leftoverPerChannelGrantFileIsRemovedOnOpen() {
+        val dir = tmp.newFolder()
+        val grantFile = File(dir, "unlock.json").apply { writeText("""{"allowed":true}""") }
+        DiscordStore(dir, passthroughCipher)
+        assertFalse(grantFile.exists())
     }
 
     @Test fun channelFiltersNonOwnerAndRoutesQuotedAndStopMessages() = runTest {
@@ -210,6 +224,26 @@ class DiscordStoreAndChannelTest {
         h.channel.acknowledge("m1")
         h.channel.handleIncoming(message)
         assertEquals(1, h.received.size)
+        assertEquals(1, h.notices.size)
+    }
+
+    /**
+     * 回复一条带文件、语音的消息再写一句话:被回复的附件进不了任务,和这条消息自己带文件一样回一句提示,不丢下附件按那句话起任务;
+     * 这条消息自己带了图时,图片本身就是内容,照常起任务。
+     */
+    @Test fun quotedFileWithATextReplyGetsTheNoticeInsteadOfATaskWithoutTheFile() = runTest {
+        val h = harness(save = everyImageSaved())
+        val pdf = DiscordAttachment("f1", "report.pdf", 10L, "https://cdn.example/report.pdf", contentType = "application/pdf")
+        val quoted = DiscordReferencedMessage("q", "the report", attachments = listOf(pdf))
+        val photo = DiscordAttachment("p1", "photo.png", 10L, "https://cdn.example/photo.png", contentType = "image/png")
+
+        h.channel.handleIncoming(dm("m1", "summarize this").copy(referencedMessage = quoted))
+        assertTrue(h.received.isEmpty())
+        assertEquals("这类消息暂不支持，请发文字或图片。", h.notices.single().text)
+
+        h.channel.handleIncoming(dm("m2", "and this one").copy(attachments = listOf(photo), referencedMessage = quoted))
+        val task = h.received.single() as ChannelInput.Text
+        assertEquals("> the report\n\nand this one\n附件:/workspace/inbox/discord_m2_0.png(10 B)", task.text)
         assertEquals(1, h.notices.size)
     }
 

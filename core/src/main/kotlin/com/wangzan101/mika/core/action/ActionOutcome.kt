@@ -18,7 +18,7 @@ sealed interface ActionOutcome {
     val before: List<GuardVerdict>
 
     /**
-     * 没有执行。[code]:guard_stopped / guard_warning / confirmation_required / confirmation_mismatch / confirmation_declined /
+     * 没有执行。[code]:guard_stopped / confirmation_required / confirmation_mismatch / confirmation_declined /
      * approval_unavailable / target_unresolved / own_app。
      * [content] 是交给这次调用方的结果(脚本子步、模型单步照它回;批和回放按 [code] 自己说明)。
      */

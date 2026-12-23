@@ -25,6 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -100,7 +101,7 @@ class SlackStoreAndChannelTest {
         files = if (image) listOf(SlackFile("F$id", "photo.png", "image/png", 10L, "https://files.slack.com/photo.png")) else emptyList(),
     )
 
-    @Test fun storePersistsAccountUnlockGrantAndDeduplicatesMessages() {
+    @Test fun storePersistsAccountUnlockChecksAndDeduplicatesMessages() {
         val dir = tmp.newFolder()
         val store = SlackStore(dir, passthroughCipher)
         assertNull(store.current())
@@ -110,8 +111,11 @@ class SlackStoreAndChannelTest {
         assertTrue(store.isOwner("U_OWNER", "D_DM"))
         assertFalse(store.isOwner("U_OTHER", "D_DM"))
 
-        store.setUnlockAllowed(true)
         assertTrue(store.canUnlock(peer))
+        assertFalse(store.canUnlock(null))
+        assertFalse(store.canUnlock(ChannelPeer(SlackChannel.ID, "U_OWNER", "other_dm")))
+        // 群里的消息不能解锁，主人本人发的也不行
+        assertFalse(store.canUnlock(ChannelPeer(SlackChannel.ID, "U_OWNER", "D_DM", group = "G1")))
         assertFalse(store.canUnlock(ChannelPeer(SlackChannel.ID, "U_OTHER", "D_DM")))
         assertFalse(store.canUnlock(ChannelPeer("wechat", "U_OWNER", "D_DM")))
 
@@ -130,6 +134,16 @@ class SlackStoreAndChannelTest {
         // 关掉接收后不再解锁
         reloaded.setEnabled(false)
         assertFalse(reloaded.canUnlock(peer))
+
+        reloaded.clear()
+        assertFalse(reloaded.canUnlock(peer))
+    }
+
+    @Test fun leftoverPerChannelGrantFileIsRemovedOnOpen() {
+        val dir = tmp.newFolder()
+        val grantFile = File(dir, "unlock.json").apply { writeText("""{"allowed":true}""") }
+        SlackStore(dir, passthroughCipher)
+        assertFalse(grantFile.exists())
     }
 
     @Test fun channelFiltersNonOwnerAndRoutesStopAndText() = runTest {
@@ -319,7 +333,274 @@ class SlackStoreAndChannelTest {
 
             val request = server.takeRequest()
             assertTrue(request.path!!.startsWith("/api/conversations.history?channel=D_DM&oldest=1700000000.000100"))
+            assertEquals(1, server.requestCount)
             assertEquals(listOf("first", "second"), received.map { (it as ChannelInput.Text).text })
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    /** 断线期间用户在私信消息列里回复追问:重连补收拉回列里回复,与顶层私信按时间合并、带上提问编号,并按 ts 去重不重复扫列。 */
+    @Test fun reconnectCatchesUpOfflineThreadReplyToAskInOrderAndDedupes() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val store = SlackStore(tmp.newFolder(), passthroughCipher).apply { saveAccount(sampleAccount()) }
+            val received = mutableListOf<ChannelInput.Text>()
+            val ask = Delivery.Ask(RunDeliveryIds.ask("run-1", "a1"), peer.threadId, "ask-1", Delivery.Ask.Kind.Input, "Which one?")
+            var openAsk: Delivery.Ask? = ask
+            val channel = SlackChannel(
+                SlackApi(OkHttpClient(), baseUrl = server.url("/api").toString().trimEnd('/')),
+                store, images(false), { 1024L }, { "images failed" },
+                activeAsk = { openAsk },
+            )
+            channel.start(ChannelInputSink { if (it is ChannelInput.Text) received += it })
+            val account = checkNotNull(store.current())
+            channel.stageIncoming(dm("Ev1", "start task").copy(ts = "1700000000.000100"), account)
+            channel.drainIncoming(account)
+            received.clear()
+
+            server.enqueue(MockResponse().setBody("""{"ok":true,"ts":"1700000001.000100"}"""))
+            assertEquals(SendOutcome.Delivered, channel.send(peer, ask))
+            assertEquals("/api/chat.postMessage", server.takeRequest().path)
+
+            // 断线期间用户先在追问的消息列里回复,随后又发了一条顶层私信
+            server.enqueue(MockResponse().setBody("""{"ok":true,"messages":[
+                {"type":"message","user":"U_OWNER","text":"afterward","ts":"1700000003.000100"},
+                {"type":"message","user":"U_BOT","bot_id":"B1","text":"Which one?","ts":"1700000001.000100","thread_ts":"1700000001.000100","reply_count":1,"latest_reply":"1700000002.000100"}
+            ]}"""))
+            server.enqueue(MockResponse().setBody("""{"ok":true,"messages":[
+                {"type":"message","user":"U_BOT","bot_id":"B1","text":"Which one?","ts":"1700000001.000100","thread_ts":"1700000001.000100"},
+                {"type":"message","user":"U_OWNER","text":"the blue one","ts":"1700000002.000100","thread_ts":"1700000001.000100"}
+            ]}"""))
+
+            channel.catchUp(account)
+            channel.drainIncoming(account)
+            // 同一条列回复随后从 Socket 重到(不同 eventId),按 ts 去重不重复投递
+            channel.stageIncoming(dm("EvDup", "the blue one", threadTs = "1700000001.000100").copy(ts = "1700000002.000100"), account)
+            channel.drainIncoming(account)
+
+            assertEquals(listOf("the blue one", "afterward"), received.map { it.text })
+            assertEquals("ask-1", received.first().replyToAskId)
+            assertEquals(
+                "/api/conversations.history?channel=D_DM&oldest=1700000000.000100&limit=100",
+                server.takeRequest().path,
+            )
+            assertEquals(
+                "/api/conversations.replies?channel=D_DM&ts=1700000001.000100&oldest=1700000001.000100&limit=100",
+                server.takeRequest().path,
+            )
+
+            // 追问结束后再次重连且没有新消息,仅查 history,不再重复拉消息列
+            openAsk = null
+            server.enqueue(MockResponse().setBody("""{"ok":true,"messages":[]}"""))
+            channel.catchUp(account)
+            channel.drainIncoming(account)
+            assertEquals(2, received.size)
+            assertEquals(
+                "/api/conversations.history?channel=D_DM&oldest=1700000003.000100&limit=100",
+                server.takeRequest().path,
+            )
+            assertEquals(4, server.requestCount)
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    /** 追问发在早于顶层游标的既有消息列里时,history 返回为空,重连仍按列游标补回断线回复且不推进顶层游标。 */
+    @Test fun reconnectCatchesUpReplyInOlderActiveAskThreadNotInHistory() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val store = SlackStore(tmp.newFolder(), passthroughCipher).apply { saveAccount(sampleAccount()) }
+            val received = mutableListOf<ChannelInput.Text>()
+            val ask = Delivery.Ask(RunDeliveryIds.ask("run-2", "a2"), peer.threadId, "ask-2", Delivery.Ask.Kind.Input, "Confirm?")
+            val channel = SlackChannel(
+                SlackApi(OkHttpClient(), baseUrl = server.url("/api").toString().trimEnd('/')),
+                store, images(false), { 1024L }, { "images failed" },
+                activeAsk = { ask },
+            )
+            channel.start(ChannelInputSink { if (it is ChannelInput.Text) received += it })
+            val account = checkNotNull(store.current())
+            channel.stageIncoming(dm("EvTop", "recent top").copy(ts = "1700000010.000100"), account)
+            channel.stageIncoming(dm("EvThread", "follow up", threadTs = "1700000001.000100").copy(ts = "1700000011.000100"), account)
+            channel.drainIncoming(account)
+            received.clear()
+
+            server.enqueue(MockResponse().setBody("""{"ok":true,"ts":"1700000012.000100"}"""))
+            assertEquals(SendOutcome.Delivered, channel.send(peer, ask))
+            val sentAsk = server.takeRequest()
+            assertTrue(sentAsk.body.readUtf8().contains("\"thread_ts\":\"1700000001.000100\""))
+
+            server.enqueue(MockResponse().setBody("""{"ok":true,"messages":[]}"""))
+            server.enqueue(MockResponse().setBody("""{"ok":true,"messages":[
+                {"type":"message","user":"U_OWNER","text":"old root","ts":"1700000001.000100","thread_ts":"1700000001.000100"},
+                {"type":"message","user":"U_BOT","bot_id":"B1","text":"Confirm?","ts":"1700000012.000100","thread_ts":"1700000001.000100"},
+                {"type":"message","user":"U_OWNER","text":"yes please","ts":"1700000013.000100","thread_ts":"1700000001.000100"}
+            ]}"""))
+
+            channel.catchUp(account)
+            channel.drainIncoming(account)
+
+            assertEquals(listOf("yes please"), received.map { it.text })
+            assertEquals("ask-2", received.single().replyToAskId)
+            assertEquals("1700000010.000100", store.catchUpCursor())
+            assertEquals(
+                "/api/conversations.history?channel=D_DM&oldest=1700000010.000100&limit=100",
+                server.takeRequest().path,
+            )
+            assertEquals(
+                "/api/conversations.replies?channel=D_DM&ts=1700000001.000100&oldest=1700000011.000100&limit=100",
+                server.takeRequest().path,
+            )
+            assertEquals(3, server.requestCount)
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    /** 追踪的旧消息列已被删除(thread_not_found)时不拖垮顶层私信补收,并清掉失效引用避免后续反复请求。 */
+    @Test fun reconnectSkipsDeletedThreadWithoutDroppingTopLevelDm() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val store = SlackStore(tmp.newFolder(), passthroughCipher).apply { saveAccount(sampleAccount()) }
+            val received = mutableListOf<ChannelInput.Text>()
+            val channel = SlackChannel(
+                SlackApi(OkHttpClient(), baseUrl = server.url("/api").toString().trimEnd('/')),
+                store, images(false), { 1024L }, { "images failed" },
+            )
+            channel.start(ChannelInputSink { if (it is ChannelInput.Text) received += it })
+            val account = checkNotNull(store.current())
+            channel.stageIncoming(dm("EvTop", "recent top").copy(ts = "1700000010.000100"), account)
+            channel.stageIncoming(dm("EvThread", "in deleted thread", threadTs = "1700000001.000100").copy(ts = "1700000011.000100"), account)
+            channel.drainIncoming(account)
+            received.clear()
+
+            server.enqueue(MockResponse().setBody("""{"ok":true,"messages":[
+                {"type":"message","user":"U_OWNER","text":"normal dm","ts":"1700000012.000100"}
+            ]}"""))
+            server.enqueue(MockResponse().setBody("""{"ok":false,"error":"thread_not_found"}"""))
+
+            channel.catchUp(account)
+            assertNull(store.lastThread(peer))
+            assertNull(store.catchUpState(account).threadCursor("1700000001.000100"))
+            channel.drainIncoming(account)
+
+            assertEquals(listOf("normal dm"), received.map { it.text })
+            assertEquals(2, server.requestCount)
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    /** 确认类提问(Kind.Confirm)挂在旧消息列里时,断线补收仍追回该列回复,且保持 replyToAskId 为空走确认路由。 */
+    @Test fun reconnectCatchesUpConfirmAskThreadReplyWithoutBindingInputAskId() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val store = SlackStore(tmp.newFolder(), passthroughCipher).apply { saveAccount(sampleAccount()) }
+            val received = mutableListOf<ChannelInput.Text>()
+            val confirmAsk = Delivery.Ask(
+                RunDeliveryIds.ask("run-3", "c1"),
+                peer.threadId,
+                "ask-confirm-1",
+                Delivery.Ask.Kind.Confirm,
+                "要拨打电话吗？回 1 确认",
+            )
+            val channel = SlackChannel(
+                SlackApi(OkHttpClient(), baseUrl = server.url("/api").toString().trimEnd('/')),
+                store, images(false), { 1024L }, { "images failed" },
+                activeAsk = { confirmAsk },
+            )
+            channel.start(ChannelInputSink { if (it is ChannelInput.Text) received += it })
+            val account = checkNotNull(store.current())
+            // 先在旧消息列里收过一条消息,再发确认类提问(落在该旧列里),随后又有更新的顶层私信推进游标
+            channel.stageIncoming(dm("EvThread", "call mom", threadTs = "1700000001.000100").copy(ts = "1700000002.000100"), account)
+            channel.drainIncoming(account)
+            server.enqueue(MockResponse().setBody("""{"ok":true,"ts":"1700000003.000100"}"""))
+            assertEquals(SendOutcome.Delivered, channel.send(peer, confirmAsk))
+            assertTrue(server.takeRequest().body.readUtf8().contains("\"thread_ts\":\"1700000001.000100\""))
+
+            // 清除 recentThreads 对旧列的指向(如又收到一条顶层私信),确保本用例验证的是活跃 Confirm 提问的追踪列
+            channel.stageIncoming(dm("EvTop", "ping").copy(ts = "1700000010.000100"), account)
+            channel.drainIncoming(account)
+            received.clear()
+            assertNull(store.lastThread(peer))
+
+            server.enqueue(MockResponse().setBody("""{"ok":true,"messages":[]}"""))
+            server.enqueue(MockResponse().setBody("""{"ok":true,"messages":[
+                {"type":"message","user":"U_OWNER","text":"old root","ts":"1700000001.000100","thread_ts":"1700000001.000100"},
+                {"type":"message","user":"U_OWNER","text":"1","ts":"1700000011.000100","thread_ts":"1700000001.000100"}
+            ]}"""))
+
+            channel.catchUp(account)
+            channel.drainIncoming(account)
+
+            val reply = received.single()
+            assertEquals("1", reply.text)
+            assertNull(reply.replyToAskId)
+            assertEquals(
+                "/api/conversations.history?channel=D_DM&oldest=1700000010.000100&limit=100",
+                server.takeRequest().path,
+            )
+            assertEquals(
+                "/api/conversations.replies?channel=D_DM&ts=1700000001.000100&oldest=1700000002.000100&limit=100",
+                server.takeRequest().path,
+            )
+            assertEquals(3, server.requestCount)
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    /** 追问正开着时,用户在自己上一条顶层私信下开消息列回复且期间又发了新顶层私信:即使已收集到顶层消息也补查该父消息列并按时间合并。 */
+    @Test fun reconnectChecksPreviousTopLevelThreadWhenAskOpenEvenWithNewTopLevelDm() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val store = SlackStore(tmp.newFolder(), passthroughCipher).apply { saveAccount(sampleAccount()) }
+            val received = mutableListOf<ChannelInput.Text>()
+            val ask = Delivery.Ask(RunDeliveryIds.ask("run-4", "a4"), peer.threadId, "ask-4", Delivery.Ask.Kind.Input, "Which city?")
+            val channel = SlackChannel(
+                SlackApi(OkHttpClient(), baseUrl = server.url("/api").toString().trimEnd('/')),
+                store, images(false), { 1024L }, { "images failed" },
+                activeAsk = { ask },
+            )
+            channel.start(ChannelInputSink { if (it is ChannelInput.Text) received += it })
+            val account = checkNotNull(store.current())
+            channel.stageIncoming(dm("Ev1", "check weather").copy(ts = "1700000000.000100"), account)
+            channel.drainIncoming(account)
+            received.clear()
+
+            server.enqueue(MockResponse().setBody("""{"ok":true,"ts":"1700000001.000100"}"""))
+            assertEquals(SendOutcome.Delivered, channel.send(peer, ask))
+            server.takeRequest()
+
+            // 断线期间:追问消息本身没有回复;用户在自己上一条顶层私信(1700000000.000100)下开了消息列回复,随后又发了一条新顶层私信
+            server.enqueue(MockResponse().setBody("""{"ok":true,"messages":[
+                {"type":"message","user":"U_OWNER","text":"also set alarm","ts":"1700000003.000100"},
+                {"type":"message","user":"U_BOT","bot_id":"B1","text":"Which city?","ts":"1700000001.000100"}
+            ]}"""))
+            server.enqueue(MockResponse().setBody("""{"ok":true,"messages":[
+                {"type":"message","user":"U_OWNER","text":"check weather","ts":"1700000000.000100","thread_ts":"1700000000.000100"},
+                {"type":"message","user":"U_OWNER","text":"Shanghai","ts":"1700000002.000100","thread_ts":"1700000000.000100"}
+            ]}"""))
+
+            channel.catchUp(account)
+            channel.drainIncoming(account)
+
+            assertEquals(listOf("Shanghai", "also set alarm"), received.map { it.text })
+            assertEquals(listOf("ask-4", "ask-4"), received.map { it.replyToAskId })
+            assertEquals(
+                "/api/conversations.history?channel=D_DM&oldest=1700000000.000100&limit=100",
+                server.takeRequest().path,
+            )
+            assertEquals(
+                "/api/conversations.replies?channel=D_DM&ts=1700000000.000100&oldest=1700000000.000100&limit=100",
+                server.takeRequest().path,
+            )
+            assertEquals(3, server.requestCount)
         } finally {
             server.shutdown()
         }

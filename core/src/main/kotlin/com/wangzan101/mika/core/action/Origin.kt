@@ -18,8 +18,6 @@ data class OriginPolicy(
     val judgeWithoutGate: Boolean,
     /** 找不到点在哪个元素上:true 不执行;false 放行但留痕。 */
     val refuseUnresolved: Boolean,
-    /** 守卫一有提示就不执行(回放照路线做,任何异样都交还模型)。 */
-    val stopOnGuardWarning: Boolean,
     /** 调用方读屏之前刚等过锁屏关卡(回放要按等完之后的一屏核对),执行前不再等一次。 */
     val gatedByCaller: Boolean,
     /** 读只在所属的那次调用里计数,最多提醒、不叫停任务(页面脚本里的轮询读)。 */
@@ -78,34 +76,31 @@ sealed interface Origin {
 
         // 只有模型单步能经用户同意放行付款;其余来源碰到付款就停下交还
         private val MODEL = OriginPolicy(
-            "model", usesGrant = true, judgeWithoutGate = false, refuseUnresolved = false, stopOnGuardWarning = false,
+            "model", usesGrant = true, judgeWithoutGate = false, refuseUnresolved = false,
             gatedByCaller = false, isolatedReads = false, actionCapMs = ACTION_CAP_MS, frames = Frames.Caller, routeTargets = true,
             recordsRefusal = true, refusals = RefusalStyle.Model,
         )
         private val BATCH = OriginPolicy(
-            "batch", usesGrant = false, judgeWithoutGate = true, refuseUnresolved = true, stopOnGuardWarning = false,
+            "batch", usesGrant = false, judgeWithoutGate = true, refuseUnresolved = true,
             gatedByCaller = false, isolatedReads = false, actionCapMs = ACTION_CAP_MS, frames = Frames.WhenChanged, routeTargets = true,
             recordsRefusal = false, refusals = RefusalStyle.Code,
         )
         // 脚本是网页上的一段程序,不能作为路线的一步回放
         private val SCRIPT = OriginPolicy(
-            "script", usesGrant = false, judgeWithoutGate = true, refuseUnresolved = true, stopOnGuardWarning = false,
+            "script", usesGrant = false, judgeWithoutGate = true, refuseUnresolved = true,
             gatedByCaller = false, isolatedReads = true, actionCapMs = SCRIPT_ACTION_CAP_MS, finishOnceStarted = true, frames = Frames.WhenChanged, routeTargets = false,
             recordsRefusal = false, refusals = RefusalStyle.Script,
         )
         // 回放与模型单步一致:没配确认关卡时不判
         private val REPLAY = OriginPolicy(
-            "replay", usesGrant = false, judgeWithoutGate = false, refuseUnresolved = true, stopOnGuardWarning = true,
+            "replay", usesGrant = false, judgeWithoutGate = false, refuseUnresolved = true,
             gatedByCaller = true, isolatedReads = false, actionCapMs = ACTION_CAP_MS, frames = Frames.None, routeTargets = true,
             recordsRefusal = false, refusals = RefusalStyle.Code,
         )
         private val MCP_TOOL = OriginPolicy(
-            "mcp_tool", usesGrant = false, judgeWithoutGate = true, refuseUnresolved = true, stopOnGuardWarning = true,
+            "mcp_tool", usesGrant = false, judgeWithoutGate = true, refuseUnresolved = true,
             gatedByCaller = false, isolatedReads = false, actionCapMs = ACTION_CAP_MS, frames = Frames.None, routeTargets = false,
             recordsRefusal = true, refusals = RefusalStyle.Code,
         )
     }
 }
-
-/** 动作的发起者。保留 Origin 作为旧调用方的名称；RunOrigin 只表示这次运行从哪来。 */
-typealias Invoker = Origin

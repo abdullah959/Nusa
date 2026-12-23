@@ -30,8 +30,10 @@ import com.wangzan101.mika.voice.model.VoiceCatalogStore
 import com.wangzan101.mika.voice.model.voiceTestEnvironment
 import com.wangzan101.mika.voice.model.voiceTestProvider
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -90,28 +92,36 @@ class VoiceCatalogViewModelTest {
         playAudio: suspend (ByteArray, String) -> Unit = { _, _ -> },
     ) = VoiceCatalogViewModel(env, VoiceAccountManager(env.catalog, testStore()), probe, scope, playAudio, io)
 
+    /** 录音一直等着 [gate],放开后才说出「hello」。 */
+    private fun gatedProbe(env: VoiceModelEnvironment, gate: CompletableDeferred<Unit>) = VoiceModelProbe(
+        env,
+        startStt = { FakeSession(flow { gate.await(); emit(SpeechEvent.Final("hello")) }) },
+        synthesize = { _, _ -> TtsResponse(byteArrayOf(), "audio/wav") },
+        connectRealtime = {},
+    )
+
     @Test fun `late probe cannot verify changed configuration`() = runTest {
         val env = environment()
-        val viewModel = viewModel(env, backgroundScope, StandardTestDispatcher(testScheduler))
-        val pending = viewModel.probeAsync(ref)
-        viewModel.updateEndpoint(ref, "https://new.example")
-        pending.complete(ProbeResult.Success)
+        val gate = CompletableDeferred<Unit>()
+        val viewModel = viewModel(env, backgroundScope, StandardTestDispatcher(testScheduler), gatedProbe(env, gate))
+        viewModel.verifyStt(ref)
+        runCurrent()
+        val model = env.catalog.requireModel(ref)
+        env.catalog.upsertModel(model.copy(stt = model.stt!!.copy(endpoint = "https://new.example")))
+        gate.complete(Unit)
+        runCurrent()
         assertEquals(VoiceVerification.Unverified, env.catalog.verification(ref))
     }
 
-    @Test fun `a current probe success marks the model verified`() = runTest {
+    @Test fun `a stopped probe leaves verification unchanged`() = runTest {
         val env = environment()
-        val viewModel = viewModel(env, backgroundScope, StandardTestDispatcher(testScheduler))
-        val pending = viewModel.probeAsync(ref)
-        pending.complete(ProbeResult.Success)
-        assertEquals(VoiceVerification.Verified, env.catalog.verification(ref))
-    }
-
-    @Test fun `a cancelled probe leaves verification unchanged`() = runTest {
-        val env = environment()
-        val viewModel = viewModel(env, backgroundScope, StandardTestDispatcher(testScheduler))
-        val pending = viewModel.probeAsync(ref)
-        pending.cancel()
+        val gate = CompletableDeferred<Unit>()
+        val viewModel = viewModel(env, backgroundScope, StandardTestDispatcher(testScheduler), gatedProbe(env, gate))
+        viewModel.verifyStt(ref)
+        runCurrent()
+        viewModel.stopProbe(ref)
+        gate.complete(Unit)
+        runCurrent()
         assertEquals(VoiceVerification.Unverified, env.catalog.verification(ref))
     }
 

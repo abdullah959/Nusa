@@ -265,15 +265,6 @@ class RootfsInstallerTest {
         assertEquals(42, r)
     }
 
-    @Test
-    fun clearWorkspacesKeepsRootfs() = runBlocking {
-        File(dirs.rootfs, "bin").mkdirs()
-        File(dirs.work, "conv1/a.txt").apply { parentFile?.mkdirs(); writeText("a") }
-        installer().clearWorkspaces()
-        assertFalse(dirs.work.exists())
-        assertTrue(File(dirs.rootfs, "bin").exists())
-    }
-
     private suspend fun expectFailure(block: suspend () -> Unit) {
         try {
             block()

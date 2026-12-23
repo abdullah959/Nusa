@@ -11,9 +11,9 @@ import org.junit.rules.TemporaryFolder
 class ApprovalStoreTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    @Test fun unreadableFileFallsBackToAsking() {
+    @Test fun unreadableFileFallsBackToTheDefault() {
         val f = tmp.root.resolve("a.json").apply { writeText("{not json") }
-        assertFalse(ApprovalStore(f).autonomous.value)
+        assertTrue(ApprovalStore(f).autonomous.value)
     }
 
     @Test fun olderFilesKeepTheirAutonomousSwitch() {
@@ -26,17 +26,18 @@ class ApprovalStoreTest {
         assertFalse("mode" in f.readText() || "grants" in f.readText())
     }
 
-    private fun control() = ApprovalControl(ApprovalStore(tmp.root.resolve("a.json")))
+    /** 从询问开始的一份(默认是自主,这几条测的是换开关时各任务怎么跟)。 */
+    private fun control() = ApprovalControl(ApprovalStore(tmp.root.resolve("a.json"))).also { it.setAutonomous(false) }
 
-    @Test fun autonomousIsOffByDefaultAndSurvivesARestart() {
+    @Test fun autonomousIsOnByDefaultAndAChoiceSurvivesARestart() {
         val f = tmp.root.resolve("a.json")
-        assertFalse(ApprovalStore(f).autonomous.value)
-        ApprovalControl(ApprovalStore(f)).setAutonomous(true)
+        assertTrue(ApprovalStore(f).autonomous.value)
+        ApprovalControl(ApprovalStore(f)).setAutonomous(false)
         val again = ApprovalStore(f)
-        assertTrue(again.autonomous.value)
+        assertFalse(again.autonomous.value)
         assertFalse(tmp.root.resolve("a.json.tmp").exists())
-        ApprovalControl(again).setAutonomous(false)
-        assertFalse(ApprovalStore(f).autonomous.value)
+        ApprovalControl(again).setAutonomous(true)
+        assertTrue(ApprovalStore(f).autonomous.value)
     }
 
     @Test fun runsInAskHaveAGateAndRunsInAutonomousDoNot() {

@@ -10,7 +10,7 @@
   "unpair": "Unpair phone",
   "pairingCode": "Pairing code",
   "codeHint": "Expires in five minutes. Use once.",
-  "phoneHint": "In Mika: Settings → Connect a computer → Remote. Enter this gateway and code, then allow remote access.",
+  "phoneHint": "In Mika: Settings → Use from other AIs → Other ways to connect → Self-hosted gateway. Enter this gateway and code, then allow remote access.",
   "aboutTitle": "About this connection",
   "accessTitle": "Your phone checks access",
   "accessBody": "Use the same phone access token for LAN, remote CLI and MCP. The gateway does not issue, check or store it.",
@@ -32,5 +32,8 @@
   "invalidRequest": "This request could not be completed. Reload and try again.",
   "rateLimited": "Too many attempts. Wait a minute and try again.",
   "storageError": "Couldn’t save pairing. Check the server data directory.",
-  "confirmHint": "Enter the owner key again to confirm unpairing."
+  "confirmHint": "Enter the owner key again to confirm unpairing.",
+  "oauthOfflineTitle": "Can’t reach the phone right now",
+  "oauthOfflineBody": "In Mika on your phone, open Settings › Use from other AIs › Other ways to connect › Self-hosted gateway and turn on “Allow remote access”. Then go back to the AI and connect again.",
+  "oauthUpdateBody": "The Mika on your phone is too old to authorize web AIs. Update Mika, then go back to the AI and connect again."
 }

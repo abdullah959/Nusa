@@ -77,7 +77,7 @@ class KeyPoolSingleKeyTest {
         pool.keyLedger.rejected("k1", null, 401)
         pool.keyLedger.rejected("k2", 60_000L, 429)
         assertEquals("k3", pool.nextKey())
-        assertEquals(1, KeyPoolManager.shared.activeKeyCount(p.id))
+        assertEquals(setOf("k3"), (1..4).mapNotNull { KeyPoolManager.shared.getActiveKey(p.id) }.toSet())
     }
 
     @Test fun keyRotationIsNullWithoutAStoredKey() {
@@ -132,6 +132,7 @@ class KeyPoolSingleKeyTest {
             val base = server.url("/").toString().trimEnd('/')
             val p = connected(s, "Gemini", ProviderConfig.Kind.Gemini, base, "gk1,gk2", listOf(ListedModel("gemini-2.5-flash")))
             assertTrue(s.use(ModelRole.Main, p.id, "gemini-2.5-flash", none))
+            s.setProviderHeaders(p.id, listOf(ProviderHttpHeader("X-Gateway", "Key {{apiKey}}")))
 
             server.enqueue(MockResponse().setResponseCode(429).setBody("{}"))
             server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(
@@ -144,11 +145,16 @@ class KeyPoolSingleKeyTest {
 
             assertTrue("期望成功,实际 $result", result is com.wangzan101.mika.core.search.WebSearchResult.Success)
             // 先取到哪一把看池里的轮询,不在本用例里钉死顺序:要的是两次请求各用池里不同的一把,而不是整串
-            val sent = (1..2).map { server.takeRequest(2, TimeUnit.SECONDS)!!.getHeader("x-goog-api-key") }
+            val sent = (1..2).map {
+                val request = server.takeRequest(2, TimeUnit.SECONDS)!!
+                val key = request.getHeader("x-goog-api-key")
+                assertEquals("Key $key", request.getHeader("X-Gateway"))
+                key
+            }
             assertTrue("请求头里出现了连起来的整串:$sent", sent.all { it == "gk1" || it == "gk2" })
             assertEquals("两次请求用了同一把:$sent", 2, sent.distinct().size)
             // 429 是限流:被拒的那把进冷却,池里只剩另一把
-            assertEquals(1, KeyPoolManager.shared.activeKeyCount(p.id))
+            assertEquals(1, (1..4).mapNotNull { KeyPoolManager.shared.getActiveKey(p.id) }.toSet().size)
         } finally { server.shutdown() }
     }
 

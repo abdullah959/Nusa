@@ -1,5 +1,6 @@
 package com.wangzan101.mika.chat
 
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.core.model.Usage
 import com.wangzan101.mika.settings.ModelChoice
 import com.wangzan101.mika.core.run.record.RunMetrics
@@ -8,6 +9,7 @@ import com.wangzan101.mika.core.model.usage.ConversationUsage
 import com.wangzan101.mika.core.model.usage.RequestComposition
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.agent.GeneratedAudio
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
@@ -33,6 +35,27 @@ import java.io.IOException
 
 class ConversationStoreTest {
     @get:Rule val tmp = TemporaryFolder()
+
+    @Test fun failedOrCancelledBranchDoesNotPublishHistoryOrRemoveItsFile() {
+        val dir = tmp.newFolder()
+        val kept = KeptFiles.History(tmp.newFolder(), "mika.attachfiles")
+        val store = ConversationStore(dir, kept)
+        val card = SharedFile("report.txt", uri = "content://mika.attachfiles/kept/source/3fb01ee9-222e-4e8d-a145-5eb6e6fce2eb/report.txt")
+        val file = requireNotNull(kept.file(card.uri)).apply { parentFile!!.mkdirs(); writeText("report") }
+        store.append("source", Turn("make report", "done", "succeeded"), listOf(card))
+
+        assertThrows(CancellationException::class.java) {
+            store.branch("source", "cancelled", 0, checkActive = { throw CancellationException() })
+        }
+        val temp = File(dir, "failed.json.tmp")
+        assertTrue(temp.mkdir())
+        assertFalse(store.branch("source", "failed", 0))
+        assertFalse(temp.exists())
+        assertFalse(store.exists("cancelled"))
+        assertFalse(store.exists("failed"))
+        assertEquals(listOf(card), store.records("source").single().second)
+        assertEquals("report", file.readText())
+    }
 
     // 前台派出去的后台任务编号随那一轮存下,读回来不变;没有这一项的旧记录读成空
     @Test fun turnTasksRoundTrip() {

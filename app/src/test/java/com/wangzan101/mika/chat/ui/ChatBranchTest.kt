@@ -1,6 +1,7 @@
 package com.wangzan101.mika.chat.ui
 
 import com.wangzan101.mika.core.agent.AttachedPage
+import com.wangzan101.mika.core.agent.QuoteMessage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,6 +12,15 @@ import com.wangzan101.mika.settings.ui.models.Page
 /** 长按哪一条消息能分支:只有已答完的回答,且这个对话没有任务在跑。 */
 class ChatBranchTest {
     private fun exchange(status: ExchangeStatus) = Exchange("问", emptyList(), status, live = false)
+
+    @Test fun onlyFinishedAnswersWithTextAreReadableEvenWhileAnotherTurnRuns() {
+        val answer = exchange(ExchangeStatus.Done("答", null))
+        val rows = listOf(answer, answer.copy(deskReply = "答"), exchange(ExchangeStatus.Working),
+            exchange(ExchangeStatus.Done("  ", null)), exchange(ExchangeStatus.Failed("失败")), exchange(ExchangeStatus.Cancelled()))
+        assertTrue(readableReply(rows, "r0"))
+        assertTrue(readableReply(rows, "r1"))
+        for (key in listOf("u0", "m0-a", "r2", "r3", "r4", "r5", "r6")) assertFalse(readableReply(rows, key))
+    }
 
     @Test fun aFinishedAnswerCanBranch() {
         val exchanges = listOf(exchange(ExchangeStatus.Done("答", null)), exchange(ExchangeStatus.Working))
@@ -98,21 +108,51 @@ class ChatBranchTest {
         assertFalse(needsReattach("只是文字"))
     }
 
+    @Test fun editableMessagePartsKeepEachPassageAndNote() {
+        val first = QuoteMessage.AnnotatedQuote("明天有小雨", "哪一天？")
+        val second = QuoteMessage.AnnotatedQuote("建议带伞", "为什么？")
+        val quotes = QuoteMessage.Quotes(QuoteMessage.From.Mika, listOf(first, second))
+        val parts = EditableMessageParts.parse(QuoteMessage.compose(quotes, "继续"))
+        assertEquals(quotes, parts.quote)
+        assertEquals("继续", parts.words)
+    }
+
+    @Test fun editingOnlyTheBodyKeepsAmbiguousQuoteLinesOutOfUserWords() {
+        for (passage in listOf("1. 甲\n说明\n2. 乙", "4. 甲\n5. 乙", "1. 甲\n   批注：乙\n   批注：丙")) {
+            val quote = QuoteMessage.Quote(QuoteMessage.From.Mika, passage)
+            val raw = QuoteMessage.compose(quote, "继续")
+            val parts = EditableMessageParts.parse(raw)
+            assertEquals("继续", parts.words)
+            assertEquals(raw, parts.withoutFiles())
+            assertEquals(QuoteMessage.compose(quote, "重试"), parts.compose("重试", parts.quote))
+        }
+    }
+
+    @Test fun removingAttachmentLinesDoesNotClipNotesAtTheQuoteLimit() {
+        val quotes = QuoteMessage.Quotes(QuoteMessage.From.You, listOf(
+            QuoteMessage.AnnotatedQuote("甲".repeat(QuoteMessage.MAX_CHARS / 2), "前半段"),
+            QuoteMessage.AnnotatedQuote("乙".repeat(QuoteMessage.MAX_CHARS / 2), "后半段"),
+        ))
+        val attached = com.wangzan101.mika.core.agent.AttachmentLines.compose(
+            "继续", listOf("/workspace/inbox/a.pdf" to "2 KB"),
+        )
+        val parts = EditableMessageParts.parse(QuoteMessage.compose(quotes, attached))
+        assertEquals(QuoteMessage.compose(quotes, "继续"), parts.withoutFiles())
+    }
+
     @Test fun editableMessagePartsRoundTripsMetadataWhenEditingWordsAndQuote() {
         val page = AttachedPage.Page("https://example.com/doc", "Docs", "selected")
-        val quote = com.wangzan101.mika.core.agent.QuoteMessage.Quote(
-            com.wangzan101.mika.core.agent.QuoteMessage.From.Mika,
-            "earlier answer",
-        )
+        val quote = QuoteMessage.Quote(QuoteMessage.From.Mika, "earlier answer")
+        val quotes = QuoteMessage.Quotes(quote.from, listOf(QuoteMessage.AnnotatedQuote(quote.text)))
         val inner = com.wangzan101.mika.core.agent.AttachmentLines.compose(
             com.wangzan101.mika.core.screen.user.UserScreenMessage.compose("s1", "old question"),
             listOf("/workspace/inbox/a.pdf" to "2 KB"),
         )
-        val raw = AttachedPage.compose(page, com.wangzan101.mika.core.agent.QuoteMessage.compose(quote, inner))
+        val raw = AttachedPage.compose(page, QuoteMessage.compose(quote, inner))
 
         val parts = EditableMessageParts.parse(raw)
         assertEquals(page, parts.page)
-        assertEquals(quote, parts.quote)
+        assertEquals(quotes, parts.quote)
         assertEquals(listOf("/workspace/inbox/a.pdf" to "2 KB"), parts.files)
         assertEquals(listOf("s1"), parts.screens)
         assertEquals("old question", parts.words)
@@ -129,7 +169,7 @@ class ChatBranchTest {
         // 不带附件行的这句话:网页、引用、屏幕都在,文件行另由带附件发送接回去
         val bare = EditableMessageParts.parse(parts.withoutFiles())
         assertEquals(page, bare.page)
-        assertEquals(quote, bare.quote)
+        assertEquals(quotes, bare.quote)
         assertTrue(bare.files.isEmpty())
         assertEquals(listOf("s1"), bare.screens)
         assertEquals("old question", bare.words)
@@ -137,5 +177,18 @@ class ChatBranchTest {
         val plainParts = EditableMessageParts.parse("plain text")
         assertFalse(plainParts.canSave("   "))
         assertTrue(plainParts.canSave("new text"))
+    }
+
+    @Test fun editingTheBodyAndResendingPreserveUserNoteEvidence() {
+        val quotes = QuoteMessage.Quotes(QuoteMessage.From.Mika, listOf(
+            QuoteMessage.AnnotatedQuote("原文一", "不吃香菜"),
+            QuoteMessage.AnnotatedQuote("原文二", "不要辣"),
+        ))
+        val raw = QuoteMessage.compose(quotes, "继续")
+        val parts = EditableMessageParts.parse(raw)
+        assertEquals(raw, parts.compose(parts.words, parts.quote))
+        val saved = parts.compose("重试", parts.quote)
+        val resent = EditableMessageParts.parse(saved).withoutFiles()
+        assertEquals("不吃香菜\n不要辣\n重试", com.wangzan101.mika.core.agent.UserWords.saidToDesk(resent))
     }
 }

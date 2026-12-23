@@ -2,6 +2,10 @@ package com.wangzan101.mika.chat
 
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.settings.ModelChoice
+import com.wangzan101.mika.settings.VoiceSettingsState
+import com.wangzan101.mika.voice.model.TtsSelectionController
+import com.wangzan101.mika.voice.model.VoiceCatalogSnapshot
+import com.wangzan101.mika.voice.model.VoiceSelections
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -21,6 +25,45 @@ class ConversationSettingsTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private fun store(dir: File = tmp.newFolder("c")) = ConversationStore(dir)
+
+    @Test fun autoReadRequiresAnEnabledVoiceAndFollowsTheConversationFirst() {
+        val catalog = VoiceCatalogSnapshot(
+            legacyMigrationComplete = true,
+            services = listOf(TtsSelectionController.SYSTEM_TTS_SERVICE),
+            models = listOf(TtsSelectionController.SYSTEM_TTS_MODEL),
+            selections = VoiceSelections(tts = TtsSelectionController.SYSTEM_TTS_REF),
+        )
+        val settings = VoiceSettingsState()
+        assertTrue(canReadAloud(settings, catalog))
+        assertFalse(canReadAloud(settings.copy(enabled = false), catalog))
+        assertFalse(canReadAloud(settings, catalog.copy(models = emptyList())))
+        assertFalse(canReadAloud(settings, catalog.copy(selections = VoiceSelections())))
+        for (global in listOf(false, true)) {
+            assertEquals(global, ConversationSettings().shouldAutoRead(true, global))
+            assertTrue(ConversationSettings(autoRead = true).shouldAutoRead(true, global))
+            assertFalse(ConversationSettings(autoRead = false).shouldAutoRead(true, global))
+            assertFalse(ConversationSettings(autoRead = true).shouldAutoRead(false, global))
+        }
+    }
+
+    @Test fun autoReadRoundTripsAndUnknownOrMissingOverridesFollowTheDefault() {
+        val dir = tmp.newFolder("c")
+        val s = store(dir)
+        val id = s.newConversation()
+        val other = ConversationSettings(ModelChoice.Model("cfg"), "high")
+        for (value in listOf(true, false, null)) {
+            val saved = other.copy(autoRead = value)
+            assertTrue(s.setSettings(id, saved))
+            assertEquals(saved, ConversationStore(dir).settings(id))
+        }
+        val file = File(dir, "$id.settings.json")
+        assertFalse(file.readText().contains("autoRead"))
+        file.writeText("""{"autoRead":"unknown","effort":"low"}""")
+        assertEquals(ConversationSettings(effort = "low"), s.settings(id))
+        assertTrue(s.setSettings(id, ConversationSettings(autoRead = false)))
+        assertTrue(s.setSettings(id, ConversationSettings()))
+        assertFalse(file.exists())
+    }
 
     @Test fun missingOrCorruptFileMeansFollowSettings() {
         val dir = tmp.newFolder("c")

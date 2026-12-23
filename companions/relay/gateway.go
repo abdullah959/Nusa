@@ -17,8 +17,10 @@ import (
 
 const maxBody = 1 << 20
 
-// Both ends must speak the same tunnel protocol; a phone offering another version is refused before upgrade.
-const subprotocol = "mika-relay.v2"
+// Both ends must speak a common tunnel protocol; a phone offering neither version is refused before upgrade.
+// v3 adds the OAuth paths (oauthPath) and Accept-Language; a v2 phone still works for /mcp and /api/v1.
+const subprotocol = "mika-relay.v3"
+const subprotocolV2 = "mika-relay.v2"
 
 type frame struct {
 	Type    string            `json:"type"`
@@ -39,6 +41,8 @@ type deviceLink struct {
 	pending map[string]chan frame
 	done    chan struct{}
 	once    sync.Once
+	// oauth is true when the phone speaks v3 and therefore serves the OAuth paths.
+	oauth bool
 }
 
 func (l *deviceLink) close() { l.once.Do(func() { close(l.done); _ = l.conn.CloseNow() }) }
@@ -138,6 +142,17 @@ func (g *gateway) client(r *http.Request) string {
 func relayPath(path string) bool {
 	return path == "/mcp" || path == "/api/v1" || strings.HasPrefix(path, "/api/v1/")
 }
+
+// oauthPath lists what the phone's OAuth server answers: discovery metadata, registration,
+// the consent page and the token endpoint. The gateway forwards them and keeps no OAuth state.
+func oauthPath(path string) bool {
+	return strings.HasPrefix(path, "/.well-known/oauth-protected-resource") || path == "/.well-known/oauth-authorization-server" || strings.HasPrefix(path, "/oauth/")
+}
+
+// The consent page carries its own inline style and, once approved, a form post answered by a
+// redirect to the client's callback (another site, or a loopback port for desktop clients).
+const oauthPagePolicy = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https: http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'; base-uri 'none'"
+
 func (g *gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/device" {
 		c := http.NewResponseController(w)
@@ -150,7 +165,11 @@ func (g *gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(g.base, "https://") {
 		w.Header().Set("Strict-Transport-Security", "max-age=31536000")
 	}
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+	if r.URL.Path == "/oauth/authorize" {
+		w.Header().Set("Content-Security-Policy", oauthPagePolicy)
+	} else {
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+	}
 	if !strings.EqualFold(r.Host, strings.TrimPrefix(strings.TrimPrefix(g.base, "https://"), "http://")) {
 		failure(w, 400, "invalid_host")
 		return
@@ -185,7 +204,7 @@ func (g *gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		if strings.HasPrefix(r.URL.Path, "/web/api/") {
 			g.consoleProxy(w, r)
-		} else if relayPath(r.URL.Path) {
+		} else if relayPath(r.URL.Path) || oauthPath(r.URL.Path) {
 			g.proxy(w, r)
 		} else {
 			failure(w, 404, "not_found")
@@ -274,19 +293,21 @@ func (g *gateway) deviceEndpoint(w http.ResponseWriter, r *http.Request) {
 	// Refuse other protocol versions before upgrading, so the phone can show an update-required state.
 	found := false
 	for _, p := range strings.Split(r.Header.Get("Sec-WebSocket-Protocol"), ",") {
-		found = found || strings.TrimSpace(p) == subprotocol
+		p = strings.TrimSpace(p)
+		found = found || p == subprotocol || p == subprotocolV2
 	}
 	if !found {
 		failure(w, 426, "update_phone_and_gateway")
 		return
 	}
-	c, err := websocket.Accept(w, r, &websocket.AcceptOptions{Subprotocols: []string{subprotocol}})
+	// The newest version both ends speak wins.
+	c, err := websocket.Accept(w, r, &websocket.AcceptOptions{Subprotocols: []string{subprotocol, subprotocolV2}})
 	if err != nil {
 		return
 	}
 	defer c.CloseNow()
 	c.SetReadLimit(2 * maxBody)
-	l := &deviceLink{conn: c, pending: map[string]chan frame{}, done: make(chan struct{})}
+	l := &deviceLink{conn: c, pending: map[string]chan frame{}, done: make(chan struct{}), oauth: c.Subprotocol() == subprotocol}
 	g.mu.Lock()
 	if !matches(bearer(r), g.store.view().DeviceHash) {
 		g.mu.Unlock()
@@ -364,10 +385,15 @@ func safeHeaders(h map[string]string) bool {
 
 // Values are opaque to the gateway. Authentication and Origin policy belong to the phone.
 var requestHeaders = map[string]bool{"authorization": true, "origin": true, "x-mika-client": true, "content-type": true, "accept": true, "mcp-protocol-version": true, "mcp-method": true, "mcp-name": true, "mcp-session-id": true, "last-event-id": true}
-var responseHeaders = map[string]bool{"content-type": true, "allow": true, "retry-after": true, "www-authenticate": true, "mcp-protocol-version": true}
+
+// v3 phones also take the browser's language, for the consent page. A v2 phone closes the tunnel on unknown headers.
+var requestHeadersV3 = map[string]bool{"accept-language": true}
+var responseHeaders = map[string]bool{"content-type": true, "allow": true, "retry-after": true, "www-authenticate": true, "mcp-protocol-version": true, "location": true}
 
 func proxyFailure(w http.ResponseWriter, r *http.Request, status int, code string) {
-	if r.URL.Path != "/mcp" {
+	if r.URL.Path == "/oauth/authorize" {
+		oauthUnavailable(w, r, status, code)
+	} else if r.URL.Path != "/mcp" {
 		writeJSON(w, status, map[string]any{"error": map[string]string{"code": code, "message": code}})
 	} else {
 		failure(w, status, code)
@@ -394,22 +420,26 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 		reject(413, "body_too_large")
 		return
 	}
-	headers := map[string]string{}
-	for k, v := range r.Header {
-		lower := strings.ToLower(k)
-		if requestHeaders[lower] {
-			headers[lower] = strings.Join(v, ", ")
-		}
-	}
-	if !safeHeaders(headers) {
-		reject(400, "invalid_headers")
-		return
-	}
 	g.mu.Lock()
 	l := g.device
 	g.mu.Unlock()
 	if l == nil {
 		reject(503, "device_offline")
+		return
+	}
+	if oauthPath(r.URL.Path) && !l.oauth {
+		reject(503, "update_phone")
+		return
+	}
+	headers := map[string]string{}
+	for k, v := range r.Header {
+		lower := strings.ToLower(k)
+		if requestHeaders[lower] || (l.oauth && requestHeadersV3[lower]) {
+			headers[lower] = strings.Join(v, ", ")
+		}
+	}
+	if !safeHeaders(headers) {
+		reject(400, "invalid_headers")
 		return
 	}
 	id := secret()

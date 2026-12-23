@@ -74,7 +74,7 @@ class ToolLabelsTest {
             "phone_open_link", "spawn_agent", "schedule_task", "profile_edit", "do_each", "history_read", "notices_read",
             "view_user_screen", "view_past_screens", "phone_describe", "web_describe", "phone_find_visually", "web_find_visually",
             "web_script", "web_interact", "task_memory_search", "task_memory_timeline", "task_memory_step",
-            "list_device_directory_hints", "update_device_directory_description",
+            "update_device_directory_description",
         )
         for (name in names) {
             assertTrue(name, name in tools.names)

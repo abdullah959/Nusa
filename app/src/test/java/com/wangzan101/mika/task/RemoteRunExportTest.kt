@@ -6,7 +6,7 @@ import com.wangzan101.mika.core.run.record.RunSummary
 import com.wangzan101.mika.core.remote.RemoteTask
 import com.wangzan101.mika.core.remote.RunExportLookup
 import com.wangzan101.mika.core.remote.RunRecordExport
-import com.wangzan101.mika.record.RunStore
+import com.wangzan101.mika.record.RunRecordStore
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -35,7 +35,7 @@ class RemoteRunExportTest {
 
     private val export by lazy {
         val files = tmp.root.resolve("files")
-        RemoteRunExport(index) { RunStore(files, { null }, 30, { 1L }) { it } }
+        RemoteRunExport(index) { RunRecordStore(files, { null }, 30, { 1L }) { it } }
     }
 
     @Test fun taskMapsToItsRunAndScreenshotBytesStayOnDisk() {
@@ -86,12 +86,12 @@ class RemoteRunExportTest {
             id = id, goal = "打开设置 $key", startedAtMs = 10,
             endedAtMs = if (ended) 30 else null, outcome = if (ended) "succeeded" else null, origin = origin,
         )
-        dir.resolve(RunStore.RUN_JSON).writeText(RunEvent.json.encodeToString(RunSummary.serializer(), summary))
+        dir.resolve(RunRecordStore.RUN_JSON).writeText(RunEvent.json.encodeToString(RunSummary.serializer(), summary))
         val events = buildString {
             appendLine(RunEvent.encode(RunEvent.TaskStarted(10, "打开设置 $key", "main", origin)))
             appendLine(RunEvent.encode(RunEvent.Observed(11, 1, "screen $key")))
             if (ended) appendLine(RunEvent.encode(RunEvent.TaskEnded(30, "succeeded", "好了")))
         }
-        dir.resolve(RunStore.EVENTS).writeText(events)
+        dir.resolve(RunRecordStore.EVENTS).writeText(events)
     }
 }

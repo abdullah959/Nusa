@@ -1,12 +1,14 @@
 package com.wangzan101.mika.voice.cascade
 
 import com.wangzan101.mika.calls.VolcRealtimeEvent
+import com.wangzan101.mika.calls.VolcRealtimeException
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.frontdesk.DeskBrain
 import com.wangzan101.mika.core.frontdesk.LlmBrain
 import com.wangzan101.mika.core.frontdesk.ReplyContext
 import com.wangzan101.mika.core.model.Capabilities
 import com.wangzan101.mika.core.model.Message
+import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.ModelReply
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.StopReason
@@ -19,8 +21,9 @@ import com.wangzan101.mika.core.model.usage.UsagePurpose
 import com.wangzan101.mika.core.model.usage.UsageSink
 import com.wangzan101.mika.core.model.usage.UsageSource
 import com.wangzan101.mika.core.model.usage.metered
-import com.wangzan101.mika.voice.Pcm16
+import com.wangzan101.mika.core.model.Pcm16
 import com.wangzan101.mika.voice.SpeechEvent
+import com.wangzan101.mika.voice.SpeechFailure
 import com.wangzan101.mika.voice.SpeechSession
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -82,6 +85,23 @@ class CascadeVoiceSessionTest {
         fun deliver() {
             out.trySend(SpeechEvent.Final(text))
             out.close()
+        }
+    }
+
+    private class FailingListen(private val error: Exception) : (FeedRecorder) -> SpeechSession {
+        override fun invoke(feed: FeedRecorder): SpeechSession {
+            feed.start()
+            return object : SpeechSession {
+                private val out = Channel<SpeechEvent>(Channel.UNLIMITED)
+                override val events: Flow<SpeechEvent> = out.receiveAsFlow()
+                override val live = false
+                override fun release() {
+                    feed.stop()
+                    out.trySend(SpeechEvent.Failed(SpeechFailure.Provider(error)))
+                    out.close()
+                }
+                override fun cancel() { feed.cancel(); out.close() }
+            }
         }
     }
 
@@ -158,6 +178,21 @@ class CascadeVoiceSessionTest {
         )
         // Two one-second pieces at 24 kHz, 16-bit.
         assertEquals(2 * 24_000 * 2, events.filterIsInstance<VolcRealtimeEvent.Audio>().sumOf { it.pcm.size })
+        session.close()
+    }
+
+    @Test
+    fun `an unavailable listen model is reported separately from auth`() = runTest {
+        val (session, events) = session(
+            ScriptBrain { _, _ -> },
+            FailingListen(ModelError.ModelNotFound("gemini-2.5-flash")),
+        )
+        session.talk(400)
+        advanceUntilIdle()
+        assertEquals(
+            VolcRealtimeException.Kind.MODEL_UNAVAILABLE,
+            events.filterIsInstance<VolcRealtimeEvent.Failed>().single().error.kind,
+        )
         session.close()
     }
 

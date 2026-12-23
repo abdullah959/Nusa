@@ -49,7 +49,7 @@ class OneShotModelFailoverTest {
         val main = s.ensureConfig(p.id, "main", caps)!!
         assertTrue(s.choose(ModelRole.Main, RoleChoice.Model(main)))
         val backup = s.ensureConfig(p.id, "backup", caps)!!
-        assertTrue(s.setMainFallback(0, backup))
+        assertTrue(s.setFallback(ModelRole.Main, 0, backup))
         failing += "main"
 
         val reply = s.modelFor(ModelRole.Main)!!.complete("", hi, emptyList())

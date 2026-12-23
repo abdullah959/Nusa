@@ -12,6 +12,10 @@ import com.wangzan101.mika.chat.SharedDraft
 import com.wangzan101.mika.chat.SharedDraftStore
 import com.wangzan101.mika.core.agent.DeskTurn
 import com.wangzan101.mika.core.agent.FailKind
+import com.wangzan101.mika.core.agent.FailureCode
+import com.wangzan101.mika.core.agent.FailureTexts
+import com.wangzan101.mika.core.agent.GateReason
+import com.wangzan101.mika.core.agent.GeneratedAudio
 import com.wangzan101.mika.core.agent.QuoteMessage
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.agent.Turn
@@ -34,8 +38,10 @@ import com.wangzan101.mika.core.miniapp.MiniAppMark
 import com.wangzan101.mika.core.miniapp.PageValues
 import com.wangzan101.mika.core.model.Capabilities
 import com.wangzan101.mika.core.model.Message
+import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.ModelReply
 import com.wangzan101.mika.core.model.Part
+import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.core.model.StopReason
 import com.wangzan101.mika.core.model.StreamingChatModel
 import com.wangzan101.mika.core.model.ToolSpec
@@ -44,6 +50,7 @@ import com.wangzan101.mika.core.model.usage.UsagePurpose
 import com.wangzan101.mika.core.model.usage.UsageSink
 import com.wangzan101.mika.core.model.usage.UsageSource
 import com.wangzan101.mika.core.model.usage.metered
+import com.wangzan101.mika.frontdesk.DeskNotifier
 import com.wangzan101.mika.i18n.ChineseTexts
 import com.wangzan101.mika.settings.AccessibilityState
 import com.wangzan101.mika.settings.ModelChoice
@@ -55,13 +62,18 @@ import com.wangzan101.mika.takeover.Takeover
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -90,16 +102,15 @@ class DeskChatOpsTest {
             calls += "queue:$text"
             return true
         }
-        override fun cancel() { calls += "cancel" }
-        override fun resume() {}
-        override fun takeOver() {}
-        override fun handBack() {}
-        override fun finishedMyself() {}
-        override fun skip() {}
-        override fun answer(text: String) { calls += "answer:$text" }
+        override fun cancelIn(conversationId: String) { calls += "cancel" }
+        override fun resumeIn(conversationId: String) {}
+        override fun takeOverIn(conversationId: String) {}
+        override fun handBackIn(conversationId: String) {}
+        override fun finishedMyselfIn(conversationId: String) {}
+        override fun skipIn(conversationId: String) {}
         override fun answerIn(conversationId: String, text: String) { calls += "answer@$conversationId:$text" }
-        override fun approve(key: Int) {}
-        override fun decline(key: Int) {}
+        override fun approveIn(conversationId: String, key: Int) {}
+        override fun declineIn(conversationId: String, key: Int) {}
     }
 
     private val ready = SystemStatus(34, BuiltinShellStatus.Running, AccessibilityState.On, notificationsAllowed = true)
@@ -112,7 +123,7 @@ class DeskChatOpsTest {
         val answered = mutableListOf<Pair<String, String>>()
         val cancelled = mutableListOf<String>()
 
-        override fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome {
+        override fun dispatch(words: String, note: String, parentConversation: String, resultOf: String?): DispatchOutcome {
             val id = "child-${states.size + 1}"
             states[id] = MutableStateFlow(TaskState.Running(1, ""))
             dispatched += words
@@ -152,7 +163,26 @@ class DeskChatOpsTest {
     private class Harness(
         val vm: ChatViewModel, val store: ConversationStore, val port: FakePort, val sunk: MutableList<Pair<String, DeskReport>>,
         val desk: (String) -> FrontDesk,
-    )
+    ) {
+        fun drawer(): DrawerSections {
+            val id = vm.ui.value.conversationId
+            val deskLine = deskWorkLine(id, vm.runningByShown.value, vm::runningGoal)
+            val current = CurrentConversation(id, vm.busy() || deskLine != null, ChatCopy.title(vm.ui.value.exchanges), "")
+            val deleted = vm.deleted.value
+            return drawerSections(vm.withDrafts(store.list(includeArchived = true)).filter { it.id !in deleted },
+                current, vm.otherRunning.value.filter { it !in deleted }, vm::runningGoal, 0L,
+                pendingReplyTitles = vm.pendingReplyTitles.value.filterKeys { it !in deleted })
+        }
+
+        fun openDrawerConversation(id: String): DrawerConversation {
+            val sections = drawer()
+            val row = (sections.running + sections.recent).singleOrNull { it.id == id }
+                ?: error("Conversation $id is missing from the drawer")
+            assertTrue(row.enabled)
+            if (row.running) vm.switchTo(requireNotNull(row.id)) else vm.openConversation(requireNotNull(row.id))
+            return row
+        }
+    }
 
     private fun TestScope.harness(
         brain: DeskBrain?,
@@ -166,11 +196,17 @@ class DeskChatOpsTest {
         sharedDrafts: SharedDraftStore? = null,
         autoRead: StateFlow<Boolean> = MutableStateFlow(false),
         speakText: suspend (String) -> Unit = {},
+        playAudio: suspend (String, String) -> Unit = { _, _ -> },
+        clock: () -> Long = System::currentTimeMillis,
+        recordReport: suspend (String, DeskReport) -> Unit = { _, _ -> },
     ): Harness {
         val port = FakePort()
         val sunk = mutableListOf<Pair<String, DeskReport>>()
         val sink = object : DeskSink {
-            override suspend fun record(conversationId: String, report: DeskReport) { sunk += conversationId to report }
+            override suspend fun record(conversationId: String, report: DeskReport) {
+                sunk += conversationId to report
+                recordReport(conversationId, report)
+            }
         }
         val desks = HashMap<String, Pair<FrontDesk, DeskLedger>>()
         fun entry(id: String) = desks.getOrPut(id) {
@@ -188,8 +224,10 @@ class DeskChatOpsTest {
         )
         val vm = ChatViewModel(backgroundScope, MutableStateFlow(TaskState.Idle), MutableStateFlow(Takeover.Stage.None), actions, store,
             io = io, desk = deps, sandboxReady = MutableStateFlow(true), mainModels = mainModels,
+            removeConversation = deleter(store)::delete,
             sharedDrafts = sharedDrafts, importAttachments = importAttachments, branchWorkspace = branchWorkspace,
-            autoRead = autoRead, speakText = speakText).also { runCurrent() }
+            voiceReady = MutableStateFlow(true), autoRead = autoRead, speakText = speakText,
+            playAudio = playAudio, clock = clock).also { runCurrent() }
         return Harness(vm, store, port, sunk) { entry(it).first }
     }
 
@@ -240,8 +278,219 @@ class DeskChatOpsTest {
         assertEquals(saved.runId, done.runId)
         assertNull(done.recordedRun)
         assertEquals(1, h.vm.ui.value.exchanges.size)
+        assertTrue(h.drawer().recent.single().saved)
+        assertTrue(h.vm.pendingReplyTitles.value.isEmpty())
         // 没开任务、没插话
         assertTrue(calls.isEmpty())
+    }
+
+    // 没回成的原因要给用户看:当场和重开对话后都在,说了一半才出错的也有
+    @Test fun failedReplyShowsWhyNowAndAfterReopening() = runTest {
+        val h = harness(ScriptBrain({ text, ctx ->
+            if (text == "说一半") ctx.say("先说一点")
+            throw ModelError.QuotaExceeded()
+        }))
+        h.vm.openConversation("c")
+        runCurrent()
+        assertTrue(h.vm.send("hey", ok))
+        runCurrent()
+        assertTrue(h.vm.send("说一半", ok))
+        runCurrent()
+        val why = FailureTexts.text(FailureCode.QuotaExceeded)
+        val rows = h.vm.ui.value.exchanges
+        assertEquals(listOf("", "先说一点"), rows.map { it.deskReply })
+        assertEquals(listOf(why, why), rows.map(::deskFailureReason))
+        assertEquals(listOf(why, why), h.store.turns("c").map { deskFailureReason(ChatReduce.fromTurn(it)) })
+    }
+
+    // 带附件的一句没派成:记下的是内部原因,不拿给用户看
+    @Test fun failedAttachmentDispatchKeepsItsInternalReasonOffTheScreen() = runTest {
+        val h = harness(ScriptBrain({ _, _ -> error("Attachments must not reach the model") }),
+            importAttachments = { _, _ -> ImportResult(listOf("/workspace/inbox/合同.pdf" to 12L), emptyList()) })
+        h.vm.openConversation("c")
+        h.vm.attach(listOf("content://x/合同.pdf"))
+        runCurrent()
+        assertTrue(h.vm.send("审合同", ok))
+        runCurrent()
+        val row = h.vm.ui.value.exchanges.single()
+        assertEquals(ExchangeStatus.Failed("not_prepared"), row.status)
+        assertTrue(deskReplyShown(row))
+        assertNull(deskFailureReason(row))
+        assertNull(deskFailureReason(ChatReduce.fromTurn(h.store.turns("c").single())))
+    }
+
+    @Test fun repliesThatDidNotFailHaveNoReason() {
+        fun row(status: ExchangeStatus) = Exchange("hey", emptyList(), status, live = false, deskReply = "")
+        assertNull(deskFailureReason(row(ExchangeStatus.Working)))
+        assertNull(deskFailureReason(row(ExchangeStatus.Done("好", null))))
+        assertNull(deskFailureReason(row(ExchangeStatus.Failed(" "))))
+    }
+
+    @Test fun returningFromTheDrawerRestoresTheStreamingAndQueuedReplies() = runTest {
+        val nextChunk = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+        val finishQueued = CompletableDeferred<Unit>()
+        val reportWritten = CompletableDeferred<Unit>()
+        var now = 1_000L
+        val store = ConversationStore(tmp.newFolder(), clock = { now })
+        val notifier = DeskNotifier(store) { reportWritten.complete(Unit) }
+        val h = harness(ScriptBrain({ text, ctx ->
+            when (text) {
+                "history A" -> {
+                    ctx.callTool(DeskTools.DISPATCH, dispatch(text, "old task"))
+                    ctx.say("reply A")
+                }
+                "first" -> {
+                    ctx.say("partial")
+                    nextChunk.await()
+                    ctx.say(" more")
+                    finish.await()
+                    ctx.say(" done")
+                }
+                else -> {
+                    ctx.say("queued")
+                    finishQueued.await()
+                    ctx.say(" reply")
+                }
+            }
+        }), store = store, clock = { now }, recordReport = notifier::record)
+        h.store.append("b", Turn("history B", "reply B", DeskTurn.STATUS))
+        val vm = h.vm
+        vm.pageShown(true)
+        vm.openConversation("a")
+        assertTrue(vm.send("history A", ok))
+        runCurrent()
+        now = 2_000L
+        vm.input("first")
+        vm.submitComposer(ok) { error("Unexpected edit confirmation") }
+        runCurrent()
+        vm.input("queued")
+        vm.submitComposer(ok) { error("Unexpected edit confirmation") }
+        runCurrent()
+
+        val goals = listOf("history A", "first", "queued", "")
+        val before = vm.ui.value.exchanges
+        assertEquals(goals.dropLast(1), before.map { it.goal })
+        assertEquals(listOf("reply A", "partial", ""), before.map { it.deskReply })
+        assertTrue(before.drop(1).all { it.status == ExchangeStatus.Working })
+        assertEquals(listOf("history A"), h.store.turns("a").map { it.userText })
+
+        h.openDrawerConversation("b")
+        runCurrent()
+        now = 3_000L
+        h.port.states.getValue("child-1").value = TaskState.Succeeded("old task report")
+        reportWritten.await()
+        assertEquals(listOf("history B"), vm.ui.value.exchanges.map { it.goal })
+        h.openDrawerConversation("a")
+        runCurrent()
+        assertEquals(listOf("reply A", "partial", "", "old task report"), vm.ui.value.exchanges.map { it.deskReply })
+        h.openDrawerConversation("b")
+        val hit = store.search.search("old task report", store.list()).hits.single()
+        vm.openConversationAt(hit.id, requireNotNull(hit.target))
+        assertEquals("r3", chatTargetKey(vm.ui.value.exchanges, requireNotNull(vm.jump.value).target))
+        val restored = vm.ui.value.exchanges
+        vm.refresh()
+        assertEquals(restored, vm.ui.value.exchanges)
+
+        nextChunk.complete(Unit)
+        runCurrent()
+        assertEquals("partial more", vm.ui.value.exchanges[1].deskReply)
+        assertEquals(ExchangeStatus.Working, vm.ui.value.exchanges[1].status)
+
+        h.openDrawerConversation("b")
+        // 盘上已有这轮，但回话协程还没从 IO 返回；这时点回 A 也只能看到一轮。
+        val reopened = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            store.changes.first { it == "a" }
+            val first = before[1].runId
+            assertTrue(store.turns("a").any { it.runId == first })
+            assertTrue(vm.desking!!.line("a").pendingReplies().any { it.runId == first })
+            h.openDrawerConversation("a")
+            assertEquals(1, vm.ui.value.exchanges.count { it.runId == first })
+        }
+        finish.complete(Unit)
+        runCurrent()
+        assertTrue(reopened.isCompleted)
+        assertEquals(listOf("reply A", "partial more done", "queued", "old task report"), vm.ui.value.exchanges.map { it.deskReply })
+        assertEquals(before.map { it.runId }, vm.ui.value.exchanges.dropLast(1).map { it.runId })
+        assertEquals(ExchangeStatus.Working, vm.ui.value.exchanges[2].status)
+
+        h.openDrawerConversation("b")
+        finishQueued.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("reply B"), vm.ui.value.exchanges.map { it.deskReply })
+        h.openDrawerConversation("a")
+        runCurrent()
+
+        val turns = h.store.turns("a")
+        assertEquals(goals, turns.map { it.userText })
+        assertEquals(listOf("reply A", "partial more done", "queued reply", "old task report"), turns.map { it.outcome })
+        assertEquals(turns.map { it.runId }, vm.ui.value.exchanges.map { it.runId })
+        assertEquals(turns.map { it.outcome }, vm.ui.value.exchanges.map { it.deskReply })
+        assertTrue(vm.ui.value.exchanges.all { it.status is ExchangeStatus.Done })
+    }
+
+    @Test fun stoppingAfterReturningKeepsThePartialReplyAndEachQueuedMessage() = runTest {
+        val startReply = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+        val brain = ScriptBrain({ _, ctx ->
+            startReply.await()
+            ctx.say("partial")
+            finish.await()
+        })
+        val h = harness(brain)
+        h.store.append("b", Turn("history B", "reply B", DeskTurn.STATUS))
+        val vm = h.vm
+        vm.pageShown(true)
+        vm.newConversation()
+        val a = requireNotNull(vm.ui.value.conversationId)
+        assertFalse(h.drawer().let { rows -> (rows.running + rows.recent).any { it.id == a } })
+        vm.input("repeat")
+        runCurrent()
+        assertFalse(h.drawer().running.any { it.id == a })
+        vm.submitComposer(ok) { error("Unexpected edit confirmation") }
+        runCurrent()
+        assertTrue(h.store.turns(a).isEmpty())
+        h.openDrawerConversation("b")
+        runCurrent()
+        val pending = h.openDrawerConversation(a)
+        assertEquals("repeat", pending.title)
+        assertTrue(pending.running)
+        assertFalse(pending.saved)
+        runCurrent()
+        val thinking = vm.ui.value.exchanges.last()
+        assertEquals("repeat", thinking.goal)
+        assertEquals("", thinking.deskReply)
+        assertEquals(ExchangeStatus.Working, thinking.status)
+        assertTrue(deskReplyShown(thinking))
+
+        repeat(2) { assertTrue(vm.send("repeat", ok)) }
+        vm.openConversation("b")
+        startReply.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("reply B"), vm.ui.value.exchanges.map { it.deskReply })
+        h.openDrawerConversation(a)
+        runCurrent()
+        assertEquals(listOf("partial", "", ""), vm.ui.value.exchanges.map { it.deskReply })
+        val sentIds = vm.ui.value.exchanges.map { it.runId }
+
+        vm.stopAll()
+        runCurrent()
+        assertEquals(listOf("repeat"), brain.replies)
+        val turns = h.store.turns(a)
+        assertEquals(listOf("repeat", "repeat", "repeat"), turns.map { it.userText })
+        assertEquals(listOf("partial", "", ""), turns.map { it.outcome })
+        assertEquals(sentIds, turns.map { it.runId })
+        assertEquals(sentIds, vm.ui.value.exchanges.map { it.runId })
+        assertTrue(vm.ui.value.exchanges.all { it.status is ExchangeStatus.Done })
+
+        vm.openConversation("b")
+        val saved = h.openDrawerConversation(a)
+        runCurrent()
+        assertTrue(saved.saved)
+        assertFalse(saved.running)
+        assertFalse(a in vm.pendingReplyTitles.value)
+        assertEquals(sentIds, vm.ui.value.exchanges.map { it.runId })
+        assertEquals(turns.map { it.outcome }, vm.ui.value.exchanges.map { it.deskReply })
     }
 
     @Test fun dispatchAddsCardToSameExchange() = runTest {
@@ -432,6 +681,46 @@ class DeskChatOpsTest {
         assertEquals(marks, h.store.turns("c").last().miniapps)
     }
 
+    @Test fun openReportKeepsAudioAndPlaysItFromTheTaskWorkspace() = runTest {
+        val brain = ScriptBrain(
+            { text, ctx -> ctx.callTool(DeskTools.DISPATCH, dispatch(text, "生成语音")) },
+            { _, ctx -> ctx.say("生成好了，导出失败。") },
+        )
+        val played = mutableListOf<Pair<String, String>>()
+        val h = harness(brain, playAudio = { id, path -> played += id to path })
+        h.vm.pageShown(true)
+        h.vm.openConversation("c")
+        runCurrent()
+        assertTrue(h.vm.send("生成语音", ok))
+        runCurrent()
+        val audio = GeneratedAudio("/workspace/out/audio/line.wav", 1200, "你好", 42)
+        h.store.append("child-1", Turn("生成语音", "做好了", "succeeded", audios = listOf(audio)))
+        h.port.states.getValue("child-1").value = TaskState.Succeeded("做好了")
+        runCurrent()
+
+        val row = h.vm.ui.value.exchanges.last()
+        assertEquals(listOf(audio), row.audios)
+        val saved = h.store.turns("c").last()
+        assertEquals(DeskTurn.REPORT_STATUS, saved.status)
+        assertEquals(row.audios, saved.audios)
+        val restored = ChatReduce.fromTurn(saved)
+        assertEquals(row.audios, restored.audios)
+        assertTrue("au0" in chatItemKeys(listOf(restored), kept = null, phoneSetupRow = null, hasBlocked = false))
+        h.vm.playAudio(restored.audios.single().path, restored.deskRef)
+        runCurrent()
+        assertEquals(listOf("child-1" to audio.path), played)
+
+        // 音频生成后导出失败，前台跟进的那一句也带上工作区里的音频。
+        assertTrue(h.vm.send("再生成并导出一段", ok))
+        runCurrent()
+        val next = listOf(GeneratedAudio("/workspace/out/audio/next.wav"))
+        h.store.append("child-2", Turn("再生成并导出一段", "导出失败", "failed", audios = next))
+        h.port.states.getValue("child-2").value = TaskState.Failed("导出失败", FailKind.GaveUp)
+        runCurrent()
+        assertEquals(next, h.vm.ui.value.exchanges.last().audios)
+        assertEquals(next, h.store.turns("c").last().audios)
+    }
+
     // 每条回答自动朗读:前台说完的那一句读一次,流式片段不读;后台结果写成的那一行、没办成时前台说的那一句也读
     @Test fun autoReadReadsEachFinishedDeskAnswerOnce() = runTest {
         val more = CompletableDeferred<Unit>()
@@ -469,6 +758,28 @@ class DeskChatOpsTest {
         h.port.states.getValue("child-2").value = TaskState.Failed("没有空位", FailKind.GaveUp)
         runCurrent()
         assertEquals(listOf("好,我让后面去订。", "明早 8 点", "好,我让后面去订。", "没订上。"), spoken)
+    }
+
+    @Test fun aDraftOverrideAppliesToItsFirstReplyAndStaysWithThatConversation() = runTest {
+        val global = MutableStateFlow(false)
+        val spoken = mutableListOf<String>()
+        val h = harness(ScriptBrain({ _, ctx -> ctx.say("答。") }), autoRead = global, speakText = { spoken += it })
+        h.vm.chooseAutoRead(true)
+        assertTrue(h.vm.send("一", ok))
+        runCurrent()
+        val id = h.vm.ui.value.conversationId!!
+        assertEquals(true, h.store.settings(id).autoRead)
+        assertEquals(listOf("答。"), spoken)
+        h.vm.newConversation()
+        assertEquals(null, h.vm.conversationSettings().autoRead)
+        global.value = true
+        h.vm.chooseAutoRead(false)
+        assertTrue(h.vm.send("二", ok))
+        runCurrent()
+        assertEquals(listOf("答。"), spoken)
+        h.vm.openConversation(id)
+        runCurrent()
+        assertEquals(true, h.vm.conversationSettings().autoRead)
     }
 
     @Test fun autoReadOffReadsNoDeskAnswer() = runTest {
@@ -671,6 +982,55 @@ class DeskChatOpsTest {
         // 没开老路径的任务,也没交给前台模型去回
         assertTrue(calls.isEmpty())
         assertEquals(listOf("帮我订明天的日料"), brain.replies)
+    }
+
+    // 附件派给后台后,前台能答完下一句。两种分支都会复制第一轮的任务编号,要等它办完。
+    @Test fun completedReplyCannotBranchWhileAnEarlierAttachmentTaskIsPending() = runTest {
+        val file = "/workspace/inbox/合同.pdf"
+        val workspace = object : BranchWorkspace {
+            override suspend fun copyInbox(sourceId: String, targetId: String, maxBytes: Long) = BranchCopyResult(1)
+            override suspend fun copyInboxForRetry(sourceId: String, targetId: String, paths: List<String>, maxBytes: Long) =
+                paths.map { RetryAttachmentResult(it, RetryAttachmentStatus.COPIED, 12L) }
+        }
+        val h = harness(ScriptBrain({ _, ctx -> ctx.say("四") }), branchWorkspace = workspace,
+            importAttachments = { _, _ -> ImportResult(listOf(file to 12L), emptyList()) })
+        val vm = h.vm
+        vm.pageShown(true)
+        vm.openConversation("a")
+        vm.attach(listOf("content://x/合同.pdf"))
+        runCurrent()
+        assertTrue(vm.send("审合同", ok))
+        runCurrent()
+        val task = h.port.states.getValue("child-1")
+        task.value = TaskState.Held(GateReason.queued("排队中"))
+        assertTrue(vm.send("二加二", ok))
+        runCurrent()
+        assertEquals("四", vm.ui.value.exchanges[1].deskReply)
+        assertEquals(listOf("child-1"), h.store.turns("a").first().deskTasks)
+
+        suspend fun checkBlocked(phase: DeskTaskPhase) {
+            assertEquals(phase, vm.ui.value.deskTasks.single().state)
+            assertNull(vm.retryTurn("u1"))
+            assertNull(vm.branchTurn("r1"))
+            assertNull(vm.branchBefore(1))
+            assertNull(vm.branchFrom(1))
+            assertEquals("a", vm.ui.value.conversationId)
+        }
+        checkBlocked(DeskTaskPhase.Queued)
+        task.value = TaskState.Running(1, "读合同")
+        runCurrent()
+        checkBlocked(DeskTaskPhase.Running)
+
+        task.value = TaskState.Succeeded("已审完")
+        runCurrent()
+        assertEquals(1, vm.retryTurn("u1"))
+        assertEquals(1, vm.branchTurn("r1"))
+        val branch = vm.branchFrom(1)!!
+        assertEquals(h.store.turns("a").take(2), h.store.turns(branch))
+        vm.openConversation("a")
+        runCurrent()
+        assertEquals("审合同", vm.branchBefore(0)!!.prefill)
+        assertEquals(file, vm.ui.value.attachments.single().workspacePath)
     }
 
     // 两个 150 MiB 的附件各自不超过单个文件的上限,合计超过分支复制默认的总量:复制进子会话时两个都要收下,任务照样派出
@@ -1202,6 +1562,160 @@ class DeskChatOpsTest {
         assertEquals(listOf("child-1"), h.port.cancelled)
     }
 
+    @Test fun deletingConversationDiscardsStreamingAndQueuedReplies() = runTest {
+        for (bulk in listOf(false, true)) {
+            val gate = CompletableDeferred<Unit>()
+            val requests = mutableListOf<String>()
+            val model = object : StreamingChatModel {
+                override val name = "desk-model"
+                override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 64_000, reasoning = false)
+                override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>) = error("Unexpected follow-through check")
+                override suspend fun completeStreaming(
+                    system: String, messages: List<Message>, tools: List<ToolSpec>, onText: (String) -> Unit,
+                ): ModelReply {
+                    if (messages.last().role == Role.Tool) return ModelReply(emptyList(), StopReason.EndTurn, null)
+                    val text = messages.last().parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
+                    requests += text
+                    if (text == "first") {
+                        onText("partial")
+                        gate.await()
+                        return ModelReply(emptyList(), StopReason.EndTurn, null)
+                    }
+                    val args = dispatch(text, "queued task").toString()
+                    return ModelReply(listOf(Part.ToolCall("queued-call", DeskTools.DISPATCH, args)), StopReason.ToolUse, null)
+                }
+            }
+            val specs = DeskTools.specs(DeskToolSet.User).map(LlmBrain::toolSpec)
+            val h = harness(null, brains = { LlmBrain(model, "You are Mika", specs) })
+            h.store.append("other", Turn("prior", "ok", DeskTurn.STATUS))
+            h.vm.newConversation()
+            val id = requireNotNull(h.vm.ui.value.conversationId)
+            if (bulk) {
+                h.store.append(id, Turn("history A", "reply A", DeskTurn.STATUS))
+                h.store.append("extra", Turn("also selected", "ok", DeskTurn.STATUS))
+            }
+            runCurrent()
+            assertTrue(h.vm.send("first", ok))
+            runCurrent()
+            assertEquals("partial", h.vm.ui.value.exchanges.last().deskReply)
+            assertTrue(h.vm.send("queued", ok))
+            assertEquals(listOf("first"), requests)
+
+            h.openDrawerConversation("other")
+            if (bulk) {
+                val selected = drawerSelectableIds(h.drawer(), emptyList(), archivedView = false).intersect(setOf("extra", id))
+                assertEquals(setOf("extra", id), selected)
+                h.vm.deleteConversations(selected)
+            } else {
+                val row = h.drawer().running.single { it.id == id }
+                h.vm.deleteConversation(requireNotNull(row.id))
+            }
+            h.vm.openConversation(id)
+            assertEquals("other", h.vm.ui.value.conversationId)
+            assertEquals(listOf("prior"), h.vm.ui.value.exchanges.map { it.goal })
+            assertTrue(h.drawer().running.isEmpty())
+            runCurrent()
+            gate.complete(Unit)
+            runCurrent()
+
+            assertEquals("Model requests and task dispatches after deleting A",
+                listOf("first") to emptyList<String>(), requests to h.port.dispatched)
+            assertTrue(h.store.turns(id).isEmpty())
+            assertTrue(h.vm.pendingReplyTitles.value.isEmpty())
+            assertTrue(h.drawer().running.isEmpty())
+            assertEquals("other", h.drawer().recent.single().id)
+        }
+    }
+
+    /** 删项目和删单条 / 批量一样:确认时就丢掉等回复的文字。项目里有任务在跑时要先等它们收尾(最长 15 秒)才删到对话,这段时间里排队的消息不该再去请求模型、派任务。 */
+    @Test fun deletingProjectDiscardsStreamingAndQueuedReplies() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val requests = mutableListOf<String>()
+        val model = object : StreamingChatModel {
+            override val name = "desk-model"
+            override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 64_000, reasoning = false)
+            override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>) = error("Unexpected follow-through check")
+            override suspend fun completeStreaming(
+                system: String, messages: List<Message>, tools: List<ToolSpec>, onText: (String) -> Unit,
+            ): ModelReply {
+                if (messages.last().role == Role.Tool) return ModelReply(emptyList(), StopReason.EndTurn, null)
+                val text = messages.last().parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
+                requests += text
+                if (text == "first") {
+                    onText("partial")
+                    gate.await()
+                    return ModelReply(emptyList(), StopReason.EndTurn, null)
+                }
+                return ModelReply(listOf(Part.ToolCall("queued-call", DeskTools.DISPATCH, dispatch(text, "queued task").toString())), StopReason.ToolUse, null)
+            }
+        }
+        val specs = DeskTools.specs(DeskToolSet.User).map(LlmBrain::toolSpec)
+        val h = harness(null, brains = { LlmBrain(model, "You are Mika", specs) })
+        h.store.append("other", Turn("prior", "ok", DeskTurn.STATUS))
+        h.vm.newConversation()
+        val id = requireNotNull(h.vm.ui.value.conversationId)
+        h.store.append(id, Turn("history A", "reply A", DeskTurn.STATUS))
+        assertTrue(h.store.setProject(id, "project"))
+        runCurrent()
+        assertTrue(h.vm.send("first", ok))
+        runCurrent()
+        assertTrue(h.vm.send("queued", ok))
+        assertEquals(listOf("first"), requests)
+
+        h.openDrawerConversation("other")
+        h.vm.deleteProject("project")
+        h.vm.openConversation(id)
+        assertEquals("other", h.vm.ui.value.conversationId)
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+
+        assertEquals("Model requests and task dispatches after deleting the project",
+            listOf("first") to emptyList<String>(), requests to h.port.dispatched)
+        assertTrue(h.drawer().running.isEmpty())
+    }
+
+    @Test fun lateReplyDoesNotMixWithNewHistoryAndSwitchingAwayStillSaves() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val brain = ScriptBrain({ text, ctx ->
+            if (text == "old") {
+                ctx.callTool(DeskTools.DISPATCH, dispatch(text, "started task"))
+                withContext(NonCancellable) { gate.await() }
+            }
+            ctx.say("done:$text")
+        })
+        val h = harness(brain)
+        h.store.append("c", Turn("prior", "ok", DeskTurn.STATUS))
+        h.store.append("other", Turn("prior B", "ok", DeskTurn.STATUS))
+        h.vm.openConversation("c")
+        runCurrent()
+        assertTrue(h.vm.send("old", ok))
+        runCurrent()
+        assertEquals(listOf("old"), h.port.dispatched)
+        h.openDrawerConversation("other")
+        h.vm.deleteConversation("c")
+        runCurrent()
+        assertTrue(h.vm.send("B", ok))
+
+        // 定时任务在原编号下重新留下结果,用户接着说了一句就切走。
+        h.store.append("c", Turn("scheduled", "ok", "succeeded"), runEpoch = h.store.epoch("c"))
+        runCurrent()
+        h.vm.openConversation("c")
+        assertEquals(listOf("scheduled"), h.vm.ui.value.exchanges.map { it.goal })
+        assertTrue(h.vm.send("new", ok))
+        h.openDrawerConversation("other")
+        gate.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf("old", "B", "new"), brain.replies)
+        assertEquals(listOf("prior B", "B"), h.store.turns("other").map { it.userText })
+        assertEquals(listOf("old"), h.port.dispatched)
+        assertTrue(h.port.cancelled.isEmpty())
+        assertEquals(listOf("scheduled", "new"), h.store.turns("c").map { it.userText })
+        h.vm.openConversation("c")
+        assertEquals(listOf("scheduled", "new"), h.vm.ui.value.exchanges.map { it.goal })
+    }
+
     @Test fun stoppingQueuedRepliesKeepsSentMessagesInOrder() = runTest {
         val gate = CompletableDeferred<Unit>()
         val brain = ScriptBrain({ _, ctx -> ctx.say("partial"); gate.await() })
@@ -1279,11 +1793,13 @@ class DeskChatOpsTest {
         store.append("child", Turn("查询明早车次", "最早一班七点发车", "succeeded"))
     }
 
+    private fun deleter(store: ConversationStore) = ConversationDeleter(
+        store, MutableStateFlow(emptyList()), cancelTasks = {}, schedulesOf = { emptyList() },
+        deleteWorkspace = {}, io = EmptyCoroutineContext,
+    )
+
     private suspend fun deleteParent(store: ConversationStore) {
-        val deleter = ConversationDeleter(
-            store, MutableStateFlow(emptyList()), cancelTasks = {}, schedulesOf = { emptyList() },
-            deleteWorkspace = {}, io = EmptyCoroutineContext,
-        )
+        val deleter = deleter(store)
         assertEquals(1, deleter.impact("parent").keptChildren)
         deleter.delete("parent")
         assertEquals("parent", store.deskParent("child"))

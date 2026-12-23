@@ -21,6 +21,7 @@ import com.wangzan101.mika.voice.model.VoiceService
 import com.wangzan101.mika.voice.model.voiceTestEnvironment
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -42,29 +43,31 @@ class ReadAloudUnifiedTest {
         return environment.tts
     }
 
-    @Test fun `migrated read-aloud resolves through the catalog and keeps voice speed and streaming`() = runTest {
+    @Test fun `migrated read-aloud resolves through the catalog, keeps voice and speed, streams only at normal speed`() = runTest {
         val tts = controller()
         val settings = VoiceSettings(MemoryPrefs())
         settings.setVoice("alloy")
         settings.setSpeed(1.25f)
-        settings.setStreaming(true)
 
         val requests = mutableListOf<TtsRequest>()
-        var streaming = false
+        var streaming = true
         readAloudMigrated("hello", settings, context, tts, play = { _, reqs, s ->
             requests += reqs
             streaming = s
         })
 
         assertEquals(listOf(TtsRequest("hello", "alloy", 1.25f, "wav")), requests)
+        assertFalse(streaming)
+
+        settings.setSpeed(1f)
+        readAloudMigrated("hello", settings, context, tts, play = { _, _, s -> streaming = s })
         assertTrue(streaming)
     }
 
-    @Test fun `voice speed and streaming preferences survive selection changes`() {
+    @Test fun `voice and speed preferences survive selection changes`() {
         val settings = VoiceSettings(MemoryPrefs())
         settings.setVoice("alloy")
         settings.setSpeed(1.25f)
-        settings.setStreaming(true)
         val tts = controller()
 
         // Changing the catalog selection must not touch usage preferences.
@@ -72,7 +75,6 @@ class ReadAloudUnifiedTest {
 
         assertEquals("alloy", settings.state.value.voice)
         assertEquals(1.25f, settings.state.value.speed)
-        assertTrue(settings.state.value.streaming)
     }
 
     @Test fun `disabled or unselected migrated voice skips silently`() = runTest {

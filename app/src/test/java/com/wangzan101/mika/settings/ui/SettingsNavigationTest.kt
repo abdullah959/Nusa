@@ -24,6 +24,8 @@ class SettingsNavigationTest {
         val jump = SettingsJump(SettingsPage.PhoneOps, SettingsPage.Root)
         assertEquals(SettingsPage.PhoneOps, SettingsPage.Root.backTo(null, jump))
         assertEquals(SettingsPage.Advanced, SettingsPage.Root.backTo(null))
+        // 功能页缺权限的提示跳到权限页,返回回到功能页
+        assertEquals(SettingsPage.Proactive, SettingsPage.Permissions.backTo(null, SettingsJump(SettingsPage.Proactive, SettingsPage.Permissions)))
     }
 
     @Test
@@ -32,18 +34,17 @@ class SettingsNavigationTest {
 
         for (page in listOf(
             SettingsPage.Advanced, SettingsPage.PhoneOps,
-            SettingsPage.Calls, SettingsPage.MessagingChannels, SettingsPage.DuringWork, SettingsPage.Capsule,
+            SettingsPage.MessagingChannels, SettingsPage.Capsule,
             SettingsPage.Language, SettingsPage.Recommendations,
-            SettingsPage.Proactive, SettingsPage.Backup,
+            SettingsPage.Proactive, SettingsPage.Backup, SettingsPage.Permissions,
         )) assertEquals("$page 应返回设置首页", SettingsPage.Home, page.parent())
 
         for (page in listOf(
             SettingsPage.Wechat, SettingsPage.Telegram, SettingsPage.Discord, SettingsPage.Slack,
         )) assertEquals("$page 应返回消息渠道", SettingsPage.MessagingChannels, page.parent())
 
-        assertEquals(SettingsPage.DuringWork, SettingsPage.AppPace.parent())
+        assertEquals(SettingsPage.PhoneOps, SettingsPage.AppPace.parent())
         assertEquals(SettingsPage.Capsule, SettingsPage.CapsuleEntries.parent())
-        assertEquals(SettingsPage.Recommendations, SettingsPage.Checklists.parent())
 
         for (page in listOf(
             SettingsPage.Sandbox, SettingsPage.Plugins,

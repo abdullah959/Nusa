@@ -58,8 +58,8 @@ class ProviderStoreTest {
 
     private val setups = mutableListOf<ClientSetup>()
 
-    private fun store(dailyUsage: (String) -> Long = { 0L }) = ProviderStore(
-        tmp.root, AesGcmKeyCipher { key }, userAgent = "Nusa/1.2.3", dailyUsage = dailyUsage,
+    private fun store() = ProviderStore(
+        tmp.root, AesGcmKeyCipher { key }, userAgent = "Nusa/1.2.3",
     ) { cfg, apiKey, endpoint, setup ->
         built += cfg to apiKey
         setups += setup
@@ -157,7 +157,6 @@ class ProviderStoreTest {
         )
         s.addProviderKey(p.id, "k2")
         s.setProviderNickname(p.id, "Work")
-        assertTrue(s.setDailyTokenBudget(p.id, 50_000))
         assertTrue(s.use(ModelRole.Main, p.id, "llama3", none))
         val other = s.connect(
             "DeepSeek", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com", "dk",
@@ -174,7 +173,6 @@ class ProviderStoreTest {
         assertEquals("Ollama", updated.name)
         assertEquals("Work", updated.nickname)
         assertEquals("http://machine.local:11434/v1", updated.baseUrl)
-        assertEquals(50_000L, updated.dailyTokenBudget)
         assertEquals(setOf("llama3"), updated.verifiedModels)
         assertEquals(listOf("k1", "k2"), s.providerKeys(p.id))
         val mainCfg = s.configFor(ModelRole.Main)!!
@@ -188,7 +186,6 @@ class ProviderStoreTest {
         assertEquals("http://machine.local:11434/v1", persisted.baseUrl)
         assertEquals("Ollama", persisted.name)
         assertEquals("Work", persisted.nickname)
-        assertEquals(50_000L, persisted.dailyTokenBudget)
         assertEquals(listOf("k1", "k2"), reloaded.providerKeys(p.id))
         assertEquals("http://machine.local:11434/v1", reloaded.configFor(ModelRole.Main)!!.baseUrl)
     }
@@ -301,7 +298,6 @@ class ProviderStoreTest {
                 assertTrue(s.saveGroup(ModelGroup("g1", "Pool", members = listOf(GroupMember(mainCfg.id)))))
                 assertTrue(s.setModelContext(mainCfg.id, ModelContextSettings(windowTokens = 200_000, readTimeoutSeconds = 90)))
                 assertTrue(s.setModelVision(p.id, "routed-chat", true))
-                assertTrue(s.setDailyTokenBudget(p.id, 100_000))
 
                 assertEquals(BaseUrlUpdate.Updated, s.updateProviderBaseUrl(p.id, newBase))
 
@@ -315,7 +311,6 @@ class ProviderStoreTest {
                 assertEquals(listOf(mainCfg.id), s.group("g1")?.members?.map { it.configId })
                 assertEquals(ModelContextSettings(windowTokens = 200_000, readTimeoutSeconds = 90), updated.contextSettings["routed-chat"])
                 assertEquals(mapOf("routed-chat" to true), updated.visionOverrides)
-                assertEquals(100_000L, updated.dailyTokenBudget)
 
                 newServer.enqueue(
                     MockResponse()
@@ -461,33 +456,33 @@ class ProviderStoreTest {
     @Test fun mainFallbackGapSlotAppendsAtEnd() {
         val s = store()
         s.save(cfg("a"), "sk-a")
-        assertTrue(s.setMainFallback(1, "a"))
+        assertTrue(s.setFallback(ModelRole.Main, 1, "a"))
         assertEquals(listOf("a"), s.roles.value.mainFallbacks)
     }
 
     @Test fun mainFallbackAppendReplaceAndClear() {
         val s = store()
         s.save(cfg("a"), "sk-a")
-        assertTrue(s.setMainFallback(0, "a"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "a"))
         s.save(cfg("b"), "sk-b")
-        assertTrue(s.setMainFallback(1, "b"))
+        assertTrue(s.setFallback(ModelRole.Main, 1, "b"))
         assertEquals(listOf("a", "b"), s.roles.value.mainFallbacks)
         s.save(cfg("c"), "sk-c")
-        assertTrue(s.setMainFallback(0, "c"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "c"))
         assertEquals(listOf("c", "b"), s.roles.value.mainFallbacks)
-        assertTrue(s.setMainFallback(0, null))
+        assertTrue(s.setFallback(ModelRole.Main, 0, null))
         assertEquals(listOf("b"), s.roles.value.mainFallbacks)
     }
 
     @Test fun mainFallbackMoveDedupes() {
         val s = store()
         s.save(cfg("a"), "sk-a")
-        assertTrue(s.setMainFallback(0, "a"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "a"))
         s.save(cfg("b"), "sk-b")
-        assertTrue(s.setMainFallback(1, "b"))
-        assertTrue(s.setMainFallback(0, "b"))
+        assertTrue(s.setFallback(ModelRole.Main, 1, "b"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "b"))
         assertEquals(listOf("b", "a"), s.roles.value.mainFallbacks)
-        assertTrue(s.setMainFallback(1, "b"))
+        assertTrue(s.setFallback(ModelRole.Main, 1, "b"))
         assertEquals(listOf("a", "b"), s.roles.value.mainFallbacks)
     }
 
@@ -536,7 +531,7 @@ class ProviderStoreTest {
 
     @Test fun mainFallbackRejectsUnknownConfig() {
         val s = store()
-        assertFalse(s.setMainFallback(0, "nope"))
+        assertFalse(s.setFallback(ModelRole.Main, 0, "nope"))
         assertEquals(emptyList<String>(), s.roles.value.mainFallbacks)
     }
 
@@ -554,7 +549,7 @@ class ProviderStoreTest {
             s.saveAsMain(c, "sk-bad, sk-good")
             val pid = s.list().first { it.id == c.id }.providerId
             try {
-                val m = s.modelForConfig(c.id)!!
+                val m = s.modelForRoleConfig(ModelRole.Main, c.id)!!
                 val reply = m.complete("s", listOf(Message(Role.User, listOf(Part.Text("hi")), Author.Mika)), emptyList())
                 assertEquals("hi", reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text })
                 // 轮询位置跨注册保留(#757):先后两棒各用一把,不假设哪把先跑
@@ -564,7 +559,7 @@ class ProviderStoreTest {
                 assertEquals(setOf("Bearer sk-bad", "Bearer sk-good"), setOf(first, second))
                 // 401 的那把已标耗尽:池里只剩接手的那把可用,轮询不会再选回去
                 assertEquals(2, KeyPoolManager.shared.keyCount(pid))
-                assertEquals(1, KeyPoolManager.shared.activeKeyCount(pid))
+                assertEquals(1, (1..4).mapNotNull { KeyPoolManager.shared.getActiveKey(pid) }.toSet().size)
                 assertEquals(second?.removePrefix("Bearer "), KeyPoolManager.shared.getActiveKey(pid))
             } finally {
                 KeyPoolManager.shared.reset(pid)
@@ -585,7 +580,7 @@ class ProviderStoreTest {
             val c = cfg("auth-again").copy(baseUrl = server.url("/v1").toString().trimEnd('/'))
             s.saveAsMain(c, "sk-bad, sk-good")
             val pid = s.list().first { it.id == c.id }.providerId
-            val m = s.modelForConfig(c.id)!!
+            val m = s.modelForRoleConfig(ModelRole.Main, c.id)!!
             val ask = listOf(Message(Role.User, listOf(Part.Text("hi")), Author.Mika))
             fun unauthorized() = MockResponse().setResponseCode(401).setBody("""{"error":{"message":"bad key"}}""")
             fun ok() = MockResponse().setHeader("Content-Type", "application/json")
@@ -638,7 +633,7 @@ class ProviderStoreTest {
             assertEquals(emptySet<String>(), s.rejectedProviderKeys.value[p.id].orEmpty())
             s.addProviderKey(p.id, "k1")
             assertEquals(emptySet<String>(), s.rejectedProviderKeys.value[p.id].orEmpty())
-            assertEquals(2, KeyPoolManager.shared.activeKeyCount(p.id))
+            assertEquals(setOf("k1", "k2"), (1..4).mapNotNull { KeyPoolManager.shared.getActiveKey(p.id) }.toSet())
             assertEquals(setOf("k1", "k2"), (1..4).map { pool.nextKey() }.toSet())
         } finally {
             KeyPoolManager.shared.reset(p.id)
@@ -658,7 +653,7 @@ class ProviderStoreTest {
             val c = cfg("page-x").copy(baseUrl = server.url("/v1").toString().trimEnd('/'))
             s.saveAsMain(c, "sk-a")
             val asked = "查 " + PageValues.mark("牛奶") + " 的价格"
-            s.modelForConfig(c.id)!!.complete("s", listOf(Message(Role.User, listOf(Part.Text(asked)), Author.User)), emptyList())
+            s.modelForRoleConfig(ModelRole.Main, c.id)!!.complete("s", listOf(Message(Role.User, listOf(Part.Text(asked)), Author.User)), emptyList())
             val body = server.takeRequest().body.readUtf8()
             val wrapped = kotlinx.serialization.json.JsonPrimitive("查 " + Untrusted.wrap("牛奶", PageValues.SOURCE) + " 的价格").toString()
             assertTrue(body, wrapped in body)
@@ -672,32 +667,20 @@ class ProviderStoreTest {
         // 位子只有 0..MAX-1(UI 也只显示这些):slot == MAX 要拒(MK-1 B-D3)。
         val s = store()
         s.save(cfg("a"), "sk-a")
-        assertFalse(s.setMainFallback(MAX_MAIN_FALLBACKS, "a"))
+        assertFalse(s.setFallback(ModelRole.Main, MAX_FALLBACKS, "a"))
         assertEquals(emptyList<String>(), s.roles.value.mainFallbacks)
     }
 
     @Test fun mainFallbackChainSkipsMainItself() {
         // 旧设定若把主模型自己排进备援,组链时略过(MK-1 B-D2)。
-        // 顺序要注意:setMainFallback 会 prune 掉还没被引用的配置,所以先把 a 排上再存 b。
+        // 顺序要注意:setFallback 会 prune 掉还没被引用的配置,所以先把 a 排上再存 b。
         val s = store()
         s.saveAsMain(cfg("a"), "sk-a")
-        assertTrue(s.setMainFallback(0, "a"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "a"))
         s.save(cfg("b"), "sk-b")
-        assertTrue(s.setMainFallback(1, "b"))
-        val (models, _) = s.mainFallbackChain()
+        assertTrue(s.setFallback(ModelRole.Main, 1, "b"))
+        val models = s.mainFallbackChain()
         assertEquals(1, models.size)
-    }
-
-    @Test fun fallbackChainIdentifiesProvidersWithTheSameDisplayNameSeparately() {
-        val s = store()
-        val primary = connected(s, name = "Gateway")
-        val backup = s.connect("Gateway", ProviderConfig.Kind.OpenAiCompat,
-            "https://backup.test/v1", "backup-key", listOf(ListedModel("m1")))
-        s.use(ModelRole.Main, primary.id, "m1", none)
-        s.use(ModelRole.Light, backup.id, "m1", none)
-        assertTrue(s.setMainFallback(0, s.configFor(ModelRole.Light)!!.id))
-
-        assertEquals(listOf(backup.id), s.mainFallbackChain().second)
     }
 
     @Test fun isMainModelMatchesCurrentMain() {
@@ -716,7 +699,7 @@ class ProviderStoreTest {
         val p = connected(s)
         s.use(ModelRole.Main, p.id, "m1", none)
         val fbId = s.ensureConfigId(p.id, "m2", none)!!
-        assertTrue(s.setMainFallback(0, fbId))
+        assertTrue(s.setFallback(ModelRole.Main, 0, fbId))
         assertTrue(s.use(ModelRole.Main, p.id, "m2", none))
         assertEquals(emptyList<String>(), s.roles.value.mainFallbacks)
     }
@@ -725,9 +708,9 @@ class ProviderStoreTest {
         // 旧文件里主模型自己排在备援链里:重新载入时清掉,界面与实际链一致(MK-1 D2)。
         val s = store()
         s.saveAsMain(cfg("a"), "sk-a")
-        assertTrue(s.setMainFallback(0, "a"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "a"))
         s.save(cfg("b"), "sk-b")
-        assertTrue(s.setMainFallback(1, "b"))
+        assertTrue(s.setFallback(ModelRole.Main, 1, "b"))
         val reopened = store()
         assertEquals(listOf("b"), reopened.roles.value.mainFallbacks)
     }
@@ -736,7 +719,7 @@ class ProviderStoreTest {
         // 任何路径把主模型写进备援位,存的当下就清掉,不等下次载入(审 T-1112-74a8f2 D2)。
         val s = store()
         s.saveAsMain(cfg("a"), "sk-a")
-        assertTrue(s.setMainFallback(0, "a"))
+        assertTrue(s.setFallback(ModelRole.Main, 0, "a"))
         assertTrue(s.roles.value.mainFallbacks.isEmpty())
     }
 
@@ -750,9 +733,9 @@ class ProviderStoreTest {
         val fbP = s.connect("FbP", ProviderConfig.Kind.OpenAiCompat, "https://fbp.test/v1", "k",
             listOf(ListedModel("m9", reasoningEfforts = listOf("low", "high"))))
         val fbId = s.ensureConfigId(fbP.id, "m9", none)!!
-        assertTrue(s.setMainFallback(0, fbId))
+        assertTrue(s.setFallback(ModelRole.Main, 0, fbId))
         setups.clear()
-        s.modelForConfig(fbId)
+        s.modelForRoleConfig(ModelRole.Main, fbId)
         assertEquals("high", setups.last().reasoningEffort)
     }
 
@@ -766,9 +749,9 @@ class ProviderStoreTest {
         val fbP = s.connect("FbP", ProviderConfig.Kind.OpenAiCompat, "https://fbp.test/v1", "k",
             listOf(ListedModel("m9", reasoningEfforts = listOf("low"))))
         val fbId = s.ensureConfigId(fbP.id, "m9", none)!!
-        assertTrue(s.setMainFallback(0, fbId))
+        assertTrue(s.setFallback(ModelRole.Main, 0, fbId))
         setups.clear()
-        s.modelForConfig(fbId)
+        s.modelForRoleConfig(ModelRole.Main, fbId)
         assertNull(setups.last().reasoningEffort)
     }
 
@@ -1107,13 +1090,13 @@ class ProviderStoreTest {
         val s = store()
         val p = s.connect("P", ProviderConfig.Kind.OpenAiCompat, "https://p.test/v1", "k", listOf(ListedModel("m1", toolCalls = true, vision = false)))
         val o = ModelOptions.ofProvider(s.provider(p.id)!!, s.list()).single()
-        assertFalse(o.canSee)
+        assertFalse(o.capabilities.vision)
         assertTrue(s.use(ModelRole.Main, p.id, "m1", o.capabilities))
         assertFalse(s.configFor(ModelRole.Main)!!.capabilities.vision)
         assertTrue(s.setModelVision(p.id, "m1", true))
         assertTrue(s.configFor(ModelRole.Main)!!.capabilities.vision)
         val after = ModelOptions.ofProvider(s.provider(p.id)!!, s.list()).single()
-        assertTrue(after.canSee)
+        assertTrue(after.capabilities.vision)
         assertEquals(true, after.visionByUser)
     }
 
@@ -1655,6 +1638,17 @@ class ProviderStoreTest {
         }
     }
 
+    /** 不用声明会话头:每个服务商建模型时都拿到对话的会话号当 `prompt_cache_key`,主模型、轻量、备援同一段对话一样,换对话就换。 */
+    @Test
+    fun promptCacheKeyFollowsTheConversationForEveryProvider() {
+        val s = store()
+        val p = connected(s)
+        s.use(ModelRole.Main, p.id, "m1", none)
+        val a = ModelSession.of("conv-a")
+        s.modelFor(ModelRole.Main, a); s.modelFor(ModelRole.Light, a); s.modelFor(ModelRole.Main, ModelSession.of("conv-b"))
+        assertEquals(listOf(a.id, a.id, ModelSession.of("conv-b").id), setups.map { it.promptCacheKey })
+    }
+
     @Test
     fun noSessionHeaderForProvidersThatDoNotDeclareIt() {
         val s = store()
@@ -1778,73 +1772,7 @@ class ProviderStoreTest {
         assertEquals(Usage(3, 2), seen.first().second)
     }
 
-    @Test fun dailyTokenBudgetPersistsClearsAndRejectsInvalidValues() {
-        val s = store()
-        val p = connected(s)
-        assertNull(s.provider(p.id)!!.dailyTokenBudget)
-        assertTrue(s.setDailyTokenBudget(p.id, 10_000))
-        assertEquals(10_000L, store().provider(p.id)!!.dailyTokenBudget)
-        for (invalid in listOf(0L, 9_999L, 100_000_001L)) {
-            assertFalse(s.setDailyTokenBudget(p.id, invalid))
-            assertEquals(10_000L, s.provider(p.id)!!.dailyTokenBudget)
-        }
-        assertTrue(s.setDailyTokenBudget(p.id, null))
-        assertNull(store().provider(p.id)!!.dailyTokenBudget)
-        assertFalse(s.setDailyTokenBudget("missing", 10_000))
-    }
-
-    @Test fun malformedSavedDailyBudgetLoadsAsUnlimited() {
-        val s = store()
-        val p = connected(s)
-        assertTrue(s.setDailyTokenBudget(p.id, 10_000))
-        val file = File(tmp.root, "providers.json")
-        file.writeText(file.readText().replace("\"dailyTokenBudget\":10000", "\"dailyTokenBudget\":1"))
-        assertNull(store().provider(p.id)!!.dailyTokenBudget)
-    }
-
-    @Test fun failedDailyBudgetSaveLeavesTheActiveAndPersistedValuesAlone() {
-        val s = store()
-        val p = connected(s)
-        assertTrue(s.setDailyTokenBudget(p.id, 10_000))
-        val blocked = File(tmp.root, "providers.json.tmp")
-        assertTrue(blocked.mkdir())
-        assertFalse(s.setDailyTokenBudget(p.id, 20_000))
-        assertEquals(10_000L, s.provider(p.id)!!.dailyTokenBudget)
-        assertTrue(blocked.delete())
-        assertEquals(10_000L, store().provider(p.id)!!.dailyTokenBudget)
-    }
-
-    @Test fun dailyBudgetRejectsOnlyItsOwnProviderWithoutAffectingOtherCalls() = runTest {
-        val used = mutableMapOf<String, Long>()
-        val seen = mutableListOf<UsageSource>()
-        val s = ProviderStore(
-            tmp.root, AesGcmKeyCipher { key }, dailyUsage = { used[it] ?: 0 },
-            usage = { source, _ -> seen += source },
-        ) { cfg, _, _, _ -> FakeModel(cfg.capabilities) }
-        val limited = connected(s, name = "Limited")
-        val available = connected(s, name = "Available")
-        s.use(ModelRole.Main, limited.id, "m1", none)
-        s.use(ModelRole.Light, available.id, "m1", none)
-        assertTrue(s.setDailyTokenBudget(limited.id, 10_000))
-        assertTrue(s.setDailyTokenBudget(available.id, 10_000))
-        used[limited.id] = 10_000
-        used[available.id] = 9_999
-
-        try {
-            s.modelFor(ModelRole.Main)!!.complete("s", emptyList(), emptyList())
-            fail("达到每日预算的服务商应停止下一次请求")
-        } catch (e: ModelError.DailyBudgetExceeded) {
-            assertEquals("Limited", e.providerName)
-            assertEquals(limited.id, e.providerId)
-            assertEquals(10_000L, e.limit)
-            assertEquals(10_000L, e.used)
-        }
-        assertTrue("拒绝时不记一笔不存在的调用", seen.isEmpty())
-        s.modelFor(ModelRole.Light)!!.complete("s", emptyList(), emptyList())
-        assertEquals(listOf(available.id), seen.map { it.providerId })
-    }
-
-    /** 主动能力和服务商各有各的预算:用真的账本记账、也从它查当天用量。 */
+    /** 主动能力的预算:用真的账本记账、也从它查当天用量。 */
     private class Budgets(dir: File) {
         var clock = java.time.Instant.parse("2026-11-10T04:00:00Z").toEpochMilli()
         val ledger = UsageLedger(File(dir, "usage.json"), now = { clock }, flushDelayMs = 60_000, zone = { java.time.ZoneOffset.UTC })
@@ -1852,26 +1780,18 @@ class ProviderStoreTest {
     }
 
     private fun budgeted(b: Budgets) = ProviderStore(
-        tmp.root, AesGcmKeyCipher { key }, usage = b.ledger, dailyUsage = b.ledger::providerTokensToday,
+        tmp.root, AesGcmKeyCipher { key }, usage = b.ledger,
         proactiveUsage = b.ledger::proactiveTokensToday, proactiveLimit = { b.proactiveLimit },
         proactiveCalls = b.ledger::proactiveCallsToday,
     ) { cfg, _, _, _ -> FakeModel(cfg.capabilities) }
 
-    @Test fun proactiveCallIgnoresTheProviderDailyBudgetAndDoesNotCountTowardsIt() = runTest {
+    @Test fun proactiveCallIsRecordedAsProactiveUnderTheMainConfig() = runTest {
         val b = Budgets(tmp.newFolder())
         val s = budgeted(b)
         val p = connected(s)
         s.use(ModelRole.Main, p.id, "m1", none)
-        assertTrue(s.setDailyTokenBudget(p.id, 10_000))
-        b.ledger.record(UsageSource(p.id, "P", "m1", UsagePurpose.Main), Usage(10_000, 0))
-
-        try {
-            s.modelFor(ModelRole.Main)!!.complete("s", emptyList(), emptyList())
-            fail("服务商今天的预算已用完")
-        } catch (_: ModelError.DailyBudgetExceeded) {}
         s.proactiveModel()!!.complete("s", emptyList(), emptyList())
 
-        assertEquals("主动能力的用量不动服务商的「今日已用」", 10_000L, b.ledger.providerTokensToday(p.id))
         assertEquals(5L, b.ledger.proactiveTokensToday())
         val proactive = b.ledger.snapshot().rows.single { it.key.purpose == UsagePurpose.Proactive }
         assertEquals("轻量用主模型时记在主模型那条配置名下", UsageKey(p.id, "m1", UsagePurpose.Proactive), proactive.key)
@@ -1883,7 +1803,6 @@ class ProviderStoreTest {
         val p = connected(s)
         s.use(ModelRole.Main, p.id, "m1", none)
         s.use(ModelRole.Light, p.id, "m2", none)
-        assertTrue(s.setDailyTokenBudget(p.id, 10_000))
         b.proactiveLimit = 10_000
         // 另一家记的主动能力用量也算在同一份预算里
         b.ledger.record(UsageSource("other", "O", "x", UsagePurpose.Proactive), Usage(10_000, 0))
@@ -1899,7 +1818,7 @@ class ProviderStoreTest {
         assertEquals("拒绝时不记一笔不存在的调用", before, b.ledger.snapshot())
 
         s.modelFor(ModelRole.Main)!!.complete("s", emptyList(), emptyList())
-        assertEquals(5L, b.ledger.providerTokensToday(p.id))
+        assertEquals("主模型照常调用", 5L, b.ledger.snapshot().rows.single { it.key.purpose == UsagePurpose.Main }.counts.let { it.input + it.output })
 
         // 第二天恢复
         b.clock += 24 * UsageLedger.HOUR_MS
@@ -1939,7 +1858,7 @@ class ProviderStoreTest {
         try {
             val b = Budgets(tmp.newFolder())
             val s = ProviderStore(
-                tmp.root, AesGcmKeyCipher { key }, usage = b.ledger, dailyUsage = b.ledger::providerTokensToday,
+                tmp.root, AesGcmKeyCipher { key }, usage = b.ledger,
                 proactiveUsage = b.ledger::proactiveTokensToday, proactiveLimit = { b.proactiveLimit },
                 proactiveCalls = b.ledger::proactiveCallsToday,
             )

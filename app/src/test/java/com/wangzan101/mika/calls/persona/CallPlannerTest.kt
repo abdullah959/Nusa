@@ -78,17 +78,6 @@ class CallPlannerTest {
     }
 
     @Test
-    fun focusOffLeavesOutTheNoiseOption() = runTest {
-        val seen = mutableListOf<Map<String, String>>()
-        val p = planner(CallPersonaConfig(enabled = true, focus = false), decide = { _, _, _ -> "other" to 0.9 },
-            dispatcher = StandardTestDispatcher(testScheduler), seen = seen)
-        p.turn("喂")
-        p.turn("你好")
-        assertFalse("noise" in seen.last())
-        p.close()
-    }
-
-    @Test
     fun ownerLinesWithoutAnOwnerNameAreNotScripted() = runTest {
         val seen = mutableListOf<Map<String, String>>()
         val p = planner(CallPersonaConfig(enabled = true), decide = { _, _, _ -> "k_who" to 0.99 },

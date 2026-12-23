@@ -15,6 +15,7 @@ import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.StopReason
 import com.wangzan101.mika.core.model.ToolSpec
+import com.wangzan101.mika.frontdesk.resolveDeskModelList
 import com.wangzan101.mika.i18n.ChineseTexts
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.settings.AesGcmKeyCipher
@@ -30,6 +31,7 @@ import com.wangzan101.mika.settings.apiKey
 import com.wangzan101.mika.settings.choose
 import com.wangzan101.mika.settings.configFor
 import com.wangzan101.mika.settings.connect
+import com.wangzan101.mika.settings.ensureConfigId
 import com.wangzan101.mika.settings.markTyped
 import com.wangzan101.mika.settings.markVerified
 import com.wangzan101.mika.settings.providerKey
@@ -42,6 +44,7 @@ import com.wangzan101.mika.voice.model.SttBinding
 import com.wangzan101.mika.voice.model.SttProtocol
 import com.wangzan101.mika.voice.model.SttSelection
 import com.wangzan101.mika.voice.model.SttSelectionController
+import com.wangzan101.mika.voice.model.ThinkModel
 import com.wangzan101.mika.voice.model.VoiceAccount
 import com.wangzan101.mika.voice.model.VoiceAccountManager
 import com.wangzan101.mika.voice.model.VoiceCapability
@@ -50,6 +53,7 @@ import com.wangzan101.mika.voice.model.VoiceCredentialBackend
 import com.wangzan101.mika.voice.model.VoiceCredentialStore
 import com.wangzan101.mika.voice.model.VoiceModel
 import com.wangzan101.mika.voice.model.VoiceModelRef
+import com.wangzan101.mika.voice.model.VoiceSelections
 import com.wangzan101.mika.voice.model.VoiceService
 import com.wangzan101.mika.voice.model.voiceTestEnvironment
 import javax.crypto.KeyGenerator
@@ -317,7 +321,7 @@ class ModelSetupViewModelTest {
         assertEquals(2, built.size)
     }
 
-    private val localSpeechUrl = "http://192.168.2.231:8091/v1"
+    private val localSpeechUrl = "http://192.168.1.20:8091/v1"
 
     /** 第一家、还没有主模型:手填了模型名的只试它一个,通了当主模型。 */
     @Test fun firstProviderProbesOnlyTheTypedModelBeforeMakingItMain() = runTest {
@@ -415,7 +419,7 @@ class ModelSetupViewModelTest {
         )
         listing[localSpeechUrl] = ModelListResult.Ok(models)
         val store = store()
-        val p = store.connect("192.168.2.231", ProviderConfig.Kind.OpenAiCompat, localSpeechUrl, null, emptyList())
+        val p = store.connect("192.168.1.20", ProviderConfig.Kind.OpenAiCompat, localSpeechUrl, null, emptyList())
         val other = store.connect("Relay", ProviderConfig.Kind.OpenAiCompat, "https://relay.test/v1", "k", listOf(ListedModel("a")))
         assertTrue(store.use(ModelRole.Main, other.id, "a", ProviderPresets.custom.capabilities))
         val vm = vm(store)
@@ -1315,6 +1319,67 @@ class ModelSetupViewModelTest {
         assertEquals("Key 里有无法使用的字符，请只粘贴密钥本身。", failed.message)
         assertFalse(failed.message.contains("Bearer"))
         assertEquals("sk", store.providerKey(id))
+    }
+
+    @Test fun deletingThinkOnlyProviderShowsUsageAndPromotesFirstSurvivingBackup() = runTest {
+        val backend = MemoryVoiceCatalogBackend()
+        val catalog = VoiceCatalogStore(backend, migrated = true)
+        val store = ProviderStore(
+            tmp.root, AesGcmKeyCipher { key },
+            externalConfigReferences = { catalog.state.value.selections.referencedProviderConfigIds() },
+        )
+        val keep = store.connect("A", ProviderConfig.Kind.OpenAiCompat, deepseekUrl, null, emptyList())
+        val remove = store.connect("B", ProviderConfig.Kind.OpenAiCompat, qwenUrl, null, emptyList())
+        val caps = ProviderPresets.custom.capabilities
+        assertTrue(store.use(ModelRole.Main, keep.id, "main", caps))
+        val main = store.configFor(ModelRole.Main)!!.id
+        val own = store.ensureConfigId(remove.id, "custom", caps)!!
+        val gone = store.ensureConfigId(remove.id, "backup", caps)!!
+        val last = store.ensureConfigId(keep.id, "backup", caps)!!
+        val vm = ModelSetupViewModel(
+            store, backgroundScope, io = StandardTestDispatcher(testScheduler),
+            voiceAccounts = VoiceAccountManager(catalog, voiceCredentialStore()),
+        )
+        catalog.setCallStyle(think = ThinkModel.Own)
+        catalog.setThinkOwnModel(own)
+        listOf(gone, main, last).forEach { assertTrue(catalog.addThinkFallback(it)) }
+        runCurrent()
+
+        val ui = vm.state.value
+        assertTrue(ui.rolesOf(remove).isEmpty())
+        assertTrue(ui.usedForThink(remove.id, "custom"))
+        assertTrue(ui.usedForThink(remove.id, "backup"))
+        assertFalse(ui.usedForThink(remove.id, "main"))
+        assertEquals(listOf("custom", "backup"), ui.usedChatModels(remove))
+        assertTrue(ModelsCopy.providerLine(remove, ui).contains("想在用"))
+        val message = ModelsCopy.deleteBody(ui.rolesOf(remove), vm.providerVoiceUsage(remove.id), ui.usedForThink(remove.id))
+        assertTrue(message.contains("通话方式 › 想 › 使用自定模型"))
+        assertFalse(message.contains("没在给任何用途干活"))
+
+        val writes = backend.writes
+        vm.removeProvider(remove.id)
+        runCurrent()
+        assertEquals(writes + 1, backend.writes)
+        val saved = VoiceCatalogStore(backend).state.value.selections
+        assertEquals(ThinkModel.Own, saved.think)
+        assertEquals(main, saved.thinkOwnConfigId)
+        assertEquals(listOf(last), saved.thinkOwnFallbacks)
+        assertFalse(vm.state.value.usedForThink(remove.id))
+    }
+
+    @Test fun staleThinkPrimarySkipsToDistinctValidBackupsOnlyWhenEnabled() {
+        val store = store()
+        val provider = store.connect("A", ProviderConfig.Kind.OpenAiCompat, deepseekUrl, null, emptyList())
+        val first = store.ensureConfigId(provider.id, "first", ProviderPresets.custom.capabilities)!!
+        val second = store.ensureConfigId(provider.id, "second", ProviderPresets.custom.capabilities)!!
+        val selections = VoiceSelections(
+            think = ThinkModel.Own, thinkOwnConfigId = "gone",
+            thinkOwnFallbacks = listOf("missing", first, first, second),
+        )
+        assertEquals(2, resolveDeskModelList(store, selections).size)
+        assertEquals(listOf("first", "second"), built.map { it.first })
+        assertTrue(resolveDeskModelList(store, selections.copy(thinkUseFallbackChain = false)).isEmpty())
+        assertTrue(resolveDeskModelList(store, selections.copy(thinkOwnFallbacks = listOf("missing"))).isEmpty())
     }
 
     /** 删服务商前预览依赖它的语音模型:能力引用照实返回,确认面板靠它说清影响。 */

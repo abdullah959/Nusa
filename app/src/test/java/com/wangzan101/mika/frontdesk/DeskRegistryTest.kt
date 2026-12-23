@@ -34,7 +34,7 @@ class DeskRegistryTest {
 
     private class FakePort : DeskTaskPort {
         val states = HashMap<String, MutableStateFlow<TaskState>>()
-        override fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome {
+        override fun dispatch(words: String, note: String, parentConversation: String, resultOf: String?): DispatchOutcome {
             states["new"] = MutableStateFlow(TaskState.Running(1, "开始"))
             return DispatchOutcome.Started("new")
         }

@@ -36,9 +36,9 @@ class ModelOptionsTest {
         val p = Provider("p", "P", ProviderConfig.Kind.OpenAiCompat, "https://relay.test/v1",
             models = listOf(ListedModel("a"), ListedModel("b", vision = false)), visionOverrides = mapOf("a" to true))
         val (a, b) = ModelOptions.ofProvider(p, emptyList())
-        assertTrue(a.canSee)
+        assertTrue(a.capabilities.vision)
         assertEquals(true, a.visionByUser)
-        assertFalse(b.canSee)
+        assertFalse(b.capabilities.vision)
         assertEquals(null, b.visionByUser)
     }
 

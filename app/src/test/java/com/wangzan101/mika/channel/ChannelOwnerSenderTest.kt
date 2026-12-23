@@ -5,6 +5,7 @@ import com.wangzan101.mika.core.run.Channel
 import com.wangzan101.mika.core.run.ChannelInputSink
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.Delivery
+import com.wangzan101.mika.core.run.DeliveryState
 import com.wangzan101.mika.core.run.Outbox
 import com.wangzan101.mika.core.run.SendOutcome
 import kotlinx.coroutines.test.runTest
@@ -55,6 +56,19 @@ class ChannelOwnerSenderTest {
         assertEquals(ChannelOwnerResult.Status.Uncertain, port.send("结果").status)
         assertEquals(ChannelOwnerResult.Status.Uncertain, port.send("结果").status)
         assertEquals(1, channel.sent.size)
+    }
+
+    @Test fun reminderUsesTheConfirmedPeerAndPreservesTheOutboxReceipt() = runTest {
+        val channel = channels.getValue("telegram")
+        val target = peer("telegram")
+        val registry = RemoteChannels(listOf(RemoteChannel("telegram") { FakeRuntime(channel, target) }))
+        val outbox = Outbox()
+        assertEquals(DeliveryState.Failed, registry.sendOwnerNotice(outbox, "r", "text", peer("wechat")))
+        assertEquals(DeliveryState.Failed, registry.sendOwnerNotice(outbox, "r", "text", target.copy(threadId = "old")))
+        assertEquals(DeliveryState.Delivered, registry.sendOwnerNotice(outbox, "r", "text", target))
+        channel.outcome = SendOutcome.Uncertain
+        repeat(2) { assertEquals(DeliveryState.Uncertain, registry.sendOwnerNotice(outbox, "r2", "text", target)) }
+        assertEquals(listOf(target, target), channel.sent)
     }
 
     private class FakeRuntime(override val channel: Channel, private val peer: ChannelPeer) : ChannelRuntime {

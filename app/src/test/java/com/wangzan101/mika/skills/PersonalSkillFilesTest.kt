@@ -6,6 +6,7 @@ import com.wangzan101.mika.core.learn.skills.SkillOutcomes
 import com.wangzan101.mika.core.learn.skills.SkillResult
 import com.wangzan101.mika.core.learn.skills.SkillStatus
 import com.wangzan101.mika.core.learn.skills.SkillOrigin
+import com.wangzan101.mika.core.learn.teach.TeachSkill
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,15 +30,22 @@ class PersonalSkillFilesTest {
     private fun skill(name: String, body: String = "正文", status: SkillStatus = SkillStatus.active, replaces: String? = null) =
         PersonalSkill(name, "---\nname: $name\n---\n$body", status, "run-7", replaces, 123L, listOf("pass", "fail"))
 
+    /** 示范教学留下的草稿:来源是 demonstrated,等用户在教学的总结页收下或丢弃。 */
+    private fun demonstrated(name: String) =
+        PersonalSkill(name, "---\nname: $name\nsource: demonstrated\n---\n正文", SkillStatus.pending, TeachSkill.PREFIX + "0".repeat(32), null, 123L,
+            emptyList(), source = TeachSkill.SOURCE)
+
     @Test fun roundTripActiveAndPending() {
         val a = skill("lao-ma-msg")
         val s = skill("my-trip", status = SkillStatus.suspended)
-        files().apply { put(a); put(s); putPending("d1", skill("draft-one")) }
+        // 自学草稿重新打开就收下(见 draftsLeftByAnOlderVersionGoToTrialWhenTheStoreReopens);跨重新打开读回的是示范教学的草稿
+        val taught = demonstrated("draft-one")
+        files().apply { put(a); put(s); putPending("d1", taught) }
         val f = files()
         assertEquals(listOf(a, s), f.list())
         assertEquals(a, f.get("lao-ma-msg"))
         assertNull(f.get("nope"))
-        assertEquals(listOf(skill("draft-one", status = SkillStatus.pending)), f.pending())
+        assertEquals(listOf(taught), f.pending())
         assertTrue(File(tmp.root, "skills/personal/lao-ma-msg/SKILL.md").exists())
         assertTrue(File(tmp.root, "skills/pending/d1/meta.json").exists())
         f.remove("my-trip")
@@ -89,6 +97,50 @@ class PersonalSkillFilesTest {
         assertTrue(f.pending().isEmpty())
         assertFalse(File(tmp.root, "skills/pending/d1").exists())
         assertTrue(f.list().isEmpty())
+    }
+
+    /** 以前的版本把自学草稿留着等用户在技能页收下,那一页现在没有了:重新打开存储时照新规矩收下,各收各的。 */
+    @Test fun draftsLeftByAnOlderVersionGoToTrialWhenTheStoreReopens() {
+        files().apply {
+            put(skill("lao-ma-msg"))
+            putPending("d1", skill("draft-one", status = SkillStatus.pending))
+            putPending("d2", skill("draft-two", status = SkillStatus.pending))
+        }
+        val reopened = files()
+        assertEquals(listOf("draft-one", "draft-two", "lao-ma-msg"), reopened.list().map { it.name })
+        assertEquals(listOf(SkillStatus.trial, SkillStatus.trial, SkillStatus.active), reopened.list().map { it.status })
+        assertTrue(reopened.pending().isEmpty())
+        assertFalse(File(tmp.root, "skills/pending/d1").exists())
+        assertFalse(File(tmp.root, "skills/pending/d2").exists())
+    }
+
+    /** 示范教学的草稿有自己的审阅界面:重新打开后仍在等那边的收下,不进技能目录。 */
+    @Test fun demonstratedDraftsKeepWaitingForTheTeachingSession() {
+        files().putPending("t1", demonstrated("demo-abcd1234"))
+        val reopened = files()
+        assertEquals(listOf(demonstrated("demo-abcd1234")), reopened.pending())
+        assertTrue(reopened.list().isEmpty())
+    }
+
+    /** 留下的是对一份已有技能的更新:原技能没改过就盖上去进试用(旧的在归档里);改过了不硬盖,按「不要」收走,不再占着名字。 */
+    @Test fun leftoverUpdateDraftCoversTheUnchangedSkillAndIsDroppedIfItChanged() {
+        files().apply {
+            put(skill("my-trip", body = "原文"))
+            put(skill("other", body = "旧"))
+            putPending("u1", skill("my-trip", status = SkillStatus.pending, body = "新版本", replaces = "my-trip")
+                .copy(baseHash = PersonalSkills.fingerprint(skill("my-trip", body = "原文").markdown)))
+            putPending("u2", skill("other", status = SkillStatus.pending, body = "新版本", replaces = "other")
+                .copy(baseHash = PersonalSkills.fingerprint(skill("other", body = "旧").markdown)))
+            put(skill("other", body = "用户改过"))
+        }
+        val reopened = files()
+        assertTrue(reopened.pending().isEmpty())
+        val updated = reopened.get("my-trip")!!
+        assertEquals(SkillStatus.trial, updated.status)
+        assertTrue(updated.markdown.endsWith("新版本"))
+        assertNull(updated.replacesDraftOf)
+        assertTrue("被盖掉的旧版本还能恢复", reopened.revisions("my-trip").isNotEmpty())
+        assertTrue(reopened.get("other")!!.markdown.endsWith("用户改过"))
     }
 
     @Test fun overwrittenSkillCanBeRestoredFromAppendOnlyJournal() {

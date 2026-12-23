@@ -74,6 +74,39 @@ class LazyPhoneScreenTest {
         assertEquals(2, attempts)
     }
 
+    @Test fun ensureDisplayConnectsAndForwardsOrSaysWhy() = runTest {
+        val calls = mutableListOf<String>()
+        val inner = Proxy.newProxyInstance(ScreenPort::class.java.classLoader, arrayOf(ScreenPort::class.java)) { _, method, _ ->
+            calls += method.name
+            if (method.name == "ensureDisplay") ActionResult.Ok() else throw UnsupportedOperationException(method.name)
+        } as ScreenPort
+        var builds = 0
+        var ready = false
+        val lazy = LazyPhoneScreen(1080, 2400, listApps = { emptyList() }) {
+            builds++
+            if (!ready) throw PhoneUnavailable("手机操作助手没在运行")
+            inner
+        }
+
+        // 只读窥屏不触发建屏
+        assertFalse(lazy.peek().hasWindow)
+        assertEquals(0, builds)
+        assertFalse(lazy.acquired)
+
+        // 手机未就绪时按 phone_unavailable 干净返回
+        assertEquals(ActionResult.Failed(LazyPhoneScreen.PHONE_UNAVAILABLE, "手机操作助手没在运行"), lazy.ensureDisplay())
+        assertEquals(1, builds)
+        assertFalse(lazy.acquired)
+
+        // 就绪后首次 ensureDisplay 接上手机并转交底层建屏,再次调用复用已建端口
+        ready = true
+        assertEquals(ActionResult.Ok(), lazy.ensureDisplay())
+        assertEquals(ActionResult.Ok(), lazy.ensureDisplay())
+        assertEquals(2, builds)
+        assertTrue(lazy.acquired)
+        assertEquals(listOf("ensureDisplay", "ensureDisplay"), calls)
+    }
+
     @Test fun audioCapabilityDoesNotConnectThePhone() {
         var builds = 0
         val lazy = LazyPhoneScreen(1080, 2400, listApps = { emptyList() }, canShareAudio = true) {

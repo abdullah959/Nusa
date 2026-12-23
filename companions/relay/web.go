@@ -224,3 +224,28 @@ func (g *gateway) admin(w http.ResponseWriter, r *http.Request) {
 		g.render(w, r, 400, "invalidRequest", "", true, false)
 	}
 }
+
+// oauthUnavailable answers the consent page when the phone cannot: offline, remote access off, or an
+// older Mika that does not serve OAuth. It is plain HTML so the browser shows something readable.
+func oauthUnavailable(w http.ResponseWriter, r *http.Request, status int, code string) {
+	lang := pageLanguage(r)
+	words := translations[lang]
+	body := words["oauthOfflineBody"]
+	if code == "update_phone" {
+		body = words["oauthUpdateBody"]
+	}
+	dir := "ltr"
+	if lang == "fa" {
+		dir = "rtl"
+	}
+	page := `<!DOCTYPE html><html lang="` + lang + `" dir="` + dir + `"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
+		`<title>` + template.HTMLEscapeString(words["oauthOfflineTitle"]) + `</title><style>` +
+		`body{margin:0;font-family:-apple-system,"PingFang SC","Noto Sans SC",Roboto,sans-serif;background:#F2F2F5;color:#1C1C1E;line-height:1.5}` +
+		`main{max-width:420px;margin:0 auto;padding:40px 22px}p{font-size:13px;color:#8A8B93}.brand{margin-bottom:18px}h1{font-size:20px;font-weight:600;margin:0 0 8px}` +
+		`@media (prefers-color-scheme:dark){body{background:#000;color:#F2F2F5}}</style></head><body><main><p class="brand">Mika</p><h1>` +
+		template.HTMLEscapeString(words["oauthOfflineTitle"]) + `</h1><p>` + template.HTMLEscapeString(body) + `</p></main></body></html>`
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Content-Language", lang)
+	w.WriteHeader(status)
+	_, _ = w.Write([]byte(page))
+}

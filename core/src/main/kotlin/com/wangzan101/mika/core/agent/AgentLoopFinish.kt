@@ -6,7 +6,6 @@ import com.wangzan101.mika.core.action.ActionRecorder
 import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.model.ChatModel
 import com.wangzan101.mika.core.model.Message
-import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.ModelReply
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.Role
@@ -36,7 +35,7 @@ internal suspend fun AgentLoop.keepFinished(history: MutableList<Message>, inbox
     val shown = current?.preview?.trim()
     if (current?.preview != null) _state.value = current.copy(preview = null)
     // 不截短:这是一段完整的回答,界面要和没插话时一样显示全文(长度本来就受模型输出上限约束)
-    if (!shown.isNullOrEmpty()) emit(RunEvent.State(now(), "reply_finished_before_steer", Redactor.text(shown)))
+    if (!shown.isNullOrEmpty()) emit(RunEvent.State(now(), RunEvent.State.REPLY_FINISHED_BEFORE_STEER, Redactor.text(shown)))
     appendSteers(history, steers)
     return true
 }
@@ -72,7 +71,7 @@ internal suspend fun AgentLoop.keepInterrupted(history: MutableList<Message>, in
     if (current?.preview != null) _state.value = current.copy(preview = null)
     if (!partial.isNullOrEmpty() && steers.isNotEmpty()) {
         history += Message(Role.Assistant, listOf(Part.Text(partial)), Author.Mika)
-        emit(RunEvent.State(now(), "reply_interrupted", RunEvent.clip(Redactor.text(partial))))
+        emit(RunEvent.State(now(), RunEvent.State.REPLY_INTERRUPTED, RunEvent.clip(Redactor.text(partial))))
     }
     appendSteers(history, steers)
 }
@@ -141,10 +140,6 @@ internal suspend fun AgentLoop.finalTurn(
             caller.askRouted(history, TurnPolicy.finalTools(specs, tools::verb), step, onText = previewFor(step))
         } catch (e: CancellationException) {
             throw e
-        } catch (e: ModelError.TaskBudgetExceeded) {
-            return StopRules.modelFailed(e)
-        } catch (e: ModelError.DailyBudgetExceeded) {
-            return StopRules.modelFailed(e)
         } catch (e: Exception) {
             return StopRules.closeoutFailed(closeout, maxSteps)
         }

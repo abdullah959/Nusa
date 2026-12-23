@@ -94,6 +94,15 @@ class AndroidSandboxRunTest {
         assertFalse(sb.launcherTimedOut(1, 60_000, 60))
     }
 
+    /** 255 且无输出 = 启动器没能把命令跑起来(见 #1429);命令自己 exit 255 但带输出、或别的退出码都不算。 */
+    @Test fun exit255WithNoOutputIsLauncherFailure() {
+        assertTrue(sb.launcherFailedToStart(255, ""))
+        assertTrue(sb.launcherFailedToStart(255, "\n"))
+        assertFalse(sb.launcherFailedToStart(255, "proot error: something"))
+        assertFalse(sb.launcherFailedToStart(1, ""))
+        assertFalse(sb.launcherFailedToStart(0, ""))
+    }
+
     /** 工作区上限默认 4 GB(与设置默认档一致),注入档位后逐次现取。 */
     @Test fun workspaceMaxComesFromTheConfiguredTier() {
         assertEquals(com.wangzan101.mika.core.cap.sandbox.SANDBOX_WORKSPACE_MAX_BYTES, sb.workspaceMaxBytes())
@@ -125,7 +134,7 @@ class AndroidSandboxRunTest {
         var fail: Exception? = null
         val sb = AndroidSandbox(dirs, { SandboxStatus.Ready(false) }, { emptyList() }, exporter = { g, n ->
             // 交给导出的是过了关口的句柄:内容从它读
-            calls += String(g.read(0, 100)) to n; fail?.let { throw it }; com.wangzan101.mika.chat.SharedFile(n, g.size, "Download/Nusa/$n", "content://x")
+            calls += String(g.read(0, 100)) to n; fail?.let { throw it }; com.wangzan101.mika.cap.sandbox.SharedFile(n, g.size, "Download/Nusa/$n", "content://x")
         })
         val f = sb.hostPath("c1", "out/a.txt", forWrite = true)!!.apply { parentFile?.mkdirs(); writeText("a") }
         assertEquals("Download/Nusa/a.txt", sb.share(f, "a.txt"))

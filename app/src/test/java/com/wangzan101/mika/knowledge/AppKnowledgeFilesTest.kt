@@ -125,4 +125,31 @@ class AppKnowledgeFilesTest {
         files.putPending(draft("d1", "---\nname: qq\npackages: [com.tencent.mobileqq]\n---\n## 是什么\nQQ 应用。")); files.approve("d1")
         assertEquals("## 是什么\nQQ 应用。", files.notes().getValue("qq").text)
     }
+
+    /** 以前的版本把草稿留着等用户在技能页收下,那一页现在没有了:重新打开存储时照新规矩收下,几个 App 的各收各的。 */
+    @Test fun draftsLeftByAnOlderVersionAreAcceptedWhenTheStoreReopens() {
+        val older = AppKnowledgeFiles(tmp.root)
+        assertTrue(older.putPending(draft("d1")))
+        assertTrue(older.putPending(draft("w1", "- 微信。").copy(appName = "wechat", packageName = "com.tencent.mm")))
+        assertTrue(older.notes().isEmpty())
+
+        val reopened = AppKnowledgeFiles(tmp.root)
+        assertTrue(reopened.all().all { it.stage == AppKnowledgeStage.Trial })
+        assertEquals(setOf("qq", "wechat"), reopened.notes().keys)
+        assertTrue(reopened.notes().values.all { it.trial })
+    }
+
+    /** 留下的是对在用那份的修订:收下后试用期间顶替它,旧的那份留着(办砸了换回来),和现在起草完直接收下一样。 */
+    @Test fun leftoverRevisionReplacesTheOneInUseWhileOnTrial() {
+        val files = verifiedD1()
+        files.putPending(draft("d2", "$facts\n- 消息页右上角的加号能建群。", revises = "d1"))
+        assertEquals(facts, files.notes().getValue("qq").text)
+
+        val reopened = AppKnowledgeFiles(tmp.root)
+        assertEquals("d2", reopened.inUse("qq")?.id)
+        assertTrue(reopened.notes().getValue("qq").let { it.trial && it.text.contains("加号") })
+        assertEquals(AppKnowledgeStage.Verified, reopened.all().single { it.id == "d1" }.stage)
+        assertEquals(AppKnowledgeStage.Archived, reopened.recordTrial("qq", false)?.stage)
+        assertEquals("d1", reopened.inUse("qq")?.id)
+    }
 }

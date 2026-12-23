@@ -13,7 +13,7 @@ import com.wangzan101.mika.cap.phone.a11y.LazyPhoneScreen
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.remote.RemoteTask
 import com.wangzan101.mika.core.run.trace.TraceStore
-import com.wangzan101.mika.record.RunStore
+import com.wangzan101.mika.record.RunRecordStore
 import kotlinx.serialization.json.*
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -26,10 +26,10 @@ import org.junit.rules.TemporaryFolder
 
 class PhoneHistoryTest {
     @get:Rule val tmp = TemporaryFolder()
-    private fun runs() = RunStore(tmp.root, { null }, 30, { 1_780_000_000_000L }) { it }
+    private fun runs() = RunRecordStore(tmp.root, { null }, 30, { 1_780_000_000_000L }) { it }
     private fun conversations() = ConversationStore(tmp.root.resolve("conversations"))
     private fun traces() = TraceStore(tmp.root.resolve("traces"))
-    private fun history() = PhoneHistory(conversations(), runs(), traces(), { true })
+    private fun history() = PhoneHistory(conversations(), runs(), traces())
 
     @Test fun savedVerificationUsesTheRecordedVerdictIncludingAfterReopen() {
         val store = conversations()
@@ -56,7 +56,7 @@ class PhoneHistoryTest {
         val store = conversations()
         for (id in listOf("one", "two")) store.append("chat", Turn("repeat", "cancelled", "cancelled", remoteTaskId = id))
         // The second task can still be present in the task center while its cancellation is published.
-        val reader = PhoneHistory(conversations(), runs(), traces(), { true }) {
+        val reader = PhoneHistory(conversations(), runs(), traces()) {
             listOf(RemoteTask("two", "chat", "repeat", 0, TaskState.Cancelled))
         }
         val turns = reader.turns("chat", 0, 20)!!.getValue("turns").jsonArray
@@ -71,7 +71,7 @@ class PhoneHistoryTest {
         assertTrue(tmp.root.resolve("conversations/archived.json").setLastModified(1_000L))
         assertTrue(tmp.root.resolve("conversations/active.json").setLastModified(2_000L))
         assertTrue(store.setArchived("archived", true, 3_000L))
-        val reader = PhoneHistory(store, runs(), traces(), { true })
+        val reader = PhoneHistory(store, runs(), traces())
         val first = reader.conversations(0, 1)
         val active = first.getValue("conversations").jsonArray.single().jsonObject
         assertEquals("active", active.getValue("id").jsonPrimitive.content)
@@ -96,7 +96,7 @@ class PhoneHistoryTest {
         }
         val reads = mutableListOf<String>()
         val store = ConversationStore(dir) { file -> reads += file.nameWithoutExtension; file.readText() }
-        val reader = PhoneHistory(store, runs(), traces(), { true })
+        val reader = PhoneHistory(store, runs(), traces())
         fun page(offset: Int) = reader.conversations(offset, 20).getValue("conversations").jsonArray
         assertEquals("c64", page(0).first().jsonObject.getValue("id").jsonPrimitive.content)
         assertTrue("cold page read $reads", reads.size <= 21 && reads.all { it.removePrefix("c").toInt() in 44..64 })
@@ -128,7 +128,7 @@ class PhoneHistoryTest {
                 assertTrue(result is TaskState.Succeeded)
             } finally { store.finish(trace); record.close() }
             conversations().append("phone", Turn("Read the saved source", "Recorded answer", "unverified", runId = record.runId))
-            val reader = PhoneHistory(conversations(), runs(), store, { true })
+            val reader = PhoneHistory(conversations(), runs(), store)
             val row = reader.run("phone", record.runId, 0, 20)!!.getValue("rows").jsonArray.first().jsonObject
             assertEquals(1000, row.getValue("input").jsonPrimitive.int)
             assertEquals(0, row.getValue("cached").jsonPrimitive.int)
@@ -200,7 +200,7 @@ class PhoneHistoryTest {
         val traceStore = traces()
         val trace = traceStore.start("live-run")!!
         val task = RemoteTask("live", "phone", "first turn", 0, TaskState.Running(1, "reading"), runId = "live-run")
-        val reader = PhoneHistory(conversations(), runs(), traceStore, { true }, { listOf(task) })
+        val reader = PhoneHistory(conversations(), runs(), traceStore, { listOf(task) })
         assertEquals(1, reader.conversations(0, 20).getValue("conversations").jsonArray.size)
         val turns = reader.turns("phone", 0, 20)!!.getValue("turns").jsonArray
         assertEquals("live-run", turns.single().jsonObject.getValue("run_id").jsonPrimitive.content)

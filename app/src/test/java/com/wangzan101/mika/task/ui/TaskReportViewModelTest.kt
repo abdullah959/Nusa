@@ -3,7 +3,7 @@ package com.wangzan101.mika.task.ui
 import com.wangzan101.mika.core.run.record.PlaybackMark
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.i18n.ChineseTexts
-import com.wangzan101.mika.record.RunStore
+import com.wangzan101.mika.record.RunRecordStore
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -12,7 +12,7 @@ import org.junit.rules.TemporaryFolder
 class TaskReportViewModelTest {
     @get:Rule val texts = ChineseTexts()
     @get:Rule val tmp = TemporaryFolder()
-    private val store by lazy { RunStore(tmp.root, { null }, 30, { 1_760_000_000_000L }) { it } }
+    private val store by lazy { RunRecordStore(tmp.root, { null }, 30, { 1_760_000_000_000L }) { it } }
 
     @Test fun reportPreservesFullMarkdownAndOutcome() {
         val answer = "## 结果\n" + "完整回答".repeat(200) + "\n| 车次 | 票价 |\n| --- | --- |\n| G6042 | 302 |"

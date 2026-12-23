@@ -150,8 +150,9 @@ class DeskTest(unittest.TestCase):
         used |= set(re.findall(r'data-i18n(?:-placeholder|-label)?="(\w+)"', (desk_dir / "index.html").read_text(encoding="utf-8")))
         used |= set(re.findall(r'"(err[A-Z]\w*)"', script))
         self.assertEqual(set(), used - strings.keys())
-        tones = script[script.index("const tones = {"):script.index("};", script.index("const tones = {"))]
-        self.assertEqual(set(), set(re.findall(r"(\w+):", tones)) - strings.keys())
+        known = re.findall(r'^const (?:terminal|attention) = new Set\((\[.*\])\);$', script, re.M)
+        self.assertEqual(2, len(known))
+        self.assertEqual(set(), {s for k in known for s in json.loads(k)} - strings.keys())
         self.assertIsNone(re.search(r"[\u4e00-\u9fff]", script.replace(table, "")), "Chinese text outside the table")
 
     def test_lost_write_is_not_retried_and_old_phones_cannot_steer(self):

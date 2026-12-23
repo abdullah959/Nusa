@@ -1,105 +1,111 @@
 package com.wangzan101.mika.settings
 
+import com.wangzan101.mika.core.cap.sandbox.FolderFiles
+import com.wangzan101.mika.core.workspace.SandboxError
+import com.wangzan101.mika.settings.DeviceDirectoryStore.WriteAccess
 import org.junit.Assert.*
 import org.junit.Test
 
 class DeviceDirectoryStoreTest {
-    @Test fun pickedFolderIsSavedReadableWithSubfolders() {
+    @Test fun forgettingOneGrantClearsItsDescriptionAndRestrictionTogether() {
         val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
         val store = DeviceDirectoryStore(prefs)
-        assertTrue(store.directories().isEmpty())
-        store.add("/storage/emulated/0/Download/QQ/", "QQ")
-        val saved = DeviceDirectoryStore(prefs).directories().single()
-        assertEquals(DeviceDirectory("/storage/emulated/0/Download/QQ", "QQ", "", "user", allowed = true, includeSubdirectories = true), saved)
-        assertEquals(listOf(AuthorizedDeviceDirectory("/storage/emulated/0/Download/QQ", true)), store.authorizationSnapshot().directories)
-        val updated = store.updateDescription(saved.path, "Received files")
-        assertEquals("mika", updated.source)
-        store.remove(saved.path)
-        assertTrue(DeviceDirectoryStore(prefs).directories().isEmpty())
-    }
-
-    @Test fun pickingAnOldUnauthorizedFolderAuthorizesTheSameEntry() {
-        val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
-        prefs.edit().putString("directories", """{"schemaVersion":1,"revision":3,"directories":[{"path":"/sdcard/Documents","name":"Documents","description":"docs","source":"preset","allowed":false,"includeSubdirectories":false}]}""").commit()
-        val store = DeviceDirectoryStore(prefs)
-        // The picker reports /storage/emulated/0/…; /sdcard is the same folder.
-        store.add("/storage/emulated/0/Documents", "Documents")
-        val entry = store.directories().single()
-        assertEquals("/sdcard/Documents", entry.path)
-        assertEquals("docs", entry.description)
-        assertTrue(entry.allowed && entry.includeSubdirectories)
-        assertEquals(4L, store.authorizationSnapshot().revision)
-    }
-
-    @Test fun onlyThisUsersSharedStorageIsSaved() {
-        val store = DeviceDirectoryStore(FeatureFlagsCapsuleTest.MemoryPrefs())
-        assertTrue(store.accepts("/storage/emulated/0/DCIM"))
-        assertTrue(store.accepts("/sdcard/Documents"))
-        for (path in listOf("/storage/1234-5678/DCIM", "/storage/emulated/10/Documents", "/data/private", "/sdcard/../private")) {
-            assertFalse(path, store.accepts(path))
-            assertThrows(IllegalArgumentException::class.java) { store.add(path, "x") }
+        val removed = "/folders/docs"
+        val kept = "/folders/docs2"
+        for (path in listOf(removed, kept)) {
+            store.updateDescription(path, "Notes")
+            store.setWriteEnabled(path, false)
         }
-        assertEquals("/storage/emulated/0/Download", store.canonical("/sdcard/Download/"))
+        prefs.registerOnSharedPreferenceChangeListener { _, _ ->
+            assertEquals("", store.description(removed))
+            assertTrue(store.writeAccess(removed, true, true).writable)
+        }
+        store.forgetFolder(removed)
+        assertEquals(setOf(kept, "$kept/readOnly"), prefs.getAll().keys)
+        assertEquals("Notes", store.description(kept))
+        assertFalse(store.writeAccess(kept, true, true).writable)
     }
 
-    @Test fun migrationAuthorizationAndRevisionSurviveReload() {
+    @Test fun folderWriteSwitchAppliesImmediatelyToExistingTasksAndOnlyThatGrant() {
         val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
-        prefs.edit().putString("directories", """[{"path":"/sdcard/Old","name":"Old","description":"hint","source":"user","allowed":true}]""").commit()
-        val store = DeviceDirectoryStore(prefs)
-        assertEquals(0L, store.authorizationSnapshot().revision)
-        assertTrue(store.authorizationSnapshot().directories.isEmpty())
-        store.setAuthorization("/sdcard/Old", true, true)
-        val snapshot = DeviceDirectoryStore(prefs).authorizationSnapshot()
-        assertEquals(1L, snapshot.revision)
-        assertEquals(listOf(AuthorizedDeviceDirectory("/sdcard/Old", true)), snapshot.directories)
-        store.updateDescription("/sdcard/Old", "updated")
-        assertEquals(snapshot.directories, store.authorizationSnapshot().directories)
-        store.setAuthorization("/sdcard/Old", false, true)
-        assertTrue(store.authorizationSnapshot().directories.isEmpty())
-        store.setAuthorization("/sdcard/Old", true, false)
-        assertEquals(listOf(AuthorizedDeviceDirectory("/sdcard/Old", false)), store.authorizationSnapshot().directories)
+        val settings = DeviceDirectoryStore(prefs)
+        val task = DeviceDirectoryStore(prefs)
+        val root = "/folders/docs"
+        fun access() = task.writeAccess("$root/sub/notes.md", writeGranted = true, supportsCreate = true)
+
+        assertTrue(access().writable)
+        settings.setWriteEnabled(root, false)
+        assertEquals(WriteAccess.ReadOnly, access())
+        assertEquals("folder_access_denied", assertThrows(SandboxError::class.java) { access().requireWritable() }.code)
+        assertTrue(task.writeAccess("/folders/docs2", true, true).writable)
+        assertFalse(DeviceDirectoryStore(prefs).writeAccess(root, true, true).writable)
+
+        settings.setWriteEnabled(root, true)
+        assertTrue(access().writable)
+        access().requireWritable()
     }
 
-    @Test fun schemaVersionIsWrittenAndUnknownVersionsFailClosed() {
-        val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
-        prefs.edit().putString("directories", """{"revision":7,"directories":[]}""").commit()
-        val store = DeviceDirectoryStore(prefs)
-        assertEquals(7L, store.authorizationSnapshot().revision)
-        store.add("/sdcard/New", "New")
-        assertTrue(prefs.getString("directories", null)!!.contains("\"schemaVersion\":1"))
-        prefs.edit().putString("directories", """{"schemaVersion":2,"revision":9,"directories":[]}""").commit()
-        assertThrows(IllegalStateException::class.java) { store.authorizationSnapshot() }
-        assertThrows(IllegalStateException::class.java) { store.add("/sdcard/X", "X") }
-    }
-
-    @Test fun syncAcknowledgementRequiresCurrentRevision() {
+    @Test fun restoringWriteAccessCannotOverrideTheProviderOrDownload() {
         val store = DeviceDirectoryStore(FeatureFlagsCapsuleTest.MemoryPrefs())
-        store.add("/sdcard/Download", "Download")
-        assertNull(store.syncedRevision().value)
-        val old = store.authorizationSnapshot().revision
-        assertTrue(store.acknowledgeSynced(old))
-        store.setAuthorization("/sdcard/Download", true, false)
-        assertNull(store.syncedRevision().value)
-        assertFalse(store.acknowledgeSynced(old))
-        val current = store.authorizationSnapshot().revision
-        assertTrue(store.acknowledgeSynced(current))
-        store.clearSync()
-        assertNull(store.syncedRevision().value)
+        val root = "/folders/cloud"
+        store.setWriteEnabled(root, false)
+        store.setWriteEnabled(root, true)
+        for (access in listOf(
+            store.writeAccess(root, writeGranted = false, supportsCreate = true),
+            store.writeAccess(root, writeGranted = true, supportsCreate = false),
+            store.writeAccess(FolderFiles.DOWNLOAD, true, true),
+        )) {
+            assertEquals(WriteAccess.ProviderReadOnly, access)
+            assertFalse(access.writable)
+            assertThrows(SandboxError::class.java) { access.requireWritable() }
+        }
+        assertThrows(IllegalArgumentException::class.java) { store.setWriteEnabled(FolderFiles.DOWNLOAD, true) }
+        assertThrows(IllegalArgumentException::class.java) { store.setWriteEnabled("$root/child", true) }
     }
 
-    @Test fun concurrentStoresDoNotLoseUpdates() {
+    @Test fun descriptionsAreSharedByStableIdentifierAndSurviveDownloadToggle() {
         val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
-        val first = DeviceDirectoryStore(prefs)
-        val second = DeviceDirectoryStore(prefs)
-        first.add("/sdcard/Download", "Download")
-        first.add("/sdcard/Documents", "Documents")
-        val threads = listOf(
-            Thread { repeat(100) { first.updateDescription("/sdcard/Download", "download $it") } },
-            Thread { repeat(100) { second.updateDescription("/sdcard/Documents", "documents $it") } },
-        )
-        threads.forEach { it.start() }; threads.forEach { it.join() }
-        assertEquals(202L, first.authorizationSnapshot().revision)
-        assertEquals(listOf("download 99", "documents 99"), first.directories().map { it.description })
+        val task = DeviceDirectoryStore(prefs)
+        val settings = DeviceDirectoryStore(prefs)
+        val paths = listOf("/folders/internal", "/folders/sd", "/folders/cloud", "/folders/download")
+        paths.forEach { settings.updateDescription(it, "Notes in $it") }
+        assertFalse(task.download().enabled)
+        settings.setDownload(true)
+        assertTrue(task.download().enabled)
+        task.setDownload(false)
+        paths.forEach {
+            assertEquals("Notes in $it", task.description(it))
+            task.updateDescription(it, "")
+            assertEquals("", settings.description(it))
+        }
+        assertEquals(2L, settings.download().revision)
+    }
+
+    @Test fun oldShellGrantsAndCorruptLegacyJsonNeverEnableDownload() {
+        val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
+        for (old in listOf("{", """[{"path":"/sdcard/Download","allowed":true}]""")) {
+            prefs.edit().putString("directories", old).apply()
+            assertFalse(DeviceDirectoryStore(prefs).download().enabled)
+        }
+    }
+
+    @Test fun legacyPathSettingsAreIgnoredOnUpgradeAndLeaveSafeDefaults() {
+        val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
+        val legacy = """{"schemaVersion":1,"revision":7,"directories":[
+            {"path":"/storage/emulated/0/Documents","name":"Docs","description":"Old notes","source":"mika","allowed":true,"includeSubdirectories":true},
+            {"path":"/sdcard/Download","name":"Download","description":"Old downloads","source":"user","allowed":true,"includeSubdirectories":false}
+        ]}"""
+        prefs.edit().putString("directories", legacy).apply()
+        val store = DeviceDirectoryStore(prefs)
+        // Old hand-written paths and descriptions are not migrated; the user re-grants via the system picker.
+        assertFalse(store.download().enabled)
+        assertEquals(0L, store.download().revision)
+        assertEquals("", store.description("/folders/anything"))
+        assertTrue(store.writeAccess("/folders/anything", writeGranted = true, supportsCreate = true).writable)
+        assertEquals(legacy, prefs.getString("directories", null))
+        store.setDownload(true)
+        assertTrue(DeviceDirectoryStore(prefs).download().enabled)
+        assertEquals(1L, store.download().revision)
     }
 
     @Test fun failedCommitFailsClosedEvenIfPreferencesWereMutated() {
@@ -108,25 +114,15 @@ class DeviceDirectoryStoreTest {
             override fun edit(): android.content.SharedPreferences.Editor {
                 val editor = base.edit()
                 return object : android.content.SharedPreferences.Editor by editor {
-                    override fun putString(key: String, value: String?): android.content.SharedPreferences.Editor {
-                        editor.putString(key, value)
-                        return this
-                    }
+                    override fun putBoolean(key: String, value: Boolean) = apply { editor.putBoolean(key, value) }
+                    override fun putLong(key: String, value: Long) = apply { editor.putLong(key, value) }
                     override fun commit(): Boolean { editor.commit(); return false }
                 }
             }
         }
         val store = DeviceDirectoryStore(prefs)
-        assertThrows(IllegalStateException::class.java) { store.add("/sdcard/Download", "Download") }
-        assertThrows(IllegalStateException::class.java) { DeviceDirectoryStore(prefs).authorizationSnapshot() }
-        assertNull(store.syncedRevision().value)
-    }
-
-    @Test fun modelCannotAddOrChangeDirectoryByEditingDescription() {
-        val store = DeviceDirectoryStore(FeatureFlagsCapsuleTest.MemoryPrefs())
-        store.add("/sdcard/Download", "Download")
-        val before = store.directories()
-        assertThrows(NoSuchElementException::class.java) { store.updateDescription("/sdcard/unknown", "x") }
-        assertEquals(before, store.directories())
+        assertThrows(IllegalStateException::class.java) { store.setDownload(true) }
+        assertFalse(DeviceDirectoryStore(prefs).download().enabled)
+        assertFalse(store.writeAccess("/folders/docs", true, true).writable)
     }
 }

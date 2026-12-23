@@ -19,11 +19,13 @@ class ProviderVoiceOffersTest {
         assertEquals(RealtimeProtocol.OpenAiRealtime, offers.single { it.realtime != null }.realtime?.protocol)
     }
 
-    @Test fun `gemini account offers inline recognition and tts`() {
+    @Test fun `gemini account offers inline recognition, tts and live realtime`() {
         val offers = ProviderVoiceOffers.offers(provider(ProviderConfig.Kind.Gemini, "https://generativelanguage.googleapis.com"))
         assertEquals(SttProtocol.GeminiInline, offers.single { it.stt != null }.stt?.protocol)
+        assertEquals("gemini-flash-latest", offers.single { it.stt != null }.id)
         assertTrue(offers.filter { it.tts != null }.all { it.tts?.protocol == TtsProtocol.GeminiTts })
-        assertTrue(offers.none { it.realtime != null })
+        assertEquals(RealtimeProtocol.GeminiLive, offers.single { it.realtime != null }.realtime?.protocol)
+        assertEquals("gemini-3.8-live", offers.single { it.realtime != null }.id)
     }
 
     @Test fun `unknown hosts and chat-only kinds offer nothing`() {

@@ -1,7 +1,7 @@
 package com.wangzan101.mika.files.ui
 
 import com.wangzan101.mika.chat.FileSource
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test

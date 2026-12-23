@@ -11,11 +11,11 @@ import java.util.Locale
  * 各语言本来就拼写相同的条目列在 [sameSpelling] 里。
  */
 class ImageModelPageTranslationTest {
-    /** 图片模型页要翻的条目;通用缩写 `image_protocol`(API)和产品名 `image_protocol_openai` 不在其中。 */
+    /** 图片模型页要翻的条目(和视频页共用的「能用 / 没成功」、「添加服务商」副标题也在里面)。 */
     private val names = setOf(
-        "role_image", "role_image_what", "image_hint", "image_service", "image_none", "image_none_sub",
-        "image_add_service", "image_add_service_sub", "image_service_delete",
-        "image_model_name", "image_protocol_gemini", "image_test", "image_testing", "image_test_ok", "image_test_failed",
+        "role_image", "image_hint", "image_none", "image_none_sub", "image_service_delete",
+        "image_try", "image_trying", "image_test_failed", "image_none_connected",
+        "media_test_ok", "media_test_failed", "media_add_provider_sub",
         "tool_image_generate", "tool_image_edit", "tool_image_save", "tool_share_image",
     )
 
@@ -36,9 +36,7 @@ class ImageModelPageTranslationTest {
     )
 
     /** 条目名 to 可以与英文拼写相同的语言文件夹。 */
-    private val sameSpelling = mapOf(
-        "image_model_name" to setOf("values-tr", "values-in"),
-    )
+    private val sameSpelling = mapOf<String, Set<String>>()
 
     private val en = ResFileTexts.english
 

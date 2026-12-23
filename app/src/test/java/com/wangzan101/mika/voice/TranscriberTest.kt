@@ -1,5 +1,7 @@
 package com.wangzan101.mika.voice
 
+import com.wangzan101.mika.core.model.ProviderRequestHeaders
+import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.settings.ProviderConfig
@@ -24,6 +26,30 @@ class TranscriberTest {
         Provider("p", "P", kind, server.url(suffix).toString().trimEnd('/'))
 
     private val wav = Wav.silence(100)
+
+    @Test fun transcriberStripsCustomHeadersOnlyWhenLeavingOrigin() = runBlocking {
+        val p = provider(ProviderConfig.Kind.OpenAiCompat, "/v1")
+        MockWebServer().use { other ->
+            server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", server.url("/same")))
+            server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", other.url("/next")))
+            other.enqueue(MockResponse().setBody("""{"text":"ok"}"""))
+            val headers = ProviderRequestHeaders(p.baseUrl, emptyMap(), mapOf(
+                "user-agent" to "private-agent", "X-Private" to "{{apiKey}}", "authorization" to "Custom {{apiKey}}",
+            ))
+            Transcriber(ProviderStore.modelHttp, headers).transcribe(
+                p, "secret", "whisper-1", TranscribeMethod.AudioTranscriptions, wav, null,
+            )
+            repeat(2) {
+                val request = server.takeRequest()
+                assertEquals("secret", request.getHeader("X-Private"))
+                assertEquals(listOf("Custom secret"), request.headers.values("Authorization"))
+            }
+            val redirected = other.takeRequest()
+            assertEquals(null, redirected.getHeader("X-Private"))
+            assertEquals(null, redirected.getHeader("Authorization"))
+            assertFalse(redirected.getHeader("User-Agent") == "private-agent")
+        }
+    }
 
     /** 转写不再按 ttsModels 标记或模型名拒绝:旧标记只作为序列化遗留数据保留,不影响运行时。 */
     @Test fun transcriptionHonorsNoTtsMarkingOrNameFilter() = runBlocking {

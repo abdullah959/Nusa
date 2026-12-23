@@ -21,6 +21,30 @@ class KeepAwakeTest {
     }
 
     @Test
+    fun expiredReleaseCannotDropLockAfterResume() = runTest {
+        val lock = FakeLock()
+        val awake = KeepAwake(lock, backgroundScope)
+        awake.onState(TaskState.Running(1, ""))
+        awake.onState(TaskState.WaitingTakeover("login", "请登录"))
+        advanceTimeBy(KeepAwake.GRACE_MS)
+
+        // 让已到期的回调等在状态锁外，模拟它刚结束 delay 时任务先恢复。
+        val timer = Thread { testScheduler.runCurrent() }
+        synchronized(awake) {
+            timer.start()
+            val deadline = System.nanoTime() + 5_000_000_000L
+            while (timer.isAlive && timer.state != Thread.State.BLOCKED && System.nanoTime() < deadline) {
+                Thread.yield()
+            }
+            assertEquals(Thread.State.BLOCKED, timer.state)
+            awake.onState(TaskState.Running(2, ""))
+        }
+        timer.join(5000)
+        assertFalse(timer.isAlive)
+        assertTrue(lock.held)
+    }
+
+    @Test
     fun holdsWhileRunningAndReleasesAtEnd() = runTest {
         val lock = FakeLock()
         val awake = KeepAwake(lock, backgroundScope)

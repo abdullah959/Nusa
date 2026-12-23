@@ -65,7 +65,7 @@ class McpConnectorStateTest {
         override fun hostPath(workspace: String, sandboxPath: String, forWrite: Boolean): java.io.File? = null
         override val files = WorkspaceFileGate(NioFdSys)
         override fun hostRoot(workspace: String, normalized: String, forWrite: Boolean): Pair<java.io.File, String>? = null
-        override suspend fun share(file: java.io.File, name: String): String = ""
+        override suspend fun share(file: java.io.File, name: String, download: Boolean): String = ""
         override fun freeBytes(): Long = 1L shl 30
         override fun workspaceBytes(workspace: String): Long = 0
         override fun saveOutput(workspace: String, text: String): String = ""

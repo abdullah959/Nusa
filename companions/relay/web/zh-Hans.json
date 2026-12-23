@@ -10,7 +10,7 @@
   "unpair": "解除手机配对",
   "pairingCode": "配对码",
   "codeHint": "五分钟内有效，只能使用一次。",
-  "phoneHint": "在 Mika 中打开「设置 → 连接电脑 → 远程」，填写网关地址和配对码，再开启远程访问。",
+  "phoneHint": "在 Mika 中打开「设置 → 让 AI 用 Mika → 其他连接方式 → 自建网关」，填写网关地址和配对码，再开启远程访问。",
   "aboutTitle": "关于此连接",
   "accessTitle": "由手机校验访问权限",
   "accessBody": "局域网、远程 CLI 和 MCP 使用同一个手机访问令牌。网关不生成、不校验、不保存该令牌。",
@@ -32,5 +32,8 @@
   "invalidRequest": "无法完成此请求，请刷新页面后重试。",
   "rateLimited": "尝试次数过多，请稍等一分钟再试。",
   "storageError": "无法保存配对，请检查服务器的数据目录。",
-  "confirmHint": "请再次输入管理密钥，确认解除配对。"
+  "confirmHint": "请再次输入管理密钥，确认解除配对。",
+  "oauthOfflineTitle": "手机现在连不上",
+  "oauthOfflineBody": "在手机 Mika 的 设置 › 让 AI 用 Mika › 其他连接方式 › 自建网关 里打开「允许远程访问」，再回到 AI 里重新连接。",
+  "oauthUpdateBody": "手机上的 Mika 版本太旧，还不能给网页版 AI 授权。升级 Mika 后回到 AI 里重新连接。"
 }

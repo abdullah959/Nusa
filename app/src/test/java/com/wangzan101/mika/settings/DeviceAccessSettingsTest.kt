@@ -12,11 +12,11 @@ class DeviceAccessSettingsTest {
     private val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
     private fun settings() = DeviceAccessSettings(tmp.root, AesGcmKeyCipher { key })
 
-    @Test fun defaultsClosedAndPersistsEncrypted() {
+    @Test fun defaultsOpenAndPersistsEncrypted() {
         val s = settings()
-        assertFalse(s.enabled)
+        assertTrue(s.enabled)
+        assertTrue(s.localEnabled)
         s.setCredential(CredentialKind.Password, "Test pass!4")
-        s.setEnabled(true)
         assertFalse(tmp.root.resolve("device-access.bin").readText(Charsets.ISO_8859_1).contains("Test pass!4"))
         val reloaded = settings()
         assertTrue(reloaded.enabled)
@@ -52,22 +52,14 @@ class DeviceAccessSettingsTest {
         assertNull(settings().credential())
     }
 
-    @Test fun localSwitchPersistsIndependentlyWithItsOwnAttemptLatch() {
+    /** 一个开关管本机和远程;两个占位仍互不通:远程占位不挡本机占位,本机占位也只放一次且随重启存活。 */
+    @Test fun oneSwitchServesBothSourcesWithSeparateAttemptLatches() {
         val s = settings(); s.setCredential(CredentialKind.Pin, "123456")
-        s.setLocalEnabled(true)
-        assertFalse(s.enabled)
+        s.setEnabled(false)
+        assertFalse(s.enabled); assertFalse(s.localEnabled); assertFalse(settings().localEnabled)
         s.setEnabled(true)
-        assertTrue(s.localEnabled)
-        // 两个开关独立持久化:重载后各自保持,谁也不带动谁
-        val reloaded = settings()
-        assertTrue(reloaded.enabled)
-        assertTrue(reloaded.localEnabled)
-        reloaded.setLocalEnabled(false)
-        assertFalse(settings().localEnabled)
-        assertTrue(settings().enabled)
-        settings().setLocalEnabled(true)
-        // blocked 占位互不通:远程占位不挡本机占位,本机占位也只放一次且随重启存活
         val latching = settings()
+        assertTrue(latching.localEnabled)
         latching.credential()!!.use { assertTrue(latching.beginAttempt(it)) }
         assertTrue(latching.attemptBlocked)
         assertTrue(latching.beginLocalAttempt())
@@ -78,6 +70,22 @@ class DeviceAccessSettingsTest {
         fresh.credential()!!.use { assertFalse(fresh.beginAttempt(it)) }
     }
 
+    /** 旧文件是远程、本机两个开关:任一开着或存过锁屏密码就算开,两个都关、没存密码的保持关。 */
+    @Test fun oldTwoSwitchFilesMigrateToTheOneSwitch() {
+        fun old(remote: Boolean, local: Boolean, pin: Boolean): Boolean {
+            val o = buildString {
+                append("""{"enabled":$remote,"local_enabled":$local,"blocked":false,"local_blocked":false""")
+                append(if (pin) ""","revision":"r1","kind":"Pin","credential":"123456"}""" else ""","revision":""}""")
+            }
+            tmp.root.resolve("device-access.bin").writeBytes(AesGcmKeyCipher { key }.encrypt(o.toByteArray()))
+            return settings().enabled
+        }
+        assertTrue(old(remote = true, local = false, pin = false))
+        assertTrue(old(remote = false, local = true, pin = false))
+        assertTrue(old(remote = false, local = false, pin = true))
+        assertFalse(old(remote = false, local = false, pin = false))
+    }
+
     @Test fun corruptCiphertextAndLostKeyFailClosed() {
         val s = settings(); s.setCredential(CredentialKind.Pin, "123456"); s.setEnabled(true)
         val other = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
@@ -85,5 +93,30 @@ class DeviceAccessSettingsTest {
         tmp.root.resolve("device-access.bin").writeText("broken")
         assertFalse(settings().enabled)
         assertNull(settings().credential())
+    }
+
+    /** 「锁屏时在虚拟屏上办」默认开、随重启存活,与「亮屏和解锁」互不带动。 */
+    @Test fun virtualDisplayWhileLockedPersistsIndependently() {
+        val s = settings()
+        assertTrue(s.config.value.virtualDisplayWhileLocked)
+        s.setVirtualDisplayWhileLocked(false)
+        assertFalse(s.config.value.virtualDisplayWhileLocked)
+        assertFalse(settings().config.value.virtualDisplayWhileLocked)
+        s.setEnabled(false)
+        assertFalse(s.config.value.virtualDisplayWhileLocked)
+        assertFalse(s.enabled)
+    }
+
+    /** 0.1.66 留下的「默认关 false」旧文件,升级后按默认开处理;迁过之后用户主动关才保存成关。 */
+    @Test fun virtualDisplayWhileLockedMigratesOldDefaultOffToOn() {
+        fun oldWithFalse(): DeviceAccessSettings {
+            val o = """{"unlock":true,"virtual_display_while_locked":false,"blocked":false,"local_blocked":false,"revision":""}"""
+            tmp.root.resolve("device-access.bin").writeBytes(AesGcmKeyCipher { key }.encrypt(o.toByteArray()))
+            return settings()
+        }
+        assertTrue(oldWithFalse().config.value.virtualDisplayWhileLocked)
+        val s = oldWithFalse()
+        s.setVirtualDisplayWhileLocked(false)
+        assertFalse(settings().config.value.virtualDisplayWhileLocked)
     }
 }

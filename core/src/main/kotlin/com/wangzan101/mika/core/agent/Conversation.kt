@@ -59,6 +59,11 @@ data class Turn(
     val edited: Boolean = false,
     /** 这句话改前的各个版本(从旧到新,有上限);原地编辑和编辑后重发都留着。 */
     val editHistory: List<String> = emptyList(),
+    /**
+     * 这句话是从哪个别的 AI 转来的(给人看的名字,如 Claude);在 Mika 里说的为 null。
+     * 前台和外部看到的对话文字都标出来(见 [com.wangzan101.mika.core.frontdesk.DeskTranscript]),界面在气泡上方写「经 …」。
+     */
+    val via: String? = null,
 )
 
 object Conversation {

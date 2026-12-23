@@ -11,6 +11,7 @@ import com.wangzan101.mika.settings.VoiceChoice
 import com.wangzan101.mika.settings.VoiceSettings
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReadAloudTest {
@@ -30,8 +31,7 @@ class ReadAloudTest {
 
     @Test fun enabledVoiceUsesSettingsAndDisablingBlocksTheNextCall() = runTest {
         val settings = VoiceSettings(MemoryPrefs())
-        settings.setChoice(VoiceChoice("p", "m", TtsProtocol.OpenAiSpeech, "alloy", 1.2f, streaming = true))
-        settings.setMaxChars(4)
+        settings.setChoice(VoiceChoice("p", "m", TtsProtocol.OpenAiSpeech, "alloy", 1.2f))
         val requests = mutableListOf<TtsRequest>()
         var resolved = 0
         val streamingChoices = mutableListOf<Boolean>()
@@ -56,8 +56,9 @@ class ReadAloudTest {
         speak()
 
         assertEquals(1, resolved)
-        assertEquals(listOf(true), streamingChoices)
-        assertEquals(listOf(TtsRequest("answ", "alloy", 1.2f, "wav")), requests)
+        // 不是原速时不流式
+        assertEquals(listOf(false), streamingChoices)
+        assertEquals(listOf(TtsRequest("answer", "alloy", 1.2f, "wav")), requests)
     }
 
     @Test fun longStreamingReplyKeepsShortParagraphsAndCompleteListItemsTogether() = runTest {
@@ -71,7 +72,7 @@ class ReadAloudTest {
         assertEquals(listOf(intro + firstItems, remainingItems + closing).map { TtsRequest(it, "alloy", 1f, "wav") }, requests)
     }
 
-    @Test fun splittingAndTheCharacterLimitPreserveWholeGraphemes() = runTest {
+    @Test fun splittingPreservesWholeGraphemes() = runTest {
         val beforeEmoji = "甲".repeat(75) + "aa"
         val first = beforeEmoji + "👩‍💻"
         val text = first + "乙".repeat(77)
@@ -80,7 +81,18 @@ class ReadAloudTest {
 
         assertEquals(first, requests.first().text)
         assertEquals(text, requests.joinToString("") { it.text })
-        assertEquals(beforeEmoji, streamingRequests(text, maxChars = first.length - 1).single().text)
+    }
+
+    /** 不限字数:再长的回答也整条读完;不能流式的模型同样分段,每段都在单次请求的长度以内。 */
+    @Test fun longReplyIsReadInFullInSegmentsForEveryModel() = runTest {
+        val text = ("这是一句很普通的话，用来凑长度。".repeat(4) + "\n\n").repeat(60) + "Plain English sentences follow here. ".repeat(80)
+        for (model in listOf(streamingModel(), wholeModel())) {
+            val requests = streamingRequests(text, model)
+            assertTrue(text.length > 4000)
+            assertTrue(requests.size > 10)
+            assertEquals(text.replace(Regex("\\s+"), ""), requests.joinToString("") { it.text }.replace(Regex("\\s+"), ""))
+            assertTrue(requests.all { it.text.length <= 228 })
+        }
     }
 
     @Test fun longLatinReplySplitsBetweenWords() = runTest {
@@ -99,19 +111,25 @@ class ReadAloudTest {
         assertEquals(listOf("首段。", "末段。"), streamingRequests(text).map { it.text.trim() })
     }
 
-    private suspend fun streamingRequests(text: String, maxChars: Int = 2000): List<TtsRequest> {
+    private fun streamingModel() = object : StreamingTtsModel {
+        override val name = "test"
+        override val capabilities = TtsCapabilities()
+        override suspend fun synthesize(request: TtsRequest) = error("playback is injected")
+        override fun streamAudio(request: TtsRequest) = error("playback is injected")
+    }
+
+    private fun wholeModel() = object : TtsModel {
+        override val name = "whole"
+        override val capabilities = TtsCapabilities()
+        override suspend fun synthesize(request: TtsRequest) = error("playback is injected")
+    }
+
+    private suspend fun streamingRequests(text: String, model: TtsModel = streamingModel()): List<TtsRequest> {
         val settings = VoiceSettings(MemoryPrefs())
-        settings.setChoice(VoiceChoice("p", "m", TtsProtocol.OpenAiSpeech, "alloy", streaming = true))
-        settings.setMaxChars(maxChars)
-        val streamingModel = object : StreamingTtsModel {
-            override val name = "test"
-            override val capabilities = TtsCapabilities()
-            override suspend fun synthesize(request: TtsRequest) = error("playback is injected")
-            override fun streamAudio(request: TtsRequest) = error("playback is injected")
-        }
+        settings.setChoice(VoiceChoice("p", "m", TtsProtocol.OpenAiSpeech, "alloy"))
         val requests = mutableListOf<List<TtsRequest>>()
         readAloud(text, settings,
-            model = { _, _ -> streamingModel },
+            model = { _, _ -> model },
             play = { _, batch, streaming ->
                 assertEquals(true, streaming)
                 requests += batch

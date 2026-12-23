@@ -22,6 +22,8 @@ class StringResourcesTest {
         Other("values-ko", Locale.KOREAN, setOf("other")),
         Other("values-ar", Locale.forLanguageTag("ar"), setOf("zero", "one", "two", "few", "many", "other")),
         Other("values-fa", Locale.forLanguageTag("fa"), setOf("one", "other")),
+        Other("values-ug", Locale.forLanguageTag("ug"), setOf("one", "other")),
+        Other("values-b+ug+Latn", Locale.forLanguageTag("ug-Latn"), setOf("one", "other")),
         Other("values-es", Locale.forLanguageTag("es"), setOf("one", "many", "other")),
         Other("values-pt", Locale.forLanguageTag("pt"), setOf("one", "many", "other")),
         Other("values-ru", Locale.forLanguageTag("ru"), setOf("one", "few", "many", "other")),
@@ -99,8 +101,14 @@ class StringResourcesTest {
     @Test
     fun otherLanguagesHaveNoChineseLeftOver() {
         val cjk = Regex("[\\u4e00-\\u9fff]")
+        // 维吾尔语面向国内用户:要照着屏幕找的中文名字(小红书、群名、小爱通话)保留原文
+        val uyghurLiterals = setOf(
+            "chat_example_follow", "chat_example_follow_title", "chat_example_follow_blurb", "chat_example_group_summary",
+            "calls_audio_conflict_hint_xiaomi",
+        )
         for (o in others.filter { it.folder != "values-ja" }) {
-            val left = o.texts.strings.filter { (_, v) -> cjk.containsMatchIn(v) }.keys +
+            val allowed = if ("ug" in o.folder) uyghurLiterals else emptySet()
+            val left = o.texts.strings.filter { (k, v) -> k !in allowed && cjk.containsMatchIn(v) }.keys +
                 o.texts.plurals.filter { (_, forms) -> forms.values.any(cjk::containsMatchIn) }.keys
             assertEquals(o.folder, emptySet<String>(), left)
         }
@@ -159,6 +167,12 @@ class StringResourcesTest {
         assertEquals(AppLanguage.Arabic, of("ar"))
         assertEquals(AppLanguage.Arabic, of("ar-MA"))
         assertEquals(AppLanguage.Persian, of("fa-IR"))
+        // 维吾尔语:明写 Latn 才是拉丁维文,其余(含只写地区)是阿拉伯维文
+        assertEquals(AppLanguage.Uyghur, of("ug"))
+        assertEquals(AppLanguage.Uyghur, of("ug-CN"))
+        assertEquals(AppLanguage.Uyghur, of("ug-Arab-CN"))
+        assertEquals(AppLanguage.UyghurLatin, of("ug-Latn"))
+        assertEquals(AppLanguage.UyghurLatin, of("ug-Latn-CN"))
         assertEquals(AppLanguage.Vietnamese, of("vi-VN"))
         // 其他语言只看语言代码,地区不管
         assertEquals(AppLanguage.Japanese, of("ja-JP"))
@@ -168,6 +182,17 @@ class StringResourcesTest {
         // 印尼语:现行代码和安卓 Locale 还在用的旧代码都认
         assertEquals(AppLanguage.Indonesian, of("id-ID"))
         assertEquals(AppLanguage.Indonesian, of("in-ID"))
+    }
+
+    @Test
+    fun spokenTagKeepsSystemLanguageWhenFollowingSystem() {
+        val hebrew = Locale.forLanguageTag("he-IL")
+        // 选定语言照旧给它的标签
+        assertEquals("en", AppLanguage.spokenTag(AppLanguage.English, hebrew))
+        assertEquals("zh-Hans", AppLanguage.spokenTag(AppLanguage.SimplifiedChinese, hebrew))
+        // 跟随系统时直接用系统语言:希伯来语界面没有译文,但说话标签仍是希伯来语,不再落回英语
+        assertEquals("he-IL", AppLanguage.spokenTag(AppLanguage.System, hebrew))
+        assertEquals("en-US", AppLanguage.spokenTag(AppLanguage.System, Locale.forLanguageTag("en-US")))
     }
 
     @Test

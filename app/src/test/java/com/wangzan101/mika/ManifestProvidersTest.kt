@@ -162,6 +162,11 @@ class ManifestProvidersTest {
         assertEquals("", a.getAttributeNS(androidNs, "taskAffinity"))
     }
 
+    /** 能力层按组件名打开主界面,这个名字和主界面的类一致。 */
+    @Test fun mainPageClassNameMatchesMainActivity() {
+        assertEquals(com.wangzan101.mika.ui.MainActivity::class.java.name, com.wangzan101.mika.cap.phone.shell.SystemIntents.MAIN_PAGE_CLASS)
+    }
+
     @Test fun capsuleTileIsBoundOnlyByAndroidQuickSettings() {
         val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
             .newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
@@ -235,5 +240,18 @@ class ManifestProvidersTest {
     fun helperEntryClassExists() {
         val c = Class.forName(com.wangzan101.mika.core.device.shell.HelperHandoff.HELPER_CLASS, false, javaClass.classLoader)
         assertTrue(c.methods.any { it.name == "main" && java.lang.reflect.Modifier.isStatic(it.modifiers) })
+    }
+
+    /** Skydive 虚拟屏桌面页单任务复用,再次唤起进搜索时走 onNewIntent 不堆叠实例。 */
+    @Test
+    fun skydiveHomeActivityReusesSingleTaskOnOwnAffinity() {
+        val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+            .newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
+        val activities = doc.getElementsByTagName("activity")
+        val home = (0 until activities.length).map { activities.item(it) as Element }
+            .single { it.getAttributeNS(androidNs, "name") == ".skydive.SkydiveHomeActivity" }
+        assertEquals("singleTask", home.getAttributeNS(androidNs, "launchMode"))
+        assertEquals("true", home.getAttributeNS(androidNs, "excludeFromRecents"))
+        assertEquals("\${applicationId}.skydive", home.getAttributeNS(androidNs, "taskAffinity"))
     }
 }

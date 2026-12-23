@@ -19,7 +19,7 @@ import com.wangzan101.mika.core.run.StoredRun
 import com.wangzan101.mika.core.run.DeliveryRecord
 import com.wangzan101.mika.core.run.DeliveryState
 import com.wangzan101.mika.core.run.MemoryOutboxStore
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest

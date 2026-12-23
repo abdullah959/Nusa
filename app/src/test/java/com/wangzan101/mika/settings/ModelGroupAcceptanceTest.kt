@@ -1,6 +1,7 @@
 package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.agent.GroupPool
+import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.model.Capabilities
 import com.wangzan101.mika.core.model.ChatModel
 import com.wangzan101.mika.core.model.GroupMember
@@ -12,6 +13,7 @@ import com.wangzan101.mika.core.model.ModelReply
 import com.wangzan101.mika.core.model.ModelRole
 import com.wangzan101.mika.core.model.ModelSession
 import com.wangzan101.mika.core.model.Part
+import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.core.model.StopReason
 import com.wangzan101.mika.core.model.ToolSpec
 import com.wangzan101.mika.core.model.Usage
@@ -46,16 +48,27 @@ class ModelGroupAcceptanceTest {
         }
     }
 
-    private fun caps() = Capabilities(toolCalls = true, vision = false, contextTokens = 100_000, reasoning = false)
-
-    private fun ProviderStore.twoProviderGroup(): Pair<Provider, Provider> {
+    private fun ProviderStore.twoProviderGroup(vision: Boolean = false): Pair<Provider, Provider> {
         val a = connect("A", ProviderConfig.Kind.OpenAiCompat, "https://a.test/v1", "ka", listOf(ListedModel("m1")))
         val b = connect("B", ProviderConfig.Kind.OpenAiCompat, "https://b.test/v1", "kb", listOf(ListedModel("m2")))
-        val a1 = ensureConfig(a.id, "m1", caps())!!
-        val b1 = ensureConfig(b.id, "m2", caps())!!
+        val capabilities = Capabilities(toolCalls = true, vision = vision, contextTokens = 100_000, reasoning = false)
+        val a1 = ensureConfig(a.id, "m1", capabilities)!!
+        val b1 = ensureConfig(b.id, "m2", capabilities)!!
         assertTrue(saveGroup(ModelGroup("g", "主力兜底", members = listOf(GroupMember(a1, 0), GroupMember(b1, 1)))))
         assertTrue(choose(ModelRole.Main, RoleChoice.Group("g")))
         return a to b
+    }
+
+    @Test
+    fun screenshotSkipsPrimaryAfterVisionIsDisabled() = runTest {
+        val s = store()
+        val (a, _) = s.twoProviderGroup(vision = true)
+        assertTrue(s.setModelVision(a.id, "m1", false))
+
+        val pool = s.primaryModelFor(ModelRole.Main) as GroupPool
+        val screenshot = Message(Role.User, listOf(Part.Image("aGk=", screenshotId = 1)), Author.User)
+        pool.complete("s", listOf(screenshot), emptyList())
+        assertEquals(mapOf("m2" to 1), calls)
     }
 
     @Test
@@ -103,4 +116,4 @@ class ModelGroupAcceptanceTest {
 
 /** 测试里的用户消息短写法;Author 必须写明,这里统一用 User。 */
 private fun userMessage(text: String): Message =
-    Message(com.wangzan101.mika.core.model.Role.User, listOf(Part.Text(text)), com.wangzan101.mika.core.model.Author.User)
+    Message(Role.User, listOf(Part.Text(text)), Author.User)

@@ -90,7 +90,8 @@ class SettingsSearchIndexTest {
         assertEquals("plans", SettingsSearch.search(items, "定时").first().item.entry.id)
         assertEquals("proxy", SettingsSearch.search(items, "代理").first().item.entry.id)
         assertEquals("appearance", SettingsSearch.search(items, "深色").first().item.entry.id)
-        assertEquals("token_budget", SettingsSearch.search(items, "Token 预算").first().item.entry.id)
+        // 每个任务的 Token 预算、显示任务费用不再是设置项
+        assertTrue(entries.none { it.id == "task_token_budget" || it.id == "show_task_cost" })
         assertEquals("helper", SettingsSearch.search(items, "无线调试").first().item.entry.id)
         assertEquals("helper", SettingsSearch.search(items, "内置助手").first().item.entry.id)
         assertEquals("voice_tts", SettingsSearch.search(items, "朗读").first().item.entry.id)
@@ -102,20 +103,29 @@ class SettingsSearchIndexTest {
         assertTrue(sandbox.path.startsWith(ResFileTexts.chinese.strings.getValue("settings_advanced")))
     }
 
-    /** 任务运行只有一页:操作节奏、Token 预算、显示费用搜到后都打开任务运行并定位到那一项。 */
+    /** 自主模式、操作节奏搜到后打开手机操作并定位;口袋模式不再是设置,搜不到。 */
     @Test
-    fun duringWorkItemsLiveOnTheOnePage() {
-        for (key in listOf(SettingsFocusKey.OPERATING_PACE, SettingsFocusKey.TOKEN_BUDGET, SettingsFocusKey.SHOW_TASK_COST)) {
+    fun workItemsLiveInPhoneOpsAndModels() {
+        for (key in listOf(SettingsFocusKey.AUTONOMOUS, SettingsFocusKey.OPERATING_PACE)) {
             val e = entries.single { it.id == key }
-            assertEquals(key, SettingsDestination.Page(SettingsPage.DuringWork, key), e.destination)
-            assertEquals(key, com.wangzan101.mika.R.string.settings_during_work, e.path.last())
+            assertEquals(key, SettingsDestination.Page(SettingsPage.PhoneOps, key), e.destination)
         }
+        assertTrue(entries.none { it.id == "pocket_guard" })
+    }
+
+    /** 系统权限搜到后都落到权限页那一行,不再落到手机操作、各功能页。 */
+    @Test
+    fun permissionsLiveInPermissionsPage() {
+        for (key in listOf(
+            SettingsFocusKey.ACCESSIBILITY, SettingsFocusKey.PERM_NOTIFICATIONS, SettingsFocusKey.SCREEN_OFF_BATTERY,
+            SettingsFocusKey.SCREEN_OFF_ALARM, SettingsFocusKey.PERM_NOTIFICATION_ACCESS, SettingsFocusKey.PERM_PHONE, SettingsFocusKey.PERM_CONTACTS,
+        )) assertEquals(key, SettingsDestination.Page(SettingsPage.Permissions, key), entries.single { it.id == key }.destination)
     }
 
     /** 侧栏格子里的功能不在设置里;搜索照样找得到,位置写「侧栏」,不写一个设置里找不到的分组。 */
     @Test
     fun sidebarFeaturesAreFoundUnderTheSidebar() {
-        val sidebar = listOf("plans", "miniapps", "files", "recommendations", "checklists")
+        val sidebar = listOf("plans", "miniapps", "files", "recommendations")
         for (id in sidebar) {
             val e = entries.single { it.id == id }
             assertEquals(id, com.wangzan101.mika.R.string.settings_path_sidebar, e.path.first())
@@ -123,7 +133,7 @@ class SettingsSearchIndexTest {
         assertTrue(entries.filter { it.id !in sidebar }.none { it.path.firstOrNull() == com.wangzan101.mika.R.string.settings_path_sidebar })
     }
 
-    /** 首页不写组名,搜索路径也不写:路径里只有上级页(模型、高级、任务运行……)或「侧栏」。 */
+    /** 首页不写组名,搜索路径也不写:路径里只有上级页(模型、高级、手机操作……)或「侧栏」。 */
     @Test
     fun pathsNeverNameHomeGroups() {
         val groupNames = setOf("能力", "远程", "偏好", "系统", "数据与隐私")

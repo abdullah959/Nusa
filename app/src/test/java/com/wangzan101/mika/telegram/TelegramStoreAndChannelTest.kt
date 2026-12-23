@@ -67,25 +67,40 @@ class TelegramStoreAndChannelTest {
     }
 
     @Test
-    fun `unlock grant fails closed across rebind and disable`() {
+    fun `only the bound owner in the private thread can unlock`() {
+        assertFalse(store.canUnlock(ChannelPeer(TelegramChannel.ID, "1", "t")))
         store.saveAccount(testAccount)
+        assertFalse(store.canUnlock(ChannelPeer(TelegramChannel.ID, testAccount.ownerUserId.toString(), "t")))
         store.setEnabled(true)
         val peer = store.messagePeer(testAccount)!!
-        assertFalse(store.canUnlock(peer))
-
-        store.setUnlockAllowed(true)
         assertTrue(store.canUnlock(peer))
+        assertFalse(store.canUnlock(null))
+        assertFalse(store.canUnlock(peer.copy(peerId = "999")))
+        assertFalse(store.canUnlock(peer.copy(threadId = "other-thread")))
+        assertFalse(store.canUnlock(peer.copy(channelId = "wechat")))
+        // 群里的消息不能解锁，主人本人发的也不行
+        assertFalse(store.canUnlock(peer.copy(group = "-100")))
 
-        // Disabling receiving immediately revokes unlock permission
+        // 关掉接收立刻停止解锁
         store.setEnabled(false)
         assertFalse(store.canUnlock(peer))
 
-        // Re-binding a different owner revokes unlock grant
+        // 换了主人，旧线程不能再解锁
         store.setEnabled(true)
-        store.setUnlockAllowed(true)
         assertTrue(store.canUnlock(peer))
         store.saveAccount(testAccount.copy(ownerUserId = 888L, ownerChatId = 888L))
         assertFalse(store.canUnlock(peer))
+
+        store.clear()
+        assertFalse(store.canUnlock(peer))
+    }
+
+    @Test
+    fun `leftover per-channel grant file is removed on open`() {
+        val dir = tmp.newFolder("tg-legacy")
+        val grantFile = java.io.File(dir, "unlock.json").apply { writeText("""{"allowed":true}""") }
+        TelegramStore(dir, passThroughCipher)
+        assertFalse(grantFile.exists())
     }
 
     @Test
@@ -391,6 +406,65 @@ class TelegramStoreAndChannelTest {
         // 视频那一条记成已处理;待确认的只剩任务那一条
         assertTrue(store.hasMessage("tg-777-1"))
         assertEquals(1, store.pending().size)
+        reg.close()
+    }
+
+    /**
+     * 回复一条语音、文件、视频再写一句话:被回复的附件 Mika 收不了,和这条消息自己带附件一样回一句提示,
+     * 不丢下附件按那句话起任务(#1535 给微信修的同一形态);只点回复不写字也一样有提示。回复文字消息照旧带引用起任务。
+     */
+    @Test
+    fun `replying to a voice, file or video message gets an unsupported notice instead of a task without the attachment`() = runBlocking {
+        store.saveAccount(testAccount)
+        store.setEnabled(true)
+        val received = mutableListOf<ChannelInput>()
+        val notices = mutableListOf<Delivery.Notice>()
+        val api = TelegramApi(OkHttpClient(), baseUrl = server.url("/").toString().trimEnd('/'))
+        val channel = TelegramChannel(store, api, log = {}, reportImageFailure = { _, n -> notices += n })
+        val reg = channel.start(ChannelInputSink { received += it })
+        fun replied(updateId: Int, messageId: Int, text: String?, repliedId: Int, repliedFields: String) =
+            """{"update_id":$updateId,"message":{"message_id":$messageId,"from":{"id":777,"is_bot":false},"chat":{"id":777,"type":"private"}${if (text == null) "" else ",\"text\":\"$text\""},"reply_to_message":{"message_id":$repliedId,"from":{"id":777,"is_bot":false},"chat":{"id":777,"type":"private"}$repliedFields}}}"""
+        server.enqueue(MockResponse().setBody(updatesBody(
+            replied(30, 6, "summarize", 5, ",\"voice\":{\"file_id\":\"v5\"}"),
+            replied(31, 8, "summarize", 7, ",\"caption\":\"the report\",\"document\":{\"file_id\":\"d7\",\"mime_type\":\"application/pdf\"}"),
+            replied(32, 10, null, 9, ",\"video\":{\"file_id\":\"v9\"}"),
+            replied(33, 12, "and this?", 11, ",\"text\":\"hello\""),
+        )))
+
+        channel.pollOnce()
+
+        val texts = received.filterIsInstance<ChannelInput.Text>()
+        assertEquals(1, texts.size)
+        assertEquals("and this?\n\n[Quoted: hello]", texts[0].text)
+        assertEquals(List(3) { "这类消息暂不支持，请发文字或图片。" }, notices.map { it.text })
+        assertEquals(34L, store.offset())
+        // 三条提示发出去就确认;待确认的只剩回复文字消息起的那一件任务
+        assertEquals(listOf("tg-777-12"), store.pending().map { it.messageId })
+        reg.close()
+    }
+
+    /** 这条消息自己带了图、又回复了一条语音:图片本身就是内容,照常起任务(引用里的附件进不来,和改动之前一样)。 */
+    @Test
+    fun `a photo sent while replying to a voice message still starts the task`() = runBlocking {
+        store.saveAccount(testAccount)
+        store.setEnabled(true)
+        val images = RecordingImageFiles()
+        val received = mutableListOf<ChannelInput>()
+        val notices = mutableListOf<Delivery.Notice>()
+        val api = TelegramApi(OkHttpClient(), baseUrl = server.url("/").toString().trimEnd('/'))
+        val channel = TelegramChannel(store, api, log = {}, imageFiles = images, reportImageFailure = { _, n -> notices += n })
+        val reg = channel.start(ChannelInputSink { received += it })
+        server.enqueue(MockResponse().setBody(updatesBody(
+            """{"update_id":40,"message":{"message_id":14,"from":{"id":777,"is_bot":false},"chat":{"id":777,"type":"private"},"caption":"look at this","photo":[{"file_id":"p14","width":100,"height":100}],"reply_to_message":{"message_id":13,"from":{"id":777,"is_bot":false},"chat":{"id":777,"type":"private"},"voice":{"file_id":"v13"}}}}""",
+        )))
+
+        channel.pollOnce()
+
+        val texts = received.filterIsInstance<ChannelInput.Text>()
+        assertEquals(1, texts.size)
+        assertTrue(texts[0].text, texts[0].text.startsWith("look at this"))
+        assertTrue(notices.isEmpty())
+        assertEquals(41L, store.offset())
         reg.close()
     }
 

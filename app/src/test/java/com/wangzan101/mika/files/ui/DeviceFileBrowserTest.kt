@@ -9,37 +9,37 @@ class DeviceFileBrowserTest {
     fun relativeSubdirReturnsNestedSubdirectoryWithoutRootPrefix() {
         assertEquals(
             "2026/Invoices",
-            relativeSubdir("/storage/emulated/0/Download/2026/Invoices/report.pdf", "/storage/emulated/0/Download"),
+            relativeSubdir("/folders/docs/2026/Invoices/report.pdf", "/folders/docs"),
         )
         assertEquals(
             "2026/Invoices",
-            relativeSubdir("/storage/emulated/0/Download/2026/Invoices/report.pdf", "/storage/emulated/0/Download/"),
+            relativeSubdir("/folders/docs/2026/Invoices/report.pdf", "/folders/docs/"),
         )
     }
 
     @Test
     fun relativeSubdirReturnsNullForDirectChildOrOutsideRoot() {
-        assertNull(relativeSubdir("/storage/emulated/0/Download/report.pdf", "/storage/emulated/0/Download"))
-        assertNull(relativeSubdir("/storage/emulated/0/Documents/report.pdf", "/storage/emulated/0/Download"))
-        assertNull(relativeSubdir("/storage/emulated/0/DownloadOther/a.pdf", "/storage/emulated/0/Download"))
-        assertNull(relativeSubdir("/storage/emulated/0/Download/a.pdf", null))
+        assertNull(relativeSubdir("/folders/docs/report.pdf", "/folders/docs"))
+        assertNull(relativeSubdir("/folders/other/report.pdf", "/folders/docs"))
+        assertNull(relativeSubdir("/folders/docsOther/a.pdf", "/folders/docs"))
+        assertNull(relativeSubdir("/folders/docs/a.pdf", null))
     }
 
     @Test
     fun crumbsIntoDirectoryBuildsIntermediateSegmentsFromSearchResult() {
-        val base = listOf(DeviceBreadcrumb("Download", "/sdcard/Download"))
+        val base = listOf(DeviceBreadcrumb("Download", "/folders/docs"))
         val entry = com.wangzan101.mika.core.workspace.DeviceFileEntry(
             name = "Invoices",
-            path = "/sdcard/Download/Work/Invoices",
+            path = "/folders/docs/Work/Invoices",
             isDirectory = true,
         )
         assertEquals(
             listOf(
-                DeviceBreadcrumb("Download", "/sdcard/Download"),
-                DeviceBreadcrumb("Work", "/sdcard/Download/Work"),
-                DeviceBreadcrumb("Invoices", "/sdcard/Download/Work/Invoices"),
+                DeviceBreadcrumb("Download", "/folders/docs"),
+                DeviceBreadcrumb("Work", "/folders/docs/Work"),
+                DeviceBreadcrumb("Invoices", "/folders/docs/Work/Invoices"),
             ),
-            crumbsIntoDirectory(base, "/sdcard/Download", entry),
+            crumbsIntoDirectory(base, "/folders/docs", entry),
         )
     }
 }

@@ -1,5 +1,6 @@
 package com.wangzan101.mika.calls
 
+import com.wangzan101.mika.core.model.Pcm16
 import java.util.Base64
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.*
@@ -17,15 +18,15 @@ import org.junit.Test
 class OpenAiCallProtocolTest {
     @Test fun streamingConversionIsIndependentOfChunkBoundaries() {
         val input = ByteArray(640) { (it * 17).toByte() }
-        val whole = CallPcm16To24().convert(input, input.size)
-        val stream = CallPcm16To24()
+        val whole = Pcm16.Upsampler16To24().convert(input, input.size)
+        val stream = Pcm16.Upsampler16To24()
         val pieces = input.toList().chunked(10).flatMap {
             stream.convert(it.toByteArray(), it.size).toList()
         }
         assertEquals(960, whole.size)
         assertArrayEquals(whole, pieces.toByteArray())
         assertArrayEquals(byteArrayOf(10, 0, 30, 0, 50, 0),
-            CallPcm16To24().convert(byteArrayOf(30, 0, 60, 0), 4))
+            Pcm16.Upsampler16To24().convert(byteArrayOf(30, 0, 60, 0), 4))
     }
 
     @Test fun connectUrlFollowsTheConfiguredEndpoint() {

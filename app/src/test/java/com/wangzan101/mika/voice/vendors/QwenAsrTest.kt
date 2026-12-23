@@ -1,6 +1,6 @@
 package com.wangzan101.mika.voice.vendors
 
-import com.wangzan101.mika.voice.Pcm16
+import com.wangzan101.mika.core.model.Pcm16
 import com.wangzan101.mika.voice.vendors.VendorHttp.path
 import com.wangzan101.mika.voice.vendors.VendorHttp.string
 import kotlinx.coroutines.runBlocking

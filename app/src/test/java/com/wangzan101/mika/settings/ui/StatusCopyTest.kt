@@ -15,7 +15,6 @@ import com.wangzan101.mika.chat.ui.ChatViewModel
 import com.wangzan101.mika.chat.ui.Exchange
 import com.wangzan101.mika.chat.ui.ExchangeStatus
 import com.wangzan101.mika.chat.ui.StepRow
-import com.wangzan101.mika.chat.ui.liveLine
 import com.wangzan101.mika.ui.firstThatStarts
 
 class StatusCopyTest {
@@ -83,9 +82,9 @@ class StatusCopyTest {
 
         val ex = Exchange("查电量", emptyList(), ExchangeStatus.Working, live = true)
         val replaying = ChatViewModel.reduce(ex, TaskState.Running(0, "按以往的做法操作", progress = RunProgress.Replay(2, 5)))
-        assertEquals("按以往的做法快速执行中（第 2/5 步）", liveLine(replaying))
+        assertEquals("按以往的做法快速执行中（第 2/5 步）", replaying.line)
         val batching = ChatViewModel.reduce(replaying, TaskState.Running(1, "一起做", "do_steps", RunProgress.Batch(3)))
-        assertEquals("一次执行 3 步", liveLine(batching))
+        assertEquals("一次执行 3 步", batching.line)
         // 步骤列表只列实际做过的事
         assertEquals(emptyList<StepRow>(), batching.steps)
     }

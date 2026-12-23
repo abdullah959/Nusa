@@ -7,7 +7,7 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import com.wangzan101.mika.record.RunStore
+import com.wangzan101.mika.record.RunRecordStore
 import com.wangzan101.mika.task.ui.RunTimelineViewModel
 import com.wangzan101.mika.task.ui.TaskReport
 import com.wangzan101.mika.task.ui.TaskReportViewModel
@@ -17,7 +17,7 @@ class TaskPlaybackActionsTest {
     @get:Rule val texts = ChineseTexts()
 
     @get:Rule val tmp = TemporaryFolder()
-    private val store by lazy { RunStore(tmp.root, { null }, 30, { 1_760_000_000_000L }) { it } }
+    private val store by lazy { RunRecordStore(tmp.root, { null }, 30, { 1_760_000_000_000L }) { it } }
 
     private fun report(events: List<RunEvent>, images: Map<Int, String>): TaskReport {
         val h = store.open("查询帖子")

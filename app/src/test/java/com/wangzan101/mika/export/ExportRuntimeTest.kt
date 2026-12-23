@@ -8,8 +8,8 @@ import com.wangzan101.mika.core.export.ExportContent
 import com.wangzan101.mika.core.export.ExportFileRef
 import com.wangzan101.mika.core.export.ExportIds
 import com.wangzan101.mika.core.export.ExportLabels
-import com.wangzan101.mika.core.export.ExportPresentation
 import com.wangzan101.mika.core.export.ExportSelection
+import com.wangzan101.mika.core.export.ExportWarning
 import com.wangzan101.mika.core.export.ExportSource
 import com.wangzan101.mika.core.export.ExportTurnRecord
 import kotlinx.coroutines.CompletableDeferred
@@ -42,7 +42,6 @@ class ExportRuntimeTest {
                 title = "title",
                 selection = ExportSelection("c1", setOf(ExportIds.answer(0)), allSelected = false),
                 content = ExportContent(),
-                presentation = ExportPresentation(),
                 formatId = "markdown",
                 onProgress = {},
             ) as ExportPreview.Text
@@ -64,13 +63,13 @@ class ExportRuntimeTest {
 
             val preview = processor.preview(
                 source, source, "title", ExportSelection("c1"), ExportContent(),
-                ExportPresentation(), "html",
+                "html",
             ) {}
             val html = preview as ExportPreview.Html
             try {
                 assertEquals("payload", File(html.directory, "assets/a b.txt").readText())
                 assertFalse(File(html.directory, "assets/gone.txt").exists())
-                assertTrue(html.warnings.any { it.code == "asset_missing" && it.detail == "gone.txt" })
+                assertTrue(html.warnings.any { it.code == ExportWarning.Code.AssetMissing && it.detail == "gone.txt" })
                 assertEquals("document.html", html.entry)
                 val document = File(html.directory, html.entry).readText()
                 assertTrue(document.contains("href=\"assets/a%20b.txt\""))
@@ -93,11 +92,11 @@ class ExportRuntimeTest {
 
             val html = processor.preview(
                 source, source, "title", ExportSelection("c1"), ExportContent(),
-                ExportPresentation(), "html",
+                "html",
             ) {} as ExportPreview.Html
             try {
                 assertFalse(File(html.directory, "assets/big.bin").exists())
-                assertTrue(html.warnings.any { it.code == "asset_too_large" && it.detail == "big.bin" })
+                assertTrue(html.warnings.any { it.code == ExportWarning.Code.AssetTooLarge && it.detail == "big.bin" })
                 assertTrue(
                     "document.html has no warning line for big.bin",
                     File(html.directory, html.entry).readText().contains("Too large: big.bin"),
@@ -122,14 +121,14 @@ class ExportRuntimeTest {
 
             val outcome = processor.export(
                 source, source, "title", ExportSelection("c1"), ExportContent(),
-                ExportPresentation(), "markdown", bundle = true,
+                "markdown", bundle = true,
             ) { file, _ ->
                 markdown = ZipFile(file).use { zip ->
                     zip.getInputStream(zip.getEntry("document.md")).use { it.readBytes().toString(Charsets.UTF_8) }
                 }
             }
 
-            assertEquals(listOf("asset_missing", "asset_too_large"), outcome.warnings.map { it.code })
+            assertEquals(listOf("asset_missing", "asset_too_large"), outcome.warnings.map { it.code.wire })
             assertTrue("document.md has no warning line for gone.txt", markdown.contains("Missing: gone.txt"))
             assertTrue("document.md has no warning line for big.bin", markdown.contains("Too large: big.bin"))
         } finally {
@@ -146,7 +145,7 @@ class ExportRuntimeTest {
 
             val html = processor.preview(
                 source, source, "title", ExportSelection("c1"), ExportContent(),
-                ExportPresentation(), "html",
+                "html",
             ) {} as ExportPreview.Html
             try {
                 assertTrue(File(html.directory, "assets/asset.txt").isFile)
@@ -158,7 +157,7 @@ class ExportRuntimeTest {
 
             val text = processor.preview(
                 source, source, "title", ExportSelection("c1"), ExportContent(),
-                ExportPresentation(), "markdown",
+                "markdown",
             ) {} as ExportPreview.Text
             assertTrue(text.truncated)
             assertEquals(200_000, text.text.length)
@@ -182,7 +181,7 @@ class ExportRuntimeTest {
             val job = launch(Dispatchers.Default) {
                 processor.export(
                     source, source, "title", ExportSelection("c1"), ExportContent(),
-                    ExportPresentation(), "html", bundle = true,
+                    "html", bundle = true,
                 ) { _, _ -> delivered = true }
             }
             withTimeout(5_000) { started.await() }
@@ -210,7 +209,7 @@ class ExportRuntimeTest {
             val job = launch(Dispatchers.Default) {
                 processor.preview(
                     source, source, "title", ExportSelection("c1"), ExportContent(),
-                    ExportPresentation(), "html",
+                    "html",
                 ) {}
             }
             withTimeout(5_000) { started.await() }

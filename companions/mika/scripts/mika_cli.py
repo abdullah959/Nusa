@@ -24,8 +24,9 @@ import urllib.parse
 import urllib.request
 import uuid
 
-VERSION = "0.1.0"
+VERSION = "0.1.0"  # pyproject.toml reads its version from here
 API = "/api/v1"
+API_VERSION = 1
 DEFAULT_PACKAGE = "com.wangzan101.mika"
 # Stable entry point kept in the APK for the CLI; internal classes behind it may move.
 SCREEN_INSPECT = "com.wangzan101.mika.shell.ScreenInspectMain"
@@ -41,9 +42,10 @@ MAX_ATTACH_FILES = 9
 # 下载单个结果文件时 CLI 自己的上限。手机能导出更大的文件(任务共享额度 500 MiB),
 # 所以超过这里不是手机给的尺寸不合法,是 CLI 不肯读——报错要说清是哪一边的上限。
 DOWNLOAD_LIMIT = 100 * 1024 * 1024
+# Only the statuses that end a task or need a person are known here; any other status,
+# including ones a newer phone adds, means the task is still in progress.
 HANDOFF = {"waiting_for_answer", "waiting_on_phone"}
 TERMINAL = {"done", "failed", "cancelled"}
-STATUSES = TERMINAL | HANDOFF | {"starting", "queued", "running", "paused"}
 RETRY_HINT = "Unlock the phone, open Mika once, then retry connect."
 
 
@@ -51,6 +53,10 @@ class CliError(Exception):
     def __init__(self, code, message, exit_code=2, **details):
         super().__init__(message)
         self.code, self.exit_code, self.details = code, exit_code, details
+
+
+class ReadTimeout(CliError):
+    """Only a timed-out read can be diagnosed after the HTTP request."""
 
 
 class RawExport(str):
@@ -132,9 +138,11 @@ class Client:
             finally:
                 exc.close()
             raise CliError(code, message, 1, http_status=exc.code) from None
-        except (urllib.error.URLError, OSError, http.client.HTTPException, ValueError):
+        except (urllib.error.URLError, OSError, http.client.HTTPException, ValueError) as exc:
             if mutation:
                 self.unknown(task_id)
+            if isinstance(exc, TimeoutError) or isinstance(getattr(exc, "reason", None), TimeoutError):
+                raise ReadTimeout("connection", "Mika did not respond in time; check the connection and run mika connect.") from None
             raise CliError("connection", "Could not read a valid response from Mika; check the connection and run mika connect.") from None
         except KeyboardInterrupt:
             if mutation:
@@ -155,10 +163,14 @@ class Client:
                 raise CliError("incompatible_api", "This Mika APK does not provide task API v1. Install a build with CLI support; no MCP fallback is used.") from None
             raise
         capabilities = info.get("capabilities")
-        if (type(info.get("api_version")) is not int or info["api_version"] != 1
+        if (not speaks_api(info)
                 or not isinstance(capabilities, list) or "tasks" not in capabilities):
             raise CliError("incompatible_api", "The phone does not advertise a compatible Mika task API v1.")
         return info
+
+
+def speaks_api(info):
+    return type(info.get("api_version")) is int and info["api_version"] == API_VERSION
 
 
 def adb_unavailable():
@@ -282,6 +294,20 @@ def progress(args, message):
         print("mika: " + message, file=sys.stderr, flush=True)
 
 
+def check_frozen(adb, package):
+    # Some phones freeze even foreground services. Only report a confirmed freezer group.
+    try:
+        pid = adb.run("shell", "pidof", package, timeout=2)
+        if not re.fullmatch(r"[0-9]+", pid):
+            return
+        groups = adb.run("shell", "cat", f"/proc/{pid}/cgroup", timeout=2)
+    except CliError:
+        return
+    if any(re.fullmatch(r"[0-9]+:freezer:/frozen", line) for line in groups.splitlines()):
+        raise CliError("device_frozen", "Android has frozen Mika. Wake the phone and open Mika. "
+                       "If this recurs with the screen off, check Mika's background battery restrictions.") from None
+
+
 @contextlib.contextmanager
 def connection(args, secrets):
     if args.url:
@@ -310,6 +336,7 @@ def connection(args, secrets):
         except CliError as exc:
             if exc.code != "adb":
                 raise
+            check_frozen(adb, package)
             raise CliError("adb", "Mika's phone bootstrap did not complete. " + RETRY_HINT) from None
     try:
         info = json.loads(adb.run("shell", "cat", phone_files + "/mcp-usb.json"))
@@ -326,7 +353,7 @@ def connection(args, secrets):
     boot = adb.run("shell", "settings", "get", "global", "boot_count")
     if not boot.isdigit() or info.get("boot") != boot:
         raise CliError("stale_connection", "The phone has rebooted; run mika connect to obtain current connection information.")
-    if type(info.get("api_version")) is not int or info["api_version"] != 1:
+    if not speaks_api(info):
         raise CliError("incompatible_api", "This Mika APK does not advertise task API v1; install a build with CLI support.")
     port = info.get("port")
     if type(port) is not int or not 1 <= port <= 65535:
@@ -336,6 +363,9 @@ def connection(args, secrets):
         raise CliError("adb", "ADB did not return a valid temporary forwarding port.")
     try:
         yield Client("http://127.0.0.1:" + local + API, token, args.request_timeout), {"transport": "adb", "device": adb.device}
+    except ReadTimeout:
+        check_frozen(adb, package)
+        raise
     finally:
         # Never remove all forwards or a mapping created by another invocation.
         try:
@@ -357,7 +387,7 @@ def text_input(text, filename, label):
 
 def task_snapshot(result, client, *, mutation=False, task_id=None):
     if (not isinstance(result.get("task_id"), str) or not result["task_id"]
-            or not isinstance(result.get("status"), str) or result["status"] not in STATUSES):
+            or not isinstance(result.get("status"), str) or not result["status"]):
         if mutation:
             client.unknown(task_id)
         raise CliError("protocol", "Mika returned an invalid task snapshot.")
@@ -738,7 +768,7 @@ def execute(args, secrets):
             return {"connected": True, **transport, "api_version": info["api_version"], "server_version": info.get("server_version")}
         if args.command == "doctor":
             device = client.request("GET", "/device") if "device_state" in info.get("capabilities", []) else {"status": "unsupported"}
-            return {"connection": "ok", **transport, "api_version": 1, "device_state": device, "model_configuration": "unverified"}
+            return {"connection": "ok", **transport, "api_version": API_VERSION, "device_state": device, "model_configuration": "unverified"}
         if tool_body is not None:
             return phone_tool(client, info, args, tool_body)
         action = args.action
@@ -782,7 +812,7 @@ def export_chunks(client, task_id, events):
     """Read the export in chunks so every connection (LAN, USB, relay) stays under its per-reply limit."""
     suffix = "&events=jsonl" if events else ""
     for _ in range(3):
-        parts, offset, digest = [], 0, None
+        parts, offset, digest, total = [], 0, None, None
         while True:
             chunk = client.request("GET", "/tasks/" + task_id + "/export?offset=" + str(offset) + suffix)
             try:
@@ -790,12 +820,18 @@ def export_chunks(client, task_id, events):
                 size, following, sha = chunk["size"], chunk["next_offset"], chunk["sha256"]
             except (KeyError, TypeError, binascii.Error):
                 raise CliError("protocol", "Mika returned an invalid run export.") from None
-            if not isinstance(size, int) or size > EXPORT_LIMIT:
+            if type(size) is not int or size < 0:
+                raise CliError("protocol", "Mika returned an invalid run export.")
+            if size > EXPORT_LIMIT:
                 raise CliError("export_too_large", "The run record is larger than the CLI can read.")
-            if digest is None:
-                digest = sha
+            if total is None:
+                digest, total = sha, size
             if sha != digest or chunk.get("offset") != offset:
                 break  # The run grew between chunks; read it again from the start.
+            # Bound the bytes actually retained, including the last chunk.
+            end = offset + len(data)
+            if size != total or end > total or (following is None) != (end == total):
+                raise CliError("protocol", "Mika returned an invalid run export.")
             parts.append(data)
             if following is None:
                 raw = b"".join(parts)
@@ -805,7 +841,7 @@ def export_chunks(client, task_id, events):
                     return raw.decode("utf-8")
                 except UnicodeDecodeError:
                     raise CliError("protocol", "Mika returned an invalid run export.") from None
-            if not isinstance(following, int) or following != offset + len(data) or not data:
+            if type(following) is not int or following != end or not data:
                 raise CliError("protocol", "Mika returned an invalid run export.")
             offset = following
     raise CliError("export_changed", "The run kept changing while it was exported. Wait for the task to finish and export again.")
@@ -1026,7 +1062,7 @@ def main(argv=None):
                 setattr(args, key, default)
         if hasattr(args, "mika_package"):
             if args.command in {"devices", "notification-doctor"}:
-                raise CliError("arguments", "Put the Mika --package option on connect, doctor, screen, task or ui.")
+                raise CliError("arguments", "Mika's --package selects the Mika build over ADB; devices only lists phones and has no build to pick, and notification-doctor's --package names the app to inspect.")
             if args.url:
                 raise CliError("arguments", "The Mika --package option cannot be used with --url.")
         if args.url and args.adb_server_port is not None:

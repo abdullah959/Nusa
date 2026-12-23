@@ -1,6 +1,5 @@
 package com.wangzan101.mika.voice.model
 
-import com.wangzan101.mika.calls.CallAudioMode
 import com.wangzan101.mika.calls.CallVoiceProfile
 import com.wangzan101.mika.calls.VolcRealtimeCredentials
 import org.junit.Assert.assertEquals
@@ -132,34 +131,6 @@ class RealtimeSelectionControllerTest {
     }
 
     @Test
-    fun `audio verification is read and written per device and mode scope`() {
-        val catalog = migratedCatalog()
-        val controller = voiceTestEnvironment(catalog).realtime
-
-        assertFalse(controller.isAudioVerified(volcRef, CallAudioMode.DIRECT, "device-one"))
-        assertFalse(controller.isAudioVerified(volcRef, CallAudioMode.REDIRECT, "device-two"))
-        assertFalse(controller.isAudioVerified(openAiRef, CallAudioMode.DIRECT, "device-one"))
-
-        controller.markAudioVerified(volcRef, CallAudioMode.DIRECT, true, "device-one")
-        controller.markAudioVerified(volcRef, CallAudioMode.REDIRECT, true, "device-two")
-        controller.markAudioVerified(openAiRef, CallAudioMode.DIRECT, true, "device-one")
-
-        assertTrue(controller.isAudioVerified(volcRef, CallAudioMode.DIRECT, "device-one"))
-        assertTrue(controller.isAudioVerified(volcRef, CallAudioMode.REDIRECT, "device-two"))
-        assertTrue(controller.isAudioVerified(openAiRef, CallAudioMode.DIRECT, "device-one"))
-
-        // Every scope survives for exactly its own ref; a different device stays unverified.
-        assertFalse(controller.isAudioVerified(volcRef, CallAudioMode.DIRECT, "device-two"))
-        assertFalse(controller.isAudioVerified(openAiRef, CallAudioMode.REDIRECT, "device-two"))
-
-        // Removing one scope must not remove the others.
-        controller.markAudioVerified(volcRef, CallAudioMode.DIRECT, false, "device-one")
-        assertFalse(controller.isAudioVerified(volcRef, CallAudioMode.DIRECT, "device-one"))
-        assertTrue(controller.isAudioVerified(volcRef, CallAudioMode.REDIRECT, "device-two"))
-        assertTrue(controller.isAudioVerified(openAiRef, CallAudioMode.DIRECT, "device-one"))
-    }
-
-    @Test
     fun `requireModel rejects a ref without a realtime binding`() {
         val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true)
         catalog.upsertService(VoiceService("realtime:p", "P", VoiceAccount.VoiceOwned("owned-p")))
@@ -208,35 +179,30 @@ class RealtimeSelectionControllerTest {
     }
 
     @Test
-    fun `speaker-only edit preserves connection and audio verification records`() {
+    fun `speaker-only edit preserves the connection verification record`() {
         val catalog = migratedCatalog()
         val controller = voiceTestEnvironment(catalog).realtime
         controller.select(volcRef)
         controller.markConnectionTested(volcRef, true)
-        controller.markAudioVerified(volcRef, CallAudioMode.DIRECT, true, "device-one")
         assertTrue(controller.connectionTested(volcRef))
-        assertTrue(controller.isAudioVerified(volcRef, CallAudioMode.DIRECT, "device-one"))
 
         val model = controller.model(volcRef)
         catalog.upsertModel(model.copy(realtime = model.realtime!!.copy(speaker = "speaker_b")))
 
         assertTrue(controller.connectionTested(volcRef))
-        assertTrue(controller.isAudioVerified(volcRef, CallAudioMode.DIRECT, "device-one"))
     }
 
     @Test
-    fun `endpoint change invalidates connection and audio verification records`() {
+    fun `endpoint change invalidates the connection verification record`() {
         val catalog = migratedCatalog()
         val controller = voiceTestEnvironment(catalog).realtime
         controller.select(volcRef)
         controller.markConnectionTested(volcRef, true)
-        controller.markAudioVerified(volcRef, CallAudioMode.DIRECT, true, "device-one")
 
         val model = controller.model(volcRef)
         catalog.upsertModel(model.copy(realtime = model.realtime!!.copy(endpoint = "wss://volc.example/other")))
 
         assertFalse(controller.connectionTested(volcRef))
-        assertFalse(controller.isAudioVerified(volcRef, CallAudioMode.DIRECT, "device-one"))
     }
 
     @Test

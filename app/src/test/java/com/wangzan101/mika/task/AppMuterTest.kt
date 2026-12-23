@@ -37,12 +37,10 @@ class AppMuterTest {
     private val audio = FakeAudio()
     private val store = MemoryMarker()
     private val record = AudioMute(audio, store)
-    private var enabled = true
     private val onMain = mutableSetOf<String>()
     private val failed = mutableListOf<String>()
     private val muter = AppMuter(
         record,
-        enabled = { enabled },
         mutable = { it != "mika.self" && it != "system.ui" },
         onMainScreen = { pkg, user -> AppAudioKey.of(pkg, user) in onMain },
         failed = { failed += it },
@@ -125,14 +123,6 @@ class AppMuterTest {
         muter.opened("maps.app", null)
         assertTrue(audio.mutes.isEmpty())
         assertEquals(listOf("maps.app"), failed)
-    }
-
-    @Test fun switchedOffMeansNothingIsMuted() {
-        enabled = false
-        muter.beforeOpen("video.app", null)
-        muter.opened("video.app", null)
-        assertTrue(audio.mutes.isEmpty())
-        assertTrue(failed.isEmpty())
     }
 
     @Test fun midTaskFailureIsNoted() {

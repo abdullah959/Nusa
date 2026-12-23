@@ -32,7 +32,7 @@ class VoiceCallFeedTest {
         feed.onAssistantDraft("好的,")
         feed.onAssistantDraft("好的,我看")
         assertEquals(Triple(Speaker.Mika, "好的,我看", true), feed.said().last())
-        feed.onAssistant("好的,我看", isFinal = false)
+        feed.onAssistant("好的,我看")
         assertEquals(Triple(Speaker.Mika, "好的,我看", false), feed.said().last())
         feed.onAssistantDraft("明天多云")
         assertEquals("被打断后的新一段另起一条", 3, feed.items.value.size)
@@ -41,7 +41,7 @@ class VoiceCallFeedTest {
     @Test fun `blank text is ignored`() {
         val feed = VoiceCallFeed()
         feed.onUser("  ", isFinal = true)
-        feed.onAssistant("", isFinal = true)
+        feed.onAssistant("")
         assertTrue(feed.items.value.isEmpty())
     }
 
@@ -49,9 +49,8 @@ class VoiceCallFeedTest {
         id: String,
         phase: DeskTaskPhase,
         line: String?,
-        recent: List<String> = emptyList(),
         steps: List<String> = emptyList(),
-    ) = DeskTaskView(id, "标题$id", phase, line, null, recent, steps = steps.map { DeskStep(it, 0L) })
+    ) = DeskTaskView(id, "标题$id", phase, line, null, steps = steps.map { DeskStep(it, 0L) })
 
     @Test fun `each desk task gets one card that collects its progress`() {
         val feed = VoiceCallFeed()
@@ -88,15 +87,13 @@ class VoiceCallFeedTest {
         assertEquals(listOf("t1"), feed.items.value.filterIsInstance<Task>().map { it.taskId })
     }
 
-    @Test fun `a step that scrolled out of the recent window is still kept from the full history`() {
+    @Test fun `every step of the full history is kept`() {
         val feed = VoiceCallFeed()
-        feed.onTasks(listOf(view("t0", DeskTaskPhase.Running, "b", recent = listOf("a", "b"), steps = listOf("a", "b"))))
-        // 收集方合并了两批进展:recent 窗口(3 条)已滚过 c,但快照的全程 steps 还带着
+        feed.onTasks(listOf(view("t0", DeskTaskPhase.Running, "b", steps = listOf("a", "b"))))
         feed.onTasks(
             listOf(
                 view(
                     "t0", DeskTaskPhase.Running, "f",
-                    recent = listOf("d", "e", "f"),
                     steps = listOf("a", "b", "c", "d", "e", "f"),
                 ),
             ),
@@ -107,14 +104,14 @@ class VoiceCallFeedTest {
 
     @Test fun `a task first seen mid-run seeds its card with the steps it already has`() {
         val feed = VoiceCallFeed()
-        feed.onTasks(listOf(view("t0", DeskTaskPhase.Running, "c", recent = listOf("c"), steps = listOf("a", "b", "c"))))
+        feed.onTasks(listOf(view("t0", DeskTaskPhase.Running, "c", steps = listOf("a", "b", "c"))))
         val task = feed.items.value.single() as Task
         assertEquals(listOf("a", "b", "c"), task.steps)
     }
 
     @Test fun `a repeated update with no new lines adds no step`() {
         val feed = VoiceCallFeed()
-        val snapshot = listOf(view("t0", DeskTaskPhase.Running, "打开天气", recent = listOf("打开天气"), steps = listOf("打开天气")))
+        val snapshot = listOf(view("t0", DeskTaskPhase.Running, "打开天气", steps = listOf("打开天气")))
         feed.onTasks(snapshot)
         feed.onTasks(snapshot)
         val task = feed.items.value.single() as Task

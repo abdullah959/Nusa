@@ -61,4 +61,12 @@ class ConfirmationCopyTest {
         assertTrue(detail, detail.endsWith("x".repeat(300)))
         assertFalse(detail, "对象" in detail)
     }
+
+    /** 工具自己申报的 app 是能力编号(mika:gallery 这类),不是应用名:读不到显示名时不在卡片上写「在 mika:gallery」。 */
+    @Test fun capabilityIdIsNotShownAsTheApp() {
+        val gallery = ConfirmationRequest(IrrevAction.other, "", "保存图片到相册:a.png", null, "mika:gallery")
+        assertEquals("内容：保存图片到相册∶a.png", ConfirmationCopy.body(gallery, "mika:gallery"))
+        // 真的应用名照旧写
+        assertEquals("在 聊天 · 对象：张三 · 内容：明天见", ConfirmationCopy.body(req(), "聊天"))
+    }
 }
