@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.remote
 
+import com.wangzan101.mika.core.mcp.McpEndpoint
 import com.wangzan101.mika.core.mcp.FakeRemoteTasks
 import kotlinx.serialization.json.*
 import okhttp3.OkHttpClient
@@ -12,14 +13,10 @@ import org.junit.Test
 import java.net.InetAddress
 
 class RemoteHistoryApiTest {
-    private var allowed = false
     private var reads = 0
-    private var revokeDuringRead = false
     private val source = object : RemoteHistory {
-        override val enabled get() = allowed
         private fun page(offset: Int, limit: Int): JsonObject {
             reads++
-            if (revokeDuringRead) allowed = false
             return buildJsonObject { put("offset", offset); put("limit", limit) }
         }
         override fun conversations(offset: Int, limit: Int) = page(offset, limit)
@@ -28,7 +25,7 @@ class RemoteHistoryApiTest {
         override fun run(conversation: String, runId: String, offset: Int, limit: Int) = page(offset, limit)
         override fun body(conversation: String, runId: String, spanId: String, offset: Int, limit: Int) = page(offset, limit)
     }
-    private val host = RemoteHost(FakeRemoteTasks(), { "test-owner" }, 0, false, "test", history = source)
+    private val host = RemoteHost(FakeRemoteTasks(), { "test-owner" }, 0, false, "test", history = source, protocol = McpEndpoint)
     private val client = OkHttpClient()
     @Before fun start() = host.start()
     @After fun stop() { host.stop(); client.connectionPool.evictAll(); client.dispatcher.executorService.shutdown() }
@@ -40,21 +37,17 @@ class RemoteHistoryApiTest {
         return client.newCall(b.build()).execute().use { it.code to Json.parseToJsonElement(it.body!!.string()).jsonObject }
     }
 
-    @Test fun historyRequiresBothConnectionAuthenticationAndPhoneConsent() {
-        assertFalse(get("").second.getValue("history_enabled").jsonPrimitive.boolean)
-        assertEquals(403, get("/history/conversations").first)
-        allowed = true
+    /** 历史一直开着,只要连接本身认证过:错令牌、网页来源都读不到。 */
+    @Test fun historyOnlyNeedsAnAuthenticatedConnection() {
+        assertTrue(get("").second.getValue("history_enabled").jsonPrimitive.boolean)
         assertEquals(401, get("/history/conversations", token = "wrong").first)
         assertEquals(403, get("/history/conversations", origin = true).first)
         assertEquals(0, reads)
         assertEquals(200, get("/history/conversations").first)
-        allowed = false
-        assertEquals(403, get("/history/conversations/c/runs/r/bodies/0123456789abcdef").first)
         assertEquals(1, reads)
     }
 
     @Test fun routesOnlyBoundedReadsAndDoesNotMakePhoneTasksControllable() {
-        allowed = true
         val page = get("/history/conversations/c/runs/r?offset=40&limit=10")
         assertEquals(200, page.first)
         assertEquals(40, page.second.getValue("offset").jsonPrimitive.int)
@@ -68,27 +61,13 @@ class RemoteHistoryApiTest {
         assertEquals(404, get("/tasks/phone-only").first)
     }
 
-    @Test fun revokingWhileReadingDiscardsTheResponse() {
-        allowed = true
-        revokeDuringRead = true
-        val result = get("/history/conversations")
-        assertEquals(403, result.first)
-        assertFalse(result.second.containsKey("offset"))
-    }
-
-    @Test fun relayRequestsDoNotInheritLocalHistoryPermission() {
-        allowed = true
-        val endpoints = RemoteEndpoints(FakeRemoteTasks(), "test", history = source)
+    /** 经网关、Tailscale 来的请求和本地一样能读历史。 */
+    @Test fun relayedRequestsReadHistoryToo() {
+        val endpoints = RemoteEndpoints(FakeRemoteTasks(), "test", history = source, protocol = McpEndpoint)
         fun request(path: String) = HttpRequest("GET", path, emptyMap(), byteArrayOf(), InetAddress.getLoopbackAddress())
-        for (deviceAccess in listOf(true, false)) {
-            val local = endpoints.handle(request("/api/v1"), deviceAccess = deviceAccess)
-            assertTrue(Json.parseToJsonElement(local.body.decodeToString()).jsonObject.getValue("history_enabled").jsonPrimitive.boolean)
-            val relay = endpoints.handle(request("/api/v1"), deviceAccess = deviceAccess, historyAccess = false)
-            val info = Json.parseToJsonElement(relay.body.decodeToString()).jsonObject
-            assertFalse(info.getValue("capabilities").jsonArray.any { it.jsonPrimitive.content == "history" })
-            assertFalse(info.containsKey("history_enabled"))
-            assertEquals(404, endpoints.handle(request("/api/v1/history/conversations"), deviceAccess = deviceAccess, historyAccess = false).status)
-        }
-        assertEquals(0, reads)
+        val info = Json.parseToJsonElement(endpoints.handle(request("/api/v1")).body.decodeToString()).jsonObject
+        assertTrue(info.getValue("capabilities").jsonArray.any { it.jsonPrimitive.content == "history" })
+        assertTrue(info.getValue("history_enabled").jsonPrimitive.boolean)
+        assertEquals(200, endpoints.handle(request("/api/v1/history/conversations")).status)
     }
 }

@@ -37,12 +37,13 @@ class RemoteTaskLogTest {
         assertTrue(s.none { it.isSurrogate() })
     }
 
-    @Test fun startingATaskOverTheProtocolRecordsTransportAndSource() {
+    @Test fun startingATaskOverTheApiRecordsTransportAndSource() {
         val log = log()
         val endpoints = RemoteEndpoints(FakeRemoteTasks(), "test", log = log)
         fun run(goal: String, remote: InetAddress, owner: String, source: String = remote.hostAddress!!) {
-            val body = """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"mika_run_task","arguments":{"goal":"$goal"}}}"""
-            endpoints.handle(HttpRequest("POST", "/mcp", mapOf("content-type" to "application/json"), body.toByteArray(), remote, source = source).ownedBy(owner))
+            val body = """{"goal":"$goal"}"""
+            val r = endpoints.handle(HttpRequest("POST", "/api/v1/tasks", mapOf("content-type" to "application/json"), body.toByteArray(), remote, source = source).ownedBy(owner))
+            assertEquals(201, r.status)
         }
         run("open settings", InetAddress.getByName("192.168.1.20"), "owner-a")
         run("check mail", InetAddress.getLoopbackAddress(), RemoteOwnership.USB)

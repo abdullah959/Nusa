@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.safety.guard
 
+import com.wangzan101.mika.core.safety.guard.GuardCode
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
@@ -50,8 +51,8 @@ class OperationGuardsTest {
         val g = OperationGuards()
         g.frame("f0", 42L)
         val perAction = (1..12).map { g.noteAction(); g.frame("f$it", 42L) }
-        assertEquals(listOf(3, 6, 9, 12), perAction.withIndex().filter { it.value.any { v -> v.code == "no_progress" } }.map { it.index + 1 })
-        val v = perAction.flatten().filter { it.code == "no_progress" }
+        assertEquals(listOf(3, 6, 9, 12), perAction.withIndex().filter { it.value.any { v -> v.code == GuardCode.NoProgress } }.map { it.index + 1 })
+        val v = perAction.flatten().filter { it.code == GuardCode.NoProgress }
         assertEquals(listOf(Severity.Warn, Severity.Warn, Severity.Warn, Severity.Stop), v.map { it.severity })
         assertEquals(12, v.last().evidence["unchanged"]!!.jsonPrimitive.int)
     }
@@ -61,7 +62,7 @@ class OperationGuardsTest {
         g.frame("f0", 42L)
         val perAction = (1..3).map { g.noteAction(); g.effect("no_effect") + g.frame("f$it", 42L) }
         assertEquals(3, g.unchangedFrames)
-        assertEquals("no_progress", perAction.last().single().code)
+        assertEquals(GuardCode.NoProgress, perAction.last().single().code)
         // 小的局部变化也是进展，应清零
         g.noteAction(); g.effect("small_change"); assertEquals(0, g.unchangedFrames)
         g.noteAction(); g.effect("done"); assertEquals(0, g.unchangedFrames)
@@ -72,12 +73,12 @@ class OperationGuardsTest {
         assertTrue(g.effect("no_effect", treeBlind = true).isEmpty())
         val warned = g.effect("no_effect", treeBlind = true).single()
         assertEquals(Severity.Warn, warned.severity)
-        assertEquals("no_progress", warned.code)
+        assertEquals(GuardCode.NoProgress, warned.code)
         val stopped = g.effect("no_effect", treeBlind = true).single()
         assertEquals(Severity.Stop, stopped.severity)
         assertEquals(3, stopped.evidence["unchanged"]!!.jsonPrimitive.int)
         assertEquals("true", stopped.evidence["treeBlind"]!!.jsonPrimitive.content)
-        assertEquals("no_progress", g.stop?.code)
+        assertEquals(GuardCode.NoProgress, g.stop?.code)
 
         val recovered = OperationGuards()
         repeat(2) { recovered.effect("no_effect", treeBlind = true) }
@@ -117,8 +118,8 @@ class OperationGuardsTest {
         // 1→2→3 转满三圈(trail 攒到 9)时提醒兜圈;周期循环全程没有 same_state(由 cycle 通道单独说)
         val seq = listOf(2L, 3L, 1L, 2L, 3L, 1L, 2L, 3L)
         val verdicts = seq.mapIndexed { i, h -> g.noteAction(); g.frame("s${i + 1}", h) }
-        assertTrue(verdicts.dropLast(1).flatten().none { it.code == "state_cycle" || it.code == "same_state" })
-        assertEquals(listOf("state_cycle"), verdicts.last().map { it.code })
+        assertTrue(verdicts.dropLast(1).flatten().none { it.code == GuardCode.StateCycle || it.code == GuardCode.SameState })
+        assertEquals(listOf(GuardCode.StateCycle), verdicts.last().map { it.code })
         assertEquals(Severity.Warn, verdicts.last().single().severity)
     }
 
@@ -130,7 +131,7 @@ class OperationGuardsTest {
             g.noteAction()
             g.effect("done") + g.frame("repeat-$i", if (i % 2 == 0) 2L else 1L)
         }
-        assertTrue(warnings.toString(), warnings.any { it.code == "no_new_state" && it.severity == Severity.Warn })
+        assertTrue(warnings.toString(), warnings.any { it.code == GuardCode.NoNewState && it.severity == Severity.Warn })
         assertNull(g.stop)
     }
 
@@ -145,7 +146,7 @@ class OperationGuardsTest {
             val fp = if (i % 2 == 0) 200L else 100L
             frame + g.read("phone_observe", g.firstSeen(fp), fingerprint = fp)
         }
-        assertTrue(warnings.toString(), warnings.any { it.code == "no_new_state" })
+        assertTrue(warnings.toString(), warnings.any { it.code == GuardCode.NoNewState })
     }
 
     @Test fun freshContentDuringLongScrollKeepsResettingTaskProgress() {
@@ -156,7 +157,7 @@ class OperationGuardsTest {
             val frame = g.frame("scroll-$i", 1L)
             frame + g.read("phone_observe", g.firstSeen(1000L + i), fingerprint = 1000L + i)
         }
-        assertTrue(warnings.toString(), warnings.none { it.code == "no_new_state" })
+        assertTrue(warnings.toString(), warnings.none { it.code == GuardCode.NoNewState })
         assertNull(g.stop)
     }
 
@@ -169,12 +170,12 @@ class OperationGuardsTest {
         for (i in 1..11) {
             g.noteAction()
             val v = g.frame("s$i", if (i % 2 == 1) 2L else 1L)
-            if (v.any { it.code == "state_cycle" && it.severity == Severity.Warn }) warnAt += i
+            if (v.any { it.code == GuardCode.StateCycle && it.severity == Severity.Warn }) warnAt += i
             if (g.stop != null) { stopAt = i; break }
         }
         assertEquals(listOf(5, 7), warnAt)
         assertEquals(11, stopAt)
-        assertEquals("state_cycle", g.stop?.code)
+        assertEquals(GuardCode.StateCycle, g.stop?.code)
     }
 
     @Test fun returningToTheSameScreenWithoutAnythingNewNudgesAtThree() {
@@ -182,12 +183,12 @@ class OperationGuardsTest {
         g.frame("s0", 1L)
         // 每次经不同的新页面回到同一屏(不规则回访,不构成周期):第二次到 1 不提醒,第三次提醒
         val out1 = listOf(2L, 3L, 4L, 1L).mapIndexed { i, h -> g.noteAction(); g.frame("a$i", h) }.flatten()
-        assertTrue(out1.toString(), out1.none { it.code == "same_state" || it.code == "state_cycle" })
+        assertTrue(out1.toString(), out1.none { it.code == GuardCode.SameState || it.code == GuardCode.StateCycle })
         val out2 = listOf(5L, 6L, 7L).mapIndexed { i, h -> g.noteAction(); g.frame("b$i", h) }.flatten()
         assertTrue(out2.toString(), out2.isEmpty())
         g.noteAction()
         val last = g.frame("b3", 1L)
-        assertEquals(listOf("same_state"), last.map { it.code })
+        assertEquals(listOf(GuardCode.SameState), last.map { it.code })
         assertEquals(Severity.Warn, last.single().severity)
         assertTrue(last.single().nudge!!.contains("do_each"))
     }
@@ -197,7 +198,7 @@ class OperationGuardsTest {
         g.frame("s0", 1L)
         g.noteAction(); g.frame("s1", 2L)
         val v = (1..30).map { i -> g.noteAction(); g.effect("small_change") + g.frame("x$i", 2L) }
-            .withIndex().filter { (_, l) -> l.any { it.code == "no_new_state" } }.map { it.index + 1 }
+            .withIndex().filter { (_, l) -> l.any { it.code == GuardCode.NoNewState } }.map { it.index + 1 }
         assertEquals(listOf(8, 16, 30), v)
         assertNull(g.stop)
         // 步数上限高的任务,安全网跟着往后
@@ -224,7 +225,6 @@ class OperationGuardsTest {
         val g = OperationGuards()
         g.frame("initial", 1L)
         repeat(80) { i ->
-            assertTrue(g.beforeAction("web_scroll", obj("""{"direction":"down"}""")).isEmpty())
             g.noteAction()
             g.effect("no_effect")
             assertTrue(g.read("web_read_page", g.firstSeen(1000L + i)).isEmpty())
@@ -250,7 +250,7 @@ class OperationGuardsTest {
         assertTrue(g.result("phone_tap", fail).isEmpty())
         val counts = (2..8).map { g.result("phone_tap", fail) }
         assertEquals(List(6) { Severity.Warn } + Severity.Stop, counts.map { it.single().severity })
-        assertEquals("too_many_failures", counts.last().single().code)
+        assertEquals(GuardCode.TooManyFailures, counts.last().single().code)
         assertEquals(8, counts.last().single().evidence["consecutive"]!!.jsonPrimitive.int)
         // 第 4 次起提醒里附出路
         assertFalse(counts[0].single().nudge!!.contains("ask the user"))
@@ -274,8 +274,11 @@ class OperationGuardsTest {
     }
 
     @Test fun verdictJsonForModel() {
-        val v = GuardVerdict("repeating_action", Severity.Warn, JsonObject(emptyMap()))
-        assertEquals("""{"code":"repeating_action","severity":"warn","evidence":{}}""", v.toJson().toString())
+        val v = GuardVerdict(GuardCode.NoProgress, Severity.Warn, JsonObject(emptyMap()))
+        assertEquals("""{"code":"no_progress","severity":"warn","evidence":{}}""", v.toJson().toString())
+        // 写进记录的码原样认回;不认得的为 null
+        assertEquals(GuardCode.entries, GuardCode.entries.map { GuardCode.of(it.wire) })
+        assertNull(GuardCode.of("repeating_action"))
     }
 
     // 页面没变、换着工具和参数反复读:读不出新东西,5、8 次提醒,12 次停;读到新内容、画面变了都从头算
@@ -286,8 +289,8 @@ class OperationGuardsTest {
         val verdicts = (1..12).map { i -> g.read(if (i % 2 == 0) "web_evaluate_js" else "web_read_page", g.firstSeen(1L)) }
         assertEquals(listOf(5, 8, 12), verdicts.withIndex().filter { it.value.isNotEmpty() }.map { it.index + 1 })
         assertEquals(listOf(Severity.Warn, Severity.Warn, Severity.Stop), verdicts.flatten().map { it.severity })
-        assertTrue(verdicts.flatten().all { it.code == "read_loop" })
-        assertEquals("read_loop", g.stop?.code)
+        assertTrue(verdicts.flatten().all { it.code == GuardCode.ReadLoop })
+        assertEquals(GuardCode.ReadLoop, g.stop?.code)
     }
 
     @Test fun newContentOrChangedPageResetsRereads() {

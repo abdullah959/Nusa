@@ -155,6 +155,7 @@ class AppAccessScreenPortTest {
                 String::class.java -> ""
                 Int::class.javaObjectType -> null
                 List::class.java -> emptyList<Any>()
+                Set::class.java -> emptySet<Any>()
                 SystemAction::class.java -> SystemAction.ShowAlarms
                 Continuation::class.java -> Continuation<Any?>(EmptyCoroutineContext) {}
                 else -> error("no sample for ${t.name} in ${m.name}: add one")

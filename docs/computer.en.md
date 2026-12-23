@@ -10,28 +10,28 @@ On the phone: install the APK ([Releases](https://github.com/wangzan101/Mika/rel
 
 ## Step 1: pick an entry point (CLI + Skill or MCP)
 
-Both entry points reach the same task service on the phone. **Normally one is enough**; you can use both if you need to connect different clients.
+**Normally one is enough**; you can use both if you need to connect different clients. They differ: over MCP, the AI on your computer talks to Mika the way you do, in the same conversations and with the same abilities as you have on the phone; the CLI starts tasks and reads their state directly, which suits scripts.
 
 | Your situation | Pick | Read |
 | --- | --- | --- |
-| Your computer agent can run commands and supports Skills | **Skill**: includes its own CLI script, so no separate CLI install and no MCP configuration | [Install the Skill](computer-install.en.md#skill-install) |
+| You use a client that speaks MCP (Claude Code, claude.ai, ChatGPT and others) | **MCP**: Mika acts as an MCP server | [Computer access (MCP)](mcp.en.md) |
+| Your computer agent can't add MCP servers but can run commands and supports Skills | **Skill**: includes its own CLI script, so no separate CLI install | [Install the Skill](computer-install.en.md#skill-install) |
 | You want to submit tasks from a terminal or script | **CLI**: the `mika` command | [Install the CLI](computer-install.en.md#cli-install), [connection and task commands](cli.en.md) |
-| You use a client that speaks MCP | **MCP**: Mika acts as an MCP server | [Computer access (MCP)](mcp.en.md) |
 
-Not sure? If your agent supports Skills, use the Skill; otherwise use MCP.
+Not sure? If you can add MCP servers, use MCP; otherwise use the Skill.
 
 ## Step 2: pick a connection (USB or Wi-Fi / VPN)
 
-Both entry points work over either connection. The easiest way is to tap "Copy for your computer's AI" in Settings › Connect a computer on the phone and let the AI on the computer choose and connect; to do it yourself, follow the steps below — "Set up manually" on that page opens this guide.
+Both entry points work over either connection. The easiest way is to copy the setup instructions under "Send it a message to connect itself" in Settings › Use from other AIs › Connect a new AI on the phone, send it to the AI on the computer and let it choose and connect; to do it yourself, follow the steps below.
 
 | | USB (recommended) | Wi-Fi / private VPN |
 | --- | --- | --- |
 | When | The phone is on a cable to the computer | No cable, or you're away from the phone (remote use) |
-| How to turn it on | One command on the computer, without touching the phone; the CLI's `connect` does it for you | Turn on "Connect through Wi-Fi" under "Allow computers" in Settings › Connect a computer on the phone; off by default |
+| How to turn it on | One command on the computer, without touching the phone; the CLI's `connect` does it for you | Turn on "Connect through Wi-Fi" in Settings › Use from other AIs › Other ways to connect on the phone; off by default |
 | The computer needs | adb (Android platform-tools), with the phone listed as `device` in `adb devices` | To be on the same Wi-Fi as the phone, or in the same private VPN network |
 | Where it listens | On the phone itself only; not reachable over Wi-Fi | Accepts only LAN and private VPN addresses; public addresses and mobile data are refused |
 
-Each connection has its own switch and token, and both can be on at once. The connection is plain HTTP, so use it only on networks you trust, and don't share the token. Payments and anything that needs your consent can only be handled on the phone; tasks from the computer never approve them for you.
+Each connection has its own switch and token, and both can be on at once. When the computer or a web AI is not on the same network, turn on remote connection from the card at the top of the Use from other AIs page (Tailscale or a self-hosted gateway); see [Computer access (MCP)](mcp.en.md#remote-access). The connection is plain HTTP, so use it only on networks you trust, and don't share the token. Payments and anything that needs your consent can only be handled on the phone; tasks from the computer never approve them for you.
 
 ## Step 3: follow the guide
 
@@ -50,7 +50,7 @@ Notifications are off by default. With notifications on, keep at least one desk 
 
 The sidebar groups the latest 50 remote tasks by conversation. Read each turn in the center and use the composer to continue after a turn ends. Select **View process** to expand the phone’s report and the updates observed in this tab above that turn’s reply. Select **Hide process** to collapse it. The composer keeps your current draft. Select **New chat** to start a separate conversation.
 
-On the phone, open **Settings → Connect a computer** and turn on **View history** under **Allow computers** to include saved phone conversations in the sidebar. **Load more conversations** and **Load earlier turns** page through the archive. Tasks started on the phone can be viewed here and continued or answered on the phone. This permission is off by default and covers all conversations, run records and recorded Trace bodies over both USB and private-network connections.
+The sidebar also lists saved phone conversations, including those started directly on the phone. **Load more conversations** and **Load earlier turns** page through the archive. Tasks started on the phone can be viewed here and continued or answered on the phone. Nothing needs to be turned on at the phone: any connected computer can read all conversations, run records and recorded Trace bodies read-only, over every kind of connection.
 
 Each turn’s **View process** can show saved run events and detailed Trace entries, including model attempts, tool calls, timing, input and cached tokens, and the first changed request block. **Read request and reply** loads redacted text one page at a time. Recordings update while the page is visible, and switching the inspected turn keeps the composer’s draft. Detailed recording must have been enabled beforehand in Developer options in a debug or perf build. Missing, rotated and incomplete records are identified in the view.
 

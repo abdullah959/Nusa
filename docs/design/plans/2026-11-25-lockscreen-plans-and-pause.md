@@ -61,7 +61,7 @@
 - [ ] **Step 3: Write failing ownership tests.** Cover `cpuLeaseDoesNotDependOnKeepScreenOn`, `parallelCpuLeasesReleaseAfterLastRun`, `workflowDispatchLeaseReleasesOnClaimFailure`, `alarmLeaseEndsAfterDispatch`, `keptPageDoesNotRetainTaskCpuLease`, and `lateCompletionCannotReacquireClosedLease`; assert exact acquire/release counts and exception paths.
 - [ ] **Step 4: Implement per-owner leases.** Run launch/execute/finally owns run CPU independently of screen; workflow claim and alarm `goAsync()` own short dispatch leases, with alarm bounded at about 45 seconds and `pending.finish()` in `finally`. Unconsumed handoffs close without reacquiring closed leases; `onDestroy` is only a backstop.
 - [ ] **Step 5: Verify and review.** Run all focused tests and targeted instrumentation for locked web/phone, dismiss retry and wake-lock release. Use `dumpsys power` evidence after parallel runs, failed workflow claim, alarm dispatch, retained page and process recreation.
-- [ ] **Step 6: Commit.** Run `git add app core && git commit -m 'feat(task): support locked execution with owned wake leases' -m 'Co-authored-by: Shlok Shah <shlokshah412@gmail.com>'`.
+- [ ] **Step 6: Commit.** Run `git add app core && git commit -m 'feat(task): support locked execution with owned wake leases' -m 'Co-authored-by: Shlok Shah'`.
 
 ### Task 3: #853 coherent plan editor and secure credential dialogs
 
@@ -80,7 +80,7 @@
 - [ ] **Step 3: Write failing secure-window tests.** `credentialDialogWindowIsSecureOnlyWhileEditing` verifies the actual Compose dialog gets `FLAG_SECURE`, exit restores prior flags, pre-secure Activity/dialog flags are not cleared, saved credentials never reappear in state/logs, and local-disable write failure is visible.
 - [ ] **Step 4: Implement shared dialog protection.** Move secure-window ownership to the dialog window and reuse it in both device-access and screen-off unlock dialogs. Entering edit sets the flag; leaving clears only a flag added by that effect. Keep credentials out of saveable state and run records.
 - [ ] **Step 5: Verify resources, UI and device behavior.** Run plan/time/device-access tests, translation checks and targeted instrumentation for large font, RTL, dark mode, cross-year/DST, hidden-condition save, quick chips, unmaterialized chat and screenshot/screen-record masking.
-- [ ] **Step 6: Review and commit.** Run `git add app core && git commit -m 'feat(task): complete plan editing and credential dialog safety' -m 'Co-authored-by: Shlok Shah <shlokshah412@gmail.com>'`.
+- [ ] **Step 6: Review and commit.** Run `git add app core && git commit -m 'feat(task): complete plan editing and credential dialog safety' -m 'Co-authored-by: Shlok Shah'`.
 
 ### Task 4: #804 authoritative pause and resume lifecycle
 

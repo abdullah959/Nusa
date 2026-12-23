@@ -343,6 +343,19 @@ class ScheduleTaskTest {
         assertTrue(granted.content["exactAlarm"] == null)
     }
 
+    @Test fun blockedReminderWarningSurvivesAMissingAlarmPermission() = runBlocking {
+        for (onTime in listOf(true, false)) {
+            val tools = toolDispatcher(FakeScreen(), conversationId = "conversation",
+                scheduleTrigger = { Scheduled(onTime, reminderNotificationsBlocked = true) })
+            val result = tools.execute(Part.ToolCall("s", "schedule_task",
+                """{"goal":"喝水","reminder":"喝水","at":"2099-10-26T09:00:00+08:00"}"""), ActionPass())
+            assertEquals("true", result.content["scheduled"].toString())
+            assertEquals("false", result.content["localNotifications"].toString())
+            assertTrue(result.content["reminderWarning"].toString().contains("notifications"))
+            assertEquals(!onTime, "exactAlarm" in result.content)
+        }
+    }
+
     @Test fun fixedReminderAndLocalClockRepeatAreSavedWithoutModelWork() = runBlocking {
         var saved: TriggerDefinition? = null
         val tools = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleTrigger = { saved = it; Scheduled(true) })

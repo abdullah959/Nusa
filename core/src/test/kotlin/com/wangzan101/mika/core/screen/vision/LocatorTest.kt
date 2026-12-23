@@ -281,8 +281,8 @@ class LocatorTest {
         val backup = says("是", "是")
         val service = VisionService(primary, JvmTestImageOps, listOf(backup))
         found(Locator(adequate(), service, LocateRegistry(), ScreenFamily("phone", "p")).locate("WLAN 那一行", null))
-        assertEquals(4, primary.requests.size)
-        assertEquals(2, backup.requests.size)
+        assertEquals(3, primary.requests.size)
+        assertEquals(1, backup.requests.size)
     }
 
     @Test fun unusedUnverifiedBackupDoesNotDowngradeVerifiedCoordinates() = runTest {
@@ -296,26 +296,41 @@ class LocatorTest {
 
     @Test fun unverifiedVisionBoxNeedsSecondConsistentLook() = runTest {
         val box = """{"bbox_2d":[0,100,1000,161],"seen":"WLAN"}"""
-        // 再框一次、看到的一致、两次复看都确认:交出去
-        val m = unverified(box, "是", """{"bbox_2d":[10,105,990,158],"seen":"WLAN"}""", "是")
+        // 再框一次、看到的一致:交出去。第一个框已经复看确认过,第二个框又和它互相咬住,不再为它复看一次
+        val m = unverified(box, "是", """{"bbox_2d":[10,105,990,158],"seen":"WLAN"}""")
         val r = found(locator(adequate(), m).locate("WLAN 那一行", null))
         assertFalse(r.unverified)
-        assertEquals("vision", r.source); assertEquals(4, m.requests.size)
+        assertEquals("vision", r.source); assertEquals(3, m.requests.size)
         // 点按第一次的框算
         assertEquals(500 to 131, r.x to r.y)
-        // 第二次看到的字不一样、框到了别处、第二次复看不确认、第一次就没给 seen:都不交出去,提示用 phone_describe
+        // 第二次看到的字不一样、框到了别处、第一次就没给 seen:都不交出去,提示用 phone_describe
         for (second in listOf(
-            listOf("""{"bbox_2d":[0,100,1000,161],"seen":"蓝牙"}""", "是"),
-            listOf("""{"bbox_2d":[0,500,1000,561],"seen":"WLAN"}""", "是"),
-            listOf(box, "否"),
-            listOf("null"),
+            """{"bbox_2d":[0,100,1000,161],"seen":"蓝牙"}""",
+            """{"bbox_2d":[0,500,1000,561],"seen":"WLAN"}""",
+            "null",
         )) {
-            val bad = notFound(locator(adequate(), unverified(box, "是", *second.toTypedArray())).locate("WLAN 那一行", null))
-            assertEquals("$second", "unverified_grounding", bad.reason)
+            val bad = notFound(locator(adequate(), unverified(box, "是", second)).locate("WLAN 那一行", null))
+            assertEquals(second, "unverified_grounding", bad.reason)
             assertTrue(bad.message, "phone_describe" in bad.message)
         }
-        val noSeen = notFound(locator(adequate(), unverified("""{"bbox_2d":[0,100,1000,161]}""", "是", box, "是")).locate("WLAN 那一行", null))
+        val noSeen = notFound(locator(adequate(), unverified("""{"bbox_2d":[0,100,1000,161]}""", "是", box)).locate("WLAN 那一行", null))
         assertEquals("unverified_grounding", noSeen.reason)
+    }
+
+    @Test fun unverifiedVisionBoxBackedByAControlInTheTree() = runTest {
+        // find_visually 最常见的场合:图标在树里有节点、只是没名字。框和它互相咬住就是佐证(树不是看图模型说的),
+        // 不必再问一次看图模型——一次定位两次调用,不是三次
+        val icon = UiElement("@e1", "imageButton", "", 0, 0, listOf(900, 100, 980, 160), null, true, false, false)
+        val m = unverified("""{"bbox_2d":[901,101,979,159],"seen":"放大镜图标"}""", "是")
+        val r = found(locator(LocScreen(listOf(icon) + adequate().elements), m).locate("右上角的搜索图标", null))
+        assertFalse(r.unverified)
+        assertEquals("vision", r.source); assertEquals(2, m.requests.size)
+        assertEquals(939 to 130, r.x to r.y)
+        // 框落在纯文字上不算佐证:点不了的东西不是控件,照旧要再看一次
+        val label = UiElement("@e1", "text", "标题", 0, 0, listOf(900, 100, 980, 160), null, false, false, false)
+        val bad = notFound(locator(LocScreen(adequate().elements + label),
+            unverified("""{"bbox_2d":[901,101,979,159],"seen":"放大镜"}""", "是", "null")).locate("搜索图标", null))
+        assertEquals("unverified_grounding", bad.reason)
     }
 
     @Test fun unusableTreeLetsAnUnbackedVisionBoxThroughMarkedUnverified() = runTest {

@@ -4,11 +4,11 @@
 
 ## 为什么需要备份
 
-密钥类数据（API Key、账号令牌、代理密码、解锁凭据等）用 AndroidKeyStore 的密钥做 AES-GCM 加密，卸载会让这些密钥失效，所以原样拷文件到签名不同的新安装上读不出来。导出只能在旧安装还在的时候做：只有它手里的 KeyStore 密钥能解开它们。
+密钥类数据（API Key、自定义请求头值、账号令牌、代理密码、解锁凭据等）用 AndroidKeyStore 的密钥做 AES-GCM 加密，卸载会让这些密钥失效，所以原样拷文件到签名不同的新安装上读不出来。导出只能在旧安装还在的时候做：只有它手里的 KeyStore 密钥能解开它们。
 
 ## 安卓系统备份和换机迁移
 
-不是秘密的数据（对话、工作流、保存的清单、记忆和用户画像、任务摘要、主动能力的话题、联系人和归纳、通话记录、通话人设、模板和规则、技能、设置等）明文存在本机，随安卓的系统备份和换机时的设备迁移一起带到新手机（`AndroidManifest.xml` 里 `allowBackup`，规则见 `res/xml/data_extraction_rules.xml`，安卓 11 及以下用 `res/xml/backup_rules.xml`）。这些数据以前也用 KeyStore 加密，升级后第一次启动时改写成明文、删掉旧密钥（`PlainData`）。
+不是秘密的数据（对话、记忆和用户画像、任务摘要、主动能力的话题、联系人和归纳、通话记录、通话人设、模板和规则、技能、设置等）明文存在本机，随安卓的系统备份和换机时的设备迁移一起带到新手机（`AndroidManifest.xml` 里 `allowBackup`，规则见 `res/xml/data_extraction_rules.xml`，安卓 11 及以下用 `res/xml/backup_rules.xml`）。这些数据以前也用 KeyStore 加密，升级后第一次启动时改写成明文、删掉旧密钥（`PlainData`）。
 
 系统备份不带：上面那些密钥类数据（换机后重新填）、通知原文（加密、最多留两天）、通话录音、Linux 沙箱、离线语音包、文件库附件、WebView 数据；云备份另外不带运行记录（有大小上限），设备迁移带。要连密钥一起带走，用下面的导出。
 
@@ -20,7 +20,7 @@
 
 files 目录和 SharedPreferences 里除下面列出的目录以外的全部内容，包括：
 
-- 服务商和模型密钥、聊天、人格、技能、记忆、工作流、保存的清单、任务运行记录（不含截图）、主动服务数据、定时计划。
+- 服务商和模型密钥、聊天、人格、技能、记忆、任务运行记录（不含截图）、主动服务数据、定时计划。
 - 小应用及其数据（导出前先把每个小应用的数据库写回磁盘）。
 - 绑定的渠道账号：微信、Telegram、Discord、Slack。
 - 连接用的凭据：电脑连 Mika MCP 服务用的 token、中转配对、MCP 服务器的凭据、网络代理和容器代理设置。
@@ -58,6 +58,6 @@ ZIP 里所有密钥都是明文。页面提醒用户妥善保管、不要分享�
 ## 代码
 
 - `app/src/main/java/com/wangzan101/mika/backup/BackupEngine.kt`：ZIP 引擎、不备份的目录、加密文件登记、大小上限和清单。纯 JVM，不用 Android API，单测用假的 `KeyCipher` 跑。
-- `app/src/main/java/com/wangzan101/mika/backup/BackupPrefs.kt`：以 base64 密文存的 SharedPreferences 值，以及导出时解密、导入时重新加密的 XML 转换。
+- `app/src/main/java/com/wangzan101/mika/backup/BackupPrefs.kt`：以 base64 密文存的 SharedPreferences 值的唯一登记表（整个值是密文，或 JSON 对象里每个值是密文），以及导出时解密、导入时重新加密的 XML 转换。
 - `app/src/main/java/com/wangzan101/mika/backup/ui/BackupScreen.kt`：设置页（经系统文件选择器导出；导入时按引擎要求确认「全部替换」或「导入并覆盖」）。
 - `app/src/test/java/com/wangzan101/mika/backup/BackupEngineTest.kt`：两把不同密钥的往返、损坏的 ZIP、未来的格式版本、覆盖已有数据导入。

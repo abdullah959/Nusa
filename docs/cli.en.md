@@ -4,21 +4,18 @@
 
 > Using Mika from a computer? Start with [Use Mika from a computer](computer.en.md): how to choose between CLI + Skill and MCP, and how to connect.
 
-CLI and MCP are peer entry points backed by the same remote task service on the phone. The CLI calls an ordinary HTTP task API; it needs no MCP SDK, handshake, tool discovery or MCP client configuration. The Skill tells a computer agent how to delegate, handle questions and report actual results. Mika on Android still plans and executes the task.
+The CLI calls an ordinary HTTP task API on the phone that starts tasks and reads their state directly; this API is frozen for now (no new features). MCP does not take this path: over MCP an AI talks to Mika the way the user does, and its words go to the conversation's front desk; see [Computer access (MCP)](mcp.en.md). The CLI it needs no MCP SDK, handshake, tool discovery or MCP client configuration. The Skill tells a computer agent how to delegate, handle questions and report actual results. Mika on Android still plans and executes the task.
 
 ```mermaid
 flowchart LR
     Skill["Computer agent + Skill"] --> CLI["Mika CLI"]
     Shell["User / shell script"] --> CLI
-    Client["MCP client"] --> MCP
     subgraph Phone["Android phone · shared listener and authentication"]
         API["RemoteTaskApi · /api/v1"]
-        MCP["McpRpc + McpTaskTools · /mcp"]
         Shared["RemoteTaskService · shared task operations"]
         Hub["RemoteTaskHub · one task index"]
         Engine["TaskService / TaskRun / AgentLoop"]
         API --> Shared
-        MCP --> Shared
         Shared --> Hub --> Engine
     end
     CLI -->|"HTTP, optionally forwarded through ADB"| API
@@ -44,7 +41,7 @@ You may omit `--device` when exactly one device is online; the existing ANDROID_
 
 Each invocation reads the current token, port and boot number, allocates its own temporary `adb forward tcp:0` mapping, then removes only that mapping. Tokens stay in process memory; bootstrap output is captured instead of printed. Exiting the CLI leaves the phone service and ongoing tasks running.
 
-If a debug build is installed alongside Mika, connect with `mika connect --package com.wangzan101.mika.dev`. Use the same package for subsequent `doctor`, `task` and `ui` commands. Omitting `--package` selects `com.wangzan101.mika`. Set different listening ports if both builds have computer access enabled. `--package` selects an ADB target and cannot be used with `--url`.
+If a debug build is installed alongside Mika, connect with `mika connect --package com.wangzan101.mika.dev`. It is a connection option, accepted by every subcommand that works over ADB, so keep passing the same package to later commands. Omitting `--package` selects `com.wangzan101.mika`. Set different listening ports if both builds have computer access enabled. `--package` selects an ADB target and cannot be used with `--url`.
 
 The CLI handles forwarding; you do not need the MCP instructions for manually forwarding a fixed port. After reconnecting the cable, make sure the same phone is back in ADB. After a phone reboot or turning off computer access, run `connect` again.
 
@@ -55,7 +52,7 @@ mika --adb-server-port 5038 devices --json
 mika --adb-server-port 5038 connect --device SERIAL --json
 ```
 
-Pass the same option to later `doctor`, `task`, `ui` and `notification-doctor` commands. This is the port of the computer's ADB server, unrelated to Mika's listening port on the phone, and it cannot be combined with `--url`. Without it, adb's own choice applies (including the `ANDROID_ADB_SERVER_PORT` environment variable). Wireless ADB devices must be connected again on the new server with `adb -P 5038 connect`. Some phones restart `adbd` when USB is replugged, which ends a helper started over USB; once wireless debugging is paired in Mika, the phone restarts its helper by itself.
+It is a connection option like `--device`, accepted by every subcommand. This is the port of the computer's ADB server, unrelated to Mika's listening port on the phone, and it cannot be combined with `--url`. Without it, adb's own choice applies (including the `ANDROID_ADB_SERVER_PORT` environment variable). Wireless ADB devices must be connected again on the new server with `adb -P 5038 connect`. Some phones restart `adbd` when USB is replugged, which ends a helper started over USB; once wireless debugging is paired in Mika, the phone restarts its helper by itself.
 
 For LAN/private-network access explicitly enabled in the phone's settings:
 
@@ -142,7 +139,7 @@ Use the file ID, name, size and export digest in the task’s `files` field. The
 
 ## Wake, unlock, calls and mini apps
 
-These commands are the same phone tools as MCP `mika_wake_device`, `mika_call_*` and `mika_miniapp_*`: same argument names, result fields and refusals. Each needs its capability in the discovery response (`device_control`, `calls`, `miniapps`, `miniapp_import`); items the owner has not allowed under Connect a computer are absent, and the CLI names the missing capability.
+These commands use the phone tools of the HTTP API (`PhoneTools`). Each needs its capability in the discovery response (`device_control`, `calls`, `miniapps`, `miniapp_import`); items the phone does not support are absent, and the CLI names the missing capability. Wake and unlock also need "Wake and unlock" on under Settings › Phone control on the phone (on by default); with it off they return `disabled`.
 
 ```bash
 mika device state --json                       # read-only device state
@@ -188,7 +185,7 @@ All paths below are relative to `/api/v1` and use the same Bearer authentication
 | POST /calls/answer, /calls/hangup | `call_id`. |
 | POST /calls/takeover | Empty object; the owner takes over the current call. |
 | GET /miniapps, /miniapps/authoring | Mini-app list / authoring guide. |
-| POST /miniapps/open, /query, /run, /save, /import | Same arguments as the MCP `mika_miniapp_*` tools. |
+| POST /miniapps/open, /query, /run, /save, /import | View, query, run actions on, save and import mini apps. |
 | POST /uploads | Send `name` and byte count `size` to obtain a single-use `upload_id`. |
 | POST /uploads/ID | Send the next `offset` and Base64 `data` (up to 128 KiB raw). The phone acknowledges `next_offset`. |
 | POST /uploads/ID/discard | An empty object discards a pending upload. Unused IDs expire after 30 idle minutes. |
@@ -202,9 +199,9 @@ All paths below are relative to `/api/v1` and use the same Bearer authentication
 | POST /tasks/ID/steer | text; 202 with task_id, message_id and accepted. Only accepts running tasks. |
 | POST /tasks/ID/cancel | Empty object; 202 when accepted, 200 for an already-terminal task; returns accepted. |
 
-Business validation errors return 400, missing tasks 404, answers incompatible with the current state 409, and refused starts 503. Authentication, origin and rate-limit policies are shared with `/mcp`. Both adapters control tasks in the same remote task index. MCP and HTTP are built on the same service methods and phone tools: MCP `mika_upload_file`, `mika_download_file` and `mika_export_task` match the upload, file and export endpoints here. When available, status also includes `"run_id"`, separate from the remote task ID.
+Business validation errors return 400, missing tasks 404, answers incompatible with the current state 409, and refused starts 503. Authentication, origin and rate-limit policies are shared with `/mcp`. Task control only accepts tasks handed over from a computer. When available, status also includes `"run_id"`, separate from the remote task ID.
 
-Phones with history support advertise the `history` capability and the `"history_enabled"` field. The owner must enable history viewing (**View history** under **Allow computers** in **Settings › Connect a computer**) on the phone before these GET endpoints can read saved conversations and runs. Missing permission, including revocation during a read, returns `403 history_disabled`. Missing conversations, runs or requests return 404.
+Phones with history support advertise the `history` capability and the `"history_enabled"` field (always `true` on current phones; kept for older clients). Any connected computer can read saved conversations and runs through these GET endpoints; nothing needs to be turned on at the phone. Older phone versions with **View history** off may still return `403 history_disabled`. Missing conversations, runs or requests return 404.
 
 | Path | Response |
 | --- | --- |

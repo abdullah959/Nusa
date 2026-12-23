@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.remote
 
+import com.wangzan101.mika.core.mcp.McpEndpoint
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.junit.Assert.assertEquals
@@ -39,7 +40,7 @@ class HttpServerHeadTest {
     }
 
     @Test fun clientCanReuseConnectionAfterUnauthorizedHead() {
-        val access = RemoteAccess(token = { "head-test-token" })
+        val access = RemoteAccess(token = { "head-test-token" }, protocol = McpEndpoint)
         withServer({ req -> access.handle(req) { HttpResponse(200, it.path.toByteArray(Charsets.UTF_8)) } }) { port ->
             val client = OkHttpClient.Builder().proxy(Proxy.NO_PROXY).retryOnConnectionFailure(false)
                 .callTimeout(2, TimeUnit.SECONDS).build()

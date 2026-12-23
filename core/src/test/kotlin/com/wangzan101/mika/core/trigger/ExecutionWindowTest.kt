@@ -7,6 +7,10 @@ import org.junit.Test
 import java.time.Instant
 
 class ExecutionWindowTest {
+    /** 此刻在窗口里:下一次可执行的时刻就是现在。 */
+    private fun isWithinExecutionWindow(windows: List<ExecutionWindow>, zone: String, atMs: Long) =
+        nextExecutionWindowAt(windows, zone, atMs) == atMs
+
     @Test fun deepSeekPresetAvoidsWeekdayPeakAndUsesWeekends() {
         val windows = DEEPSEEK_OFF_PEAK_WINDOWS
         fun at(text: String) = Instant.parse(text).toEpochMilli()

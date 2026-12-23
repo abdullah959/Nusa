@@ -82,12 +82,28 @@ class NumericKeypadEditingTest {
         assertEquals(IrrevAction.pay, tap(screen, "@payment")?.action)
     }
 
-    @Test fun genericAmountKeypadConfirmationRemainsGuarded() {
-        val screen = pricePad().let { it.copy(elements = it.elements.filterNot { e -> e.ref == "@stock" }) }
-        val hit = tap(screen, "@done")
-        assertNotNull(hit)
-        // 卖家价格页的「预估服务费/到手价」只是页面内容,不是应付金额,不按付款判;但仍按不可逆动作拦。
-        assertFalse(ClassifiedRisk.assess(Verb.Tap, hit) { screen }.payment)
+    /** 只按结构认:换一个 App、别的字段名(英文、只有一个字段)也一样是编辑。 */
+    @Test fun anyAppsDecimalKeypadEditsItsField() {
+        val keypad = pricePad().elements.filter { it.bounds[1] >= 690 }
+        val screen = ScreenSnapshot("s1", "example.other", listOf(element("@qty", "Quantity 12", 500, 400, 900, 60, false)) + keypad, 1080, 2400)
+        assertNull(tap(screen, "@done"))
+        assertNull(tap(screen, "@backspace"))
+        // 原生输入框获得焦点时同样算(框里还没有数字)
+        val focused = element("@field", "", 500, 400, 900, 60, false).copy(editable = true, focused = true)
+        assertNull(tap(ScreenSnapshot("s1", "example.other", listOf(focused) + keypad, 1080, 2400), "@done"))
+    }
+
+    /** 键盘上方没有正在编辑的数时,确定键不知道在确认什么,照常拦。 */
+    @Test fun keypadWithoutAnEditedValueKeepsConfirmationGuarded() {
+        val keypad = pricePad().elements.filter { it.bounds[1] >= 690 }
+        val screen = ScreenSnapshot("s1", "example.other", listOf(element("@title", "设置", 500, 100, 400, 60, false)) + keypad, 1080, 2400)
+        assertNotNull(tap(screen, "@done"))
+    }
+
+    /** 付款页上的数字键盘(输支付密码、付款金额)不豁免。 */
+    @Test fun paymentPageKeypadIsNeverAnEditingConfirmation() {
+        val screen = pricePad(listOf(element("@title", "请输入支付密码", 500, 150, 600, 60, false)))
+        assertNotNull(tap(screen, "@done"))
     }
 
     @Test fun deletingAnObjectOutsideKeypadRemainsGuarded() {

@@ -27,4 +27,11 @@ class ModelFactsTest {
         val elsewhere = ListedModel("deepseek-flash")
         assertSame(elsewhere, ModelFacts.fill("https://example.com/v1", elsewhere))
     }
+
+    /** 列不出模型的那几家:内置资料里有这个地址就整份拿来当模型列表;没有的地址为 null。 */
+    @Test fun listedGivesTheBuiltInModelsOfAnAddress() {
+        val ark = ModelFacts.listed("https://ark.cn-beijing.volces.com/api/v3/")
+        org.junit.Assert.assertTrue(!ark.isNullOrEmpty())
+        org.junit.Assert.assertNull(ModelFacts.listed("https://relay.example.com/v1"))
+    }
 }

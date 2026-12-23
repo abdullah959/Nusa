@@ -134,40 +134,15 @@ class MeteredModelTest {
         assertEquals(listOf(0), attempts)
     }
 
-    @Test fun exhaustedTaskBudgetRejectsPlainAndStreamingBeforeCallingOrRecording() = runTest {
-        val tally = RunUsageTally(tokenBudget = 5)
-        tally.add(Usage(3, 2), httpAttempts = 1)
-        var plainCalls = 0
-        val plain = Plain { plainCalls++; reply(Usage(1, 1)) }.metered(source, sink)
-        val streamingInner = Streaming(reply(Usage(1, 1)))
-        val streaming = streamingInner.metered(source, sink) as StreamingChatModel
-        withContext(tally) {
-            try {
-                plain.complete("s", user, emptyList())
-                fail("普通调用应在预算检查处停止")
-            } catch (_: ModelError.TaskBudgetExceeded) {}
-            try {
-                streaming.completeStreaming("s", user, emptyList()) {}
-                fail("流式调用应在预算检查处停止")
-            } catch (_: ModelError.TaskBudgetExceeded) {}
-        }
-        assertEquals(0, plainCalls)
-        assertEquals(0, streamingInner.calls)
-        assertTrue("拒绝的调用不写总账", recorded.isEmpty())
-        assertTrue("拒绝的调用不增加实际请求", attempts.isEmpty())
-        assertEquals("拒绝的调用不增加逻辑调用", 1, tally.event(1).calls)
-        assertEquals(5L, tally.totalTokens())
-    }
-
-    @Test fun dailyBudgetGuardRunsBeforeTheDelegateAndLedger() = runTest {
+    @Test fun beforeCallGuardRunsBeforeTheDelegateAndLedger() = runTest {
         var calls = 0
         val model = Plain { calls++; reply(Usage(1, 1)) }.metered(source, sink) {
-            throw ModelError.DailyBudgetExceeded("服务商甲", 10_000, 10_000)
+            throw ModelError.ProactiveBudgetExceeded(10_000, 10_000)
         }
         try {
             model.complete("s", user, emptyList())
-            fail("每日预算应在请求前拒绝")
-        } catch (_: ModelError.DailyBudgetExceeded) {}
+            fail("预算应在请求前拒绝")
+        } catch (_: ModelError.ProactiveBudgetExceeded) {}
         assertEquals(0, calls)
         assertTrue(recorded.isEmpty())
         assertTrue(attempts.isEmpty())

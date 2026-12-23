@@ -44,6 +44,42 @@ class ModelCatalogTest {
         assertNull(server.takeRequest().getHeader("Authorization"))
     }
 
+    @Test fun openAiCompatLeavesToolsUnknownForReasoningOnlyOrEmptyParameters() = runTest {
+        server.enqueue(ok("""{"data":[
+            {"id":"partial","supported_parameters":["reasoning","include_reasoning"],"supports_reasoning":true},
+            {"id":"effort","supported_parameters":["reasoning_effort"]},
+            {"id":"empty","supported_parameters":[]},
+            {"id":"full","supported_parameters":["temperature","max_tokens","reasoning"]}
+        ]}"""))
+        assertEquals(
+            listOf(
+                ListedModel("partial", reasoning = true),
+                ListedModel("effort", reasoning = true),
+                ListedModel("empty"),
+                ListedModel("full", toolCalls = false, reasoning = true),
+            ),
+            models(catalog.openAiCompat(base, null)),
+        )
+    }
+
+    @Test fun openAiCompatHonorsExplicitCapabilitiesWhenParametersOmitTools() = runTest {
+        server.enqueue(ok("""{"data":[
+            {"id":"partial","supported_parameters":["reasoning"],"capabilities":{"tools":{"supported":true}}},
+            {"id":"empty","supported_parameters":[],"capabilities":{"function_calling":true},"supports_reasoning":true},
+            {"id":"full","supported_parameters":["temperature"],"capabilities":{"tool_calls":true}},
+            {"id":"disabled","supported_parameters":["include_reasoning"],"capabilities":{"tools":false}}
+        ]}"""))
+        assertEquals(
+            listOf(
+                ListedModel("partial", toolCalls = true, reasoning = true),
+                ListedModel("empty", toolCalls = true, reasoning = true),
+                ListedModel("full", toolCalls = true, reasoning = false),
+                ListedModel("disabled", toolCalls = false, reasoning = true),
+            ),
+            models(catalog.openAiCompat(base, null)),
+        )
+    }
+
     @Test fun anthropicPagesAndReadsCapabilities() = runTest {
         server.enqueue(ok("""{"data":[{"type":"model","id":"claude-a","display_name":"A","max_input_tokens":1000000,
             "capabilities":{"image_input":{"supported":true},"thinking":{"supported":true}}}],"has_more":true,"last_id":"claude-a"}"""))
@@ -165,6 +201,36 @@ class ModelCatalogTest {
         ]}"""))
         val list = models(catalog.openAiCompat(base, null))
         assertEquals(listOf(false, false, true, false, false, null, null), list.map { it.chat })
+    }
+
+    /** 列表明确给出出图/视频能力(type、sub_type、输出模态、supported_endpoints):记下来供媒体模型页优先展示。 */
+    @Test fun openAiCompatReadsImageAndVideoOutputSignals() = runTest {
+        server.enqueue(ok("""{"data":[
+            {"id":"t-img","type":"image"},
+            {"id":"sub-img","sub_type":"text-to-image"},
+            {"id":"mod-img","architecture":{"output_modalities":["text","image"]}},
+            {"id":"top-img","output_modalities":["image"]},
+            {"id":"ep-img","supported_endpoints":["/v1/images/generations"]},
+            {"id":"t-vid","type":"video"},
+            {"id":"sub-vid","sub_type":"image-to-video"},
+            {"id":"mod-vid","modalities":{"output":["video/mp4"]}},
+            {"id":"top-vid","output_modalities":["video"]},
+            {"id":"ep-vid","supported_endpoints":["/v1/videos"]},
+            {"id":"chat-only","type":"chat","modalities":{"output":["text"]}}
+        ]}"""))
+        val byId = models(catalog.openAiCompat(base, null)).associateBy { it.id }
+        listOf("t-img", "sub-img", "mod-img", "top-img", "ep-img").forEach { id ->
+            assertEquals(id, true, byId.getValue(id).imageOutput)
+            assertNull(id, byId.getValue(id).videoOutput)
+        }
+        listOf("t-vid", "sub-vid", "mod-vid", "top-vid", "ep-vid").forEach { id ->
+            assertEquals(id, true, byId.getValue(id).videoOutput)
+            assertNull(id, byId.getValue(id).imageOutput)
+        }
+        assertEquals(false, byId.getValue("top-img").chat)
+        assertEquals(false, byId.getValue("top-vid").chat)
+        assertNull(byId.getValue("chat-only").imageOutput)
+        assertNull(byId.getValue("chat-only").videoOutput)
     }
 
     /** 接口用 `supported_endpoints` 写明模型能走哪几种端点:记下来,试调用时据此跳过调不了的。 */

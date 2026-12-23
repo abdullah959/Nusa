@@ -180,7 +180,7 @@ OAuth 继续复用现有发现、动态注册、PKCE、回调和刷新。第三�
 - 全部现有语言资源、备份和恢复。
 - JVM、UI、目录完整性与真实服务契约测试。
 
-不修改 inbound `McpRpc`、`McpTaskTools` 或电脑连接权限策略。
+不修改 inbound `McpRpc`、当时的 MCP 任务工具（后来换成了 `McpDeskTools`）或电脑连接权限策略。
 
 ## 验证与验收
 

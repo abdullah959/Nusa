@@ -65,17 +65,6 @@ class ContactIdentityTest {
         assertNotEquals(id("k1", "Alice", old), id("k2", "Alice", old))
     }
 
-    @Test fun keyStrategyIgnoresTheTitle() {
-        val s = ContactIdStrategy.Key
-        // 同一个键,标题改了:还是同一个联系人,显示名用新的
-        assertEquals(id("k1", "Alice", s), id("k1", "Alice 🌸", s))
-        assertEquals("Alice 🌸", ContactIdentity.of(pkg, "k1", "Alice 🌸", s)!!.name)
-        // 不同的键、同样的标题:不同的联系人(陌生人改成同样的昵称也并不进来)
-        assertNotEquals(id("k1", "妈妈", s), id("k2", "妈妈", s))
-        // 标题是空的也有身份,只是给不出显示名
-        assertNull(ContactIdentity.of(pkg, "k1", "  ", s)!!.name)
-    }
-
     @Test fun titleStrategyIgnoresTheKey() {
         val s = ContactIdStrategy.Title
         assertEquals(id("k1", "Alice", s), id("k2", "ａｌｉｃｅ ", s))
@@ -93,9 +82,9 @@ class ContactIdentityTest {
 
     @Test fun idsAreHashesPrefixedByStrategyAndScopedToTheApp() {
         val ids = ContactIdStrategy.entries.map { id("k1", "Alice", it) }
-        assertEquals(3, ids.toSet().size)
+        assertEquals(2, ids.toSet().size)
         ids.forEach { assertFalse(it.contains("Alice") || it.contains("k1")) }
-        assertTrue(ids[0].startsWith("k") && ids[1].startsWith("t") && ids[2].startsWith("b"))
+        assertTrue(ids[0].startsWith("t") && ids[1].startsWith("b"))
         assertNotEquals(id("k1", "Alice", ContactIdStrategy.Title), ContactIdentity.of("com.other", "k1", "Alice", ContactIdStrategy.Title)!!.id)
     }
 

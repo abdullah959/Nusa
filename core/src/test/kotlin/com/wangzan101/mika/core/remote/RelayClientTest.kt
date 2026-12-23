@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.remote
 
+import com.wangzan101.mika.core.mcp.McpEndpoint
 import com.wangzan101.mika.core.mcp.FakeRemoteTasks
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -97,7 +98,7 @@ class RelayClientTest {
 
     @Test fun cliQueryAndAuthorizationReachPhoneAuthentication() = runBlocking {
         val opened = socket()
-        val access = RemoteAccess({ "phone-token" }, loopbackToken = { "usb-token" })
+        val access = RemoteAccess({ "phone-token" }, loopbackToken = { "usb-token" }, protocol = McpEndpoint)
         val client = start { req ->
             assertFalse(req.remote.isLoopbackAddress)
             assertEquals("limit=2", req.query)
@@ -116,7 +117,7 @@ class RelayClientTest {
 
     @Test fun gatewayCallerKeysCooldownSoOneGuesserCannotLockOutOthers() = runBlocking {
         val opened = socket()
-        val access = RemoteAccess({ "phone-token" })
+        val access = RemoteAccess({ "phone-token" }, protocol = McpEndpoint)
         val sources = java.util.Collections.synchronizedList(mutableListOf<String>())
         val client = start { req -> sources += req.source; access.handle(req) { HttpResponse.empty(200) } }
         var n = 0
@@ -138,8 +139,8 @@ class RelayClientTest {
 
     @Test fun eachGatewayCallerCountsAsItsOwnRecentClient() = runBlocking {
         val opened = socket()
-        val endpoints = RemoteEndpoints(FakeRemoteTasks(), "test")
-        val access = RemoteAccess({ "phone-token" })
+        val endpoints = RemoteEndpoints(FakeRemoteTasks(), "test", protocol = McpEndpoint)
+        val access = RemoteAccess({ "phone-token" }, protocol = McpEndpoint)
         val client = start { req -> access.handle(req) { endpoints.handle(it) } }
         var n = 0
         suspend fun send(ws: WebSocket, caller: String): Int {

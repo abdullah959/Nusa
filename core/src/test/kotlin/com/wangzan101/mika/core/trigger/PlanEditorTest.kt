@@ -265,6 +265,27 @@ class PlanEditorTest {
         assertEquals(Instant.parse("2026-11-27T01:00:00Z").toEpochMilli(), edited.nextAtMs)
     }
 
+    @Test fun contentEditsKeepTheIdleWaitOfPlansWithoutAnExecutionWindow() {
+        // 随时执行、只在空闲时执行:到点时忙,没被认领,排期停在今天 08:00
+        val due = Instant.parse("2026-11-20T00:00:00Z").toEpochMilli()
+        val savedAt = due + 30 * 60_000
+        val original = TriggerDefinition(
+            "plan", "thread", "goal", due, idleOnly = true,
+            calendarTime = "08:00", calendarZone = zone,
+        )
+        assertNull(original.executionWindowZone)
+
+        val edited = editedTrigger(original.toPlanDraft().copy(content = "new goal"), original, "plan", "thread", savedAt)
+        assertEquals(due, edited.nextAtMs)
+        assertTrue(edited.idleOnly)
+
+        // 明确改了时段(随时 → 低价时段)仍按新规则重算到明天
+        val windowed = editedTrigger(original.toPlanDraft().copy(
+            content = "new goal", executionWindow = PlanExecutionWindow.DeepSeekOffPeak,
+        ), original, "plan", "thread", savedAt)
+        assertEquals(Instant.parse("2026-11-21T00:00:00Z").toEpochMilli(), windowed.nextAtMs)
+    }
+
     @Test fun editsWithoutChangingOwnershipOrUnrelatedConditionHistory() {
         val original = TriggerDefinition(
             "plan", "thread", "old", now + 60_000,

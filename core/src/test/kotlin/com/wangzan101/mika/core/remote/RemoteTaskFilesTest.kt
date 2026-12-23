@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.remote
 
+import com.wangzan101.mika.core.mcp.McpEndpoint
 import com.wangzan101.mika.core.mcp.FakeRemoteTasks
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -58,7 +59,7 @@ class RemoteTaskFilesTest {
                 return object : RemoteTasks by scoped { override val fileAccess = access.scope(owner) }
             }
         }
-        val host = RemoteHost(tasks, { "unit-file-test" }, 0, false, "test")
+        val host = RemoteHost(tasks, { "unit-file-test" }, 0, false, "test", protocol = McpEndpoint)
         fun read(id: String, offset: Int = 0, auth: Boolean = true): HttpResponse = host.handle(HttpRequest("GET",
             "/api/v1/tasks/$id/files/csv", if (auth) mapOf("authorization" to "Bearer unit-file-test") else emptyMap(),
             byteArrayOf(), InetAddress.getLoopbackAddress(), "offset=$offset"))
@@ -102,7 +103,7 @@ class RemoteTaskFilesTest {
         }
         var token = "one"
         var bearer = token
-        val host = RemoteHost(tasks, { token }, 0, false, "test", loopbackToken = { "usb-token" })
+        val host = RemoteHost(tasks, { token }, 0, false, "test", loopbackToken = { "usb-token" }, protocol = McpEndpoint)
         fun request(path: String, method: String = "GET", body: ByteArray = byteArrayOf(), query: String = "") = host.handle(HttpRequest(method, path,
             mapOf("authorization" to "Bearer $bearer", "content-type" to "application/json"), body, InetAddress.getLoopbackAddress(), query))
         val created = request("/api/v1/tasks", "POST", """{"goal":"private"}""".toByteArray())

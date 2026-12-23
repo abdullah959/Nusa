@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.remote
 
+import com.wangzan101.mika.core.mcp.McpEndpoint
 import com.wangzan101.mika.core.mcp.FakeRemoteTasks
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -51,8 +52,8 @@ class CompanionApiTest {
 
     private val companion = FakeCompanion()
     private val tasks = FakeRemoteTasks()
-    private val endpoints = RemoteEndpoints(tasks, "test", companion = companion)
-    private val host = RemoteHost(tasks, { TOKEN }, 0, false, "test", endpoints = endpoints)
+    private val endpoints = RemoteEndpoints(tasks, "test", companion = companion, protocol = McpEndpoint)
+    private val host = RemoteHost(tasks, { TOKEN }, 0, false, "test", endpoints = endpoints, protocol = McpEndpoint)
     private val client = OkHttpClient()
 
     @Before fun start() = host.start()

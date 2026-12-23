@@ -47,6 +47,74 @@ class UiTreeJsonTest {
         assertNull(node["children"]!!.jsonArray.single().jsonObject["longClickable"])
     }
 
+    @Test fun pureLayoutShellsAreFoldedWithoutChangingElements() {
+        val child = leaf("@e1", "Lunch")
+        val shell = UiTreeNode("FrameLayout", listOf(0, 0, 999, 999), resourceId = "android:id/content", children = listOf(
+            UiTreeNode("View", listOf(0, 0, 999, 20), resourceId = "com.example:id/spacer"),
+            UiTreeNode("LinearLayout", listOf(0, 0, 999, 500), resourceId = "com.example:id/container", children = listOf(child)),
+        ))
+        val snapshot = screen().copy(
+            elements = listOf(UiElement("@e1", "Button", "Lunch", 100, 100, child.bounds, null, true, false, false)),
+            windows = listOf(UiWindowTree(7, "application", 2, null, "com.example", true, true, listOf(shell))),
+        )
+
+        val bare = snapshot.copy(windows = listOf(snapshot.windows.single().copy(nodes = listOf(child))))
+        assertEquals(UiTreeJson.windows(bare), UiTreeJson.windows(snapshot))
+        assertEquals(ScreenJson.elements(bare, Int.MAX_VALUE), ScreenJson.elements(snapshot, Int.MAX_VALUE))
+        val changes = UiTreeJson.changes(bare, snapshot)
+        assertTrue(changes["updated"]!!.jsonArray.isEmpty())
+        assertTrue(changes["removed"]!!.jsonArray.isEmpty())
+        assertEquals(2, snapshot.windows.single().nodes.single().children.size)
+    }
+
+    @Test fun rowsKeepTheirOwnControlsAfterFolding() {
+        val source = screen()
+        val window = source.windows.single()
+        val recycler = window.nodes.single()
+        fun row(first: String, second: String) = UiTreeNode("LinearLayout", recycler.bounds, children = listOf(
+            UiTreeNode("FrameLayout", recycler.bounds, children = listOf(leaf(first, "详情"))),
+            leaf(second, "删除"),
+        ))
+        val rows = listOf(row("@e1", "@e2"), row("@e3", "@e4"))
+        val snapshot = source.copy(windows = listOf(window.copy(nodes = listOf(recycler.copy(children = rows)))))
+        val root = UiTreeJson.windows(snapshot).single().jsonObject["nodes"]!!.jsonArray.single().jsonObject
+        val groups = root["children"]!!.jsonArray.map { group ->
+            group.jsonObject["children"]!!.jsonArray.map { it.jsonObject["ref"]!!.jsonPrimitive.content }
+        }
+        assertEquals(listOf(listOf("@e1", "@e2"), listOf("@e3", "@e4")), groups)
+    }
+
+    @Test fun aSingleRefLabelOrStateKeepsTheNode() {
+        val source = screen()
+        val window = source.windows.single()
+        val node = UiTreeNode("View", listOf(0, 0, 100, 100))
+        val nodes = listOf(
+            node.copy(ref = "@e1"), node.copy(text = "标题"), node.copy(description = "说明"), node.copy(hintText = "提示"),
+            node.copy(clickable = true), node.copy(longClickable = true), node.copy(editable = true), node.copy(scrollable = true),
+            node.copy(checkable = true), node.copy(selected = true), node.copy(enabled = false), node.copy(focused = true),
+            node.copy(secret = true), node.copy(wheel = true),
+        )
+        val snapshot = source.copy(windows = listOf(window.copy(nodes = nodes)))
+        val shown = UiTreeJson.windows(snapshot).single().jsonObject["nodes"]!!.jsonArray
+        assertEquals(nodes.size, shown.size)
+        assertEquals("true", shown.last().jsonObject["wheel"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun treeDiffUsesPathsAfterFoldingLayoutShells() {
+        fun snapshot(checked: Boolean) = screen().copy(
+            windows = listOf(UiWindowTree(7, "application", 2, null, "com.example", true, true, listOf(
+                UiTreeNode("FrameLayout", listOf(0, 0, 999, 999), children = listOf(
+                    UiTreeNode("LinearLayout", listOf(0, 0, 999, 500), children = listOf(
+                        leaf("@e1", "Lunch").copy(checked = checked),
+                    )),
+                )),
+            ))),
+        )
+
+        val updated = UiTreeJson.changes(snapshot(false), snapshot(true))["updated"]!!.jsonArray.single().jsonObject
+        assertEquals("w7/0", updated["path"]!!.jsonPrimitive.content)
+    }
+
     @Test fun changedChildDoesNotRepeatUnchangedSibling() {
         val before = screen()
         val after = screen(second = "已查看", extra = true)

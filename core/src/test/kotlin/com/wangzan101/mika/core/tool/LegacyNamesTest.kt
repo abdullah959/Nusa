@@ -2,6 +2,7 @@ package com.wangzan101.mika.core.tool
 
 import com.wangzan101.mika.core.assembly.knownTools
 import com.wangzan101.mika.core.assembly.legacyNames
+import com.wangzan101.mika.core.assembly.recordedTools
 import com.wangzan101.mika.core.assembly.toolDispatcher
 import com.wangzan101.mika.core.cap.web.FakeWebPort
 import com.wangzan101.mika.core.learn.knowledge.GuideCatalog
@@ -27,6 +28,15 @@ import org.junit.Test
 
 /** 改名前的东西读进来时按旧名对照表换成现在的名字;调用旧名只提示,不替模型执行。 */
 class LegacyNamesTest {
+    @Test fun oldFolderToolsResolveInSkillsAndRunRecords() {
+        val legacy = legacyNames()
+        val records = recordedTools()
+        for (old in listOf("list_folder_files", "list_device_directory_hints")) {
+            assertEquals("用 `list_device_files` 查看目录", legacy.rewrite("用 `$old` 查看目录"))
+            assertEquals(Verb.ListDeviceFiles, records.verb(old))
+        }
+    }
+
     @Test fun unknownLegacyCallNamesTheReplacementAndDoesNothing() = runTest {
         val screen = FakeScreen()
         val d = toolDispatcher(screen, web = FakeWebPort())

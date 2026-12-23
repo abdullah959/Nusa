@@ -50,7 +50,7 @@
 - [ ] **Step 5: Write failing stale-rejection tests.** Old cached port 4000 rejects twice, scan finds 41000, attempts are `[4000,4000,41000]` and cache updates. `rejectedEverywhereIsUnauthorized` now asserts loopback was scanned and attempts `[3000,4000,4000,5000]`; manual-port and NOT_LOCAL behavior stays unchanged.
 - [ ] **Step 6: Enable rejected-endpoint recovery and document.** Remove only the `rejected != null` scan suppression; retain UNAUTHORIZED priority and all dedup/retry rules. Update the old “rejected means no scan” architecture text and CLI server-port versus phone API-port examples.
 - [ ] **Step 7: Verify and review.** Run `./gradlew :core:test --tests 'com.wangzan101.mika.core.device.adb.*'`, `./gradlew :core:cliTest -PmikaPython=python3 --stacktrace`, DocsConsistency and diff checks. Review every ADB constructor and scan deadline.
-- [ ] **Step 8: Commit.** Run `git add companions core docs/dev/architecture.md docs/cli.md docs/cli.en.md && git commit -m 'fix(adb): isolate desktop servers and recover current endpoints' -m 'Co-authored-by: Justin <Justinzyc271828@gmail.com>'`.
+- [ ] **Step 8: Commit.** Run `git add companions core docs/dev/architecture.md docs/cli.md docs/cli.en.md && git commit -m 'fix(adb): isolate desktop servers and recover current endpoints' -m 'Co-authored-by: Justin'`.
 
 ### Task 2: #266 non-suppressing read-only screen inspection
 
@@ -70,7 +70,7 @@
 - [ ] **Step 5: Add failing multi-display/lifecycle device tests.** `virtualDisplayIsIncludedAndReleased` creates its own AgentDisplay/test activity, asserts nonzero display and matching window IDs, and releases Agent in `finally`; run desktop `mika screen` concurrently to prove real shell UID sees it. Add continuous accessibility binding samples and a unique fake password canary, never real credentials.
 - [ ] **Step 6: Verify focused suites.** Run CLI tests, `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:compileDebugAndroidTestKotlin --stacktrace`, resource/docs checks and targeted instrumentation. Test API 29 fallback on an API 29 emulator/device or explicitly retain it as an unverified merge blocker.
 - [ ] **Step 7: Execute end-to-end acceptance.** On alternate server 5038 verify devices/connect/doctor/notification-doctor/screen; reproduce stale rejected cache if possible and record unverified if only generic failure is available. During a physical USB disconnect approved at execution time, sample LAN task readiness and Wi-Fi ADB accessibility state across the event; verify bounded scan, no service suppression and no password canary leakage.
-- [ ] **Step 8: Review and commit.** Confirm no task/connection side effects and complete display cleanup, then run `git add app companions docs/cli.md docs/cli.en.md && git commit -m 'feat(shell): add non-suppressing read-only screen inspection' -m 'Co-authored-by: Justin <Justinzyc271828@gmail.com>'`.
+- [ ] **Step 8: Review and commit.** Confirm no task/connection side effects and complete display cleanup, then run `git add app companions docs/cli.md docs/cli.en.md && git commit -m 'feat(shell): add non-suppressing read-only screen inspection' -m 'Co-authored-by: Justin'`.
 
 ---
 

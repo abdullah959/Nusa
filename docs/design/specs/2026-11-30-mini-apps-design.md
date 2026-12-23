@@ -70,7 +70,7 @@ Mika 现在的闭环是「说一句 → 办成 → 交出文字、表格或文�
 - **网页**：`app/ui/terminal/TerminalWebView.kt` 已用 `WebViewAssetLoader` 把内置资源映射成 https 地址；`androidx.webkit` 已在依赖里。
 - **插件**（`app/plugin/`）：zip 安装、`PluginInstaller` 校验、`PluginDisclosure` 安装前展示；清单 `PluginManifest` 预留了 `pages` 但拒绝安装。
 - **技能市场**（`app/skills/SkillImportFlow.kt`）：写本稿时是公开 GitHub 仓库的 index.json + 哈希校验；main 后来把它并进「导入技能」，之后去掉了单独的市场页，仓库、目录链接或 zip 链接直接粘进「导入技能」，读取、挑选、预览、加入都走同一条流程。小应用目录（`MiniAppMarket`）仍按 index.json + 哈希校验自己实现。
-- **电脑端**（`core/mcp/McpTaskTools.kt`）：MCP 服务端的工具表，已按 `McpDeviceTools`、`McpCallTools` 分块挂。
+- **电脑端**（当时 MCP 服务端的任务工具表；后来 MCP 只留三件对话工具 `McpDeskTools`，这些工具只在 HTTP 接口上）：MCP 服务端的工具表，已按 `DeviceTools`、`CallTools`(现在在 core/remote)分块挂。
 - **沙箱**（`core/cap/sandbox/SandboxPort.kt`）：`run(workspace, argv, cwd, timeoutMs, onProgress)`，只在 arm64 上可用。
 - **备份**（`app/backup/BackupEngine.kt`）：遍历 `files/` 打 zip。
 - **SQLite**：App 里直接用系统 SQLite（`app/task/RemoteTaskReceipts.kt`），没引 Room。核心模块是纯 JVM，单测不能用安卓 SQLite。

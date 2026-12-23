@@ -105,6 +105,6 @@ class ToolDispatcherActionTargetTest {
             el("@e10", "button", "完成", listOf(800, 0, 999, 60), clickable = true),
         )
         // 输入框里的字是内容不是界面,不当锚点
-        assertEquals(Anchors("com.notes", listOf("新笔记", "完成")), d.interfaces.actionAfter())
+        assertEquals(Anchors("com.notes", listOf("新笔记", "完成")), d.interfaces.peek()?.let(d.interfaces::anchorsAfter))
     }
 }

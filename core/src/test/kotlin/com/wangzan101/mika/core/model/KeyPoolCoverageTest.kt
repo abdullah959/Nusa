@@ -186,7 +186,7 @@ class KeyPoolCoverageTest {
         try {
             server.enqueue(MockResponse().setResponseCode(401).setBody("{}"))
             server.enqueue(MockResponse().setHeader("Content-Type", "audio/wav")
-                .setBody(Buffer().write(wrapPcm16Wav(byteArrayOf(1, 2, 3, 4), 24_000))))
+                .setBody(Buffer().write(Pcm16.wav(byteArrayOf(1, 2, 3, 4), 24_000))))
             val pool = Pool("k1", "k2")
             val model = OpenAiSpeechModel(server.url("/v1").toString(), null, "tts-1", TtsCapabilities(voices = setOf("alloy")),
                 OkHttpClient(), keySupplier = pool.next, keyLedger = pool.reject)

@@ -12,12 +12,12 @@ class ContactPoolTest {
     private val day = LearnTuning.DAY_MS
     private val start = 20_000 * day
     private val utc = ZoneOffset.UTC
-    private val s = ContactIdStrategy.Key
+    private val s = ContactIdStrategy.Title
 
     private fun ev(i: Int, key: String, title: String, atMs: Long, pkg: String = "com.chat") =
         LearnEvent(i.toLong(), key, pkg, atMs, title, "text $i")
 
-    private fun cid(key: String, pkg: String = "com.chat") = ContactIdentity.of(pkg, key, "x", s)!!.id
+    private fun cid(title: String, pkg: String = "com.chat") = ContactIdentity.of(pkg, "", title, s)!!.id
 
     /** 某一天里这个会话发了 [n] 条,模型把它们归成一条联系人。 */
     private fun ContactPool.day(
@@ -214,7 +214,7 @@ class ContactPoolTest {
         val p = ContactPool()
         p.day(0, ContactRelation.Friend, n = 10)
         p.day(0, ContactRelation.Friend, n = 3)
-        val c = p[cid("alice")]!!
+        val c = p[cid("Alice")]!!
         assertEquals(listOf(20_000L), c.days)
         assertEquals(mapOf(ContactRelation.Friend to listOf(20_000L)), c.relationVotes)
         assertEquals(mapOf(ContactType.Person to listOf(20_000L)), c.typeVotes)
@@ -227,39 +227,39 @@ class ContactPoolTest {
         val p = ContactPool()
         p.day(0, ContactRelation.Family)
         p.day(1, ContactRelation.Family)
-        assertEquals(ContactRelation.Family, p[cid("alice")]!!.relation)
+        assertEquals(ContactRelation.Family, p[cid("Alice")]!!.relation)
         // 「不确定」也算在总数里:2 比 2 不过半
         p.day(2, ContactRelation.Unknown)
         p.day(3, ContactRelation.Colleague)
-        assertEquals(ContactRelation.Unknown, p[cid("alice")]!!.relation)
+        assertEquals(ContactRelation.Unknown, p[cid("Alice")]!!.relation)
         p.day(4, ContactRelation.Family)
-        assertEquals(ContactRelation.Family, p[cid("alice")]!!.relation)
+        assertEquals(ContactRelation.Family, p[cid("Alice")]!!.relation)
     }
 
     @Test fun establishedAtThreeDays() {
         val p = ContactPool()
         p.day(0, ContactRelation.Friend)
         p.day(1, ContactRelation.Friend)
-        assertFalse(p[cid("alice")]!!.established)
+        assertFalse(p[cid("Alice")]!!.established)
         p.day(5, ContactRelation.Friend)
-        assertTrue(p[cid("alice")]!!.established)
-        assertEquals(3, p[cid("alice")]!!.days.size)
+        assertTrue(p[cid("Alice")]!!.established)
+        assertEquals(3, p[cid("Alice")]!!.days.size)
     }
 
     @Test fun userRelationWinsAndSurvivesVotesAndPersistence() {
         val p = ContactPool()
         p.day(0, ContactRelation.Friend)
-        assertTrue(p.setRelation(cid("alice"), ContactRelation.Classmate))
+        assertTrue(p.setRelation(cid("Alice"), ContactRelation.Classmate))
         repeat(5) { p.day(it + 1, ContactRelation.Colleague) }
-        assertEquals(ContactRelation.Classmate, p[cid("alice")]!!.relation)
-        assertTrue(p[cid("alice")]!!.userSet)
+        assertEquals(ContactRelation.Classmate, p[cid("Alice")]!!.relation)
+        assertTrue(p[cid("Alice")]!!.userSet)
         val json = Json.encodeToString(ContactPoolData.serializer(), p.data())
         val back = ContactPool(Json.decodeFromString(ContactPoolData.serializer(), json))
         assertEquals(p.data(), back.data())
-        assertEquals(ContactRelation.Classmate, back[cid("alice")]!!.relation)
+        assertEquals(ContactRelation.Classmate, back[cid("Alice")]!!.relation)
         // 交回去按票数猜
-        assertTrue(back.setRelation(cid("alice"), null))
-        assertEquals(ContactRelation.Colleague, back[cid("alice")]!!.relation)
+        assertTrue(back.setRelation(cid("Alice"), null))
+        assertEquals(ContactRelation.Colleague, back[cid("Alice")]!!.relation)
     }
 
     @Test fun typeIsTheTopVote() {
@@ -267,19 +267,7 @@ class ContactPoolTest {
         p.day(0, ContactRelation.Family, type = ContactType.Group)
         p.day(1, ContactRelation.Family, type = ContactType.Group)
         p.day(2, ContactRelation.Family, type = ContactType.Person)
-        assertEquals(ContactType.Group, p[cid("alice")]!!.type)
-    }
-
-    @Test fun sameKeyNewTitleKeepsOneContactAndUpdatesTheName() {
-        val p = ContactPool()
-        p.day(0, ContactRelation.Friend, title = "Alice")
-        p.day(1, ContactRelation.Friend, title = "Alice (work)")
-        p.day(2, ContactRelation.Friend, title = " ")
-        assertEquals(1, p.all().size)
-        assertEquals("Alice (work)", p.all().single().name)
-        // 不同的键、同样的标题:是另一个
-        p.day(2, ContactRelation.Friend, key = "stranger", title = "Alice (work)")
-        assertEquals(2, p.all().size)
+        assertEquals(ContactType.Group, p[cid("Alice")]!!.type)
     }
 
     @Test fun firstSightingWithoutAUsableNameIsNotRecorded() {
@@ -323,7 +311,7 @@ class ContactPoolTest {
     @Test fun deletionBlocksRecreationButClearsDoNot() {
         val p = ContactPool()
         p.day(0, ContactRelation.Friend)
-        assertTrue(p.delete(cid("alice")))
+        assertTrue(p.delete(cid("Alice")))
         val r = p.day(1, ContactRelation.Friend)
         assertTrue(p.all().isEmpty())
         assertEquals(mapOf(ContactDrop.Blocked to 1), r.dropped)
@@ -404,7 +392,7 @@ class ContactPoolTest {
         val p = ContactPool()
         p.day(0, ContactRelation.Friend)
         p.day(0, ContactRelation.Friend, key = "bob", title = "Bob")
-        p.setRelation(cid("bob"), ContactRelation.Family)
+        p.setRelation(cid("Bob"), ContactRelation.Family)
         // 很久没出现:猜的忘掉,用户设过的留着
         p.maintain(start + 400 * day, emptySet())
         assertEquals(listOf("Bob"), p.all().map { it.name })
@@ -415,8 +403,8 @@ class ContactPoolTest {
         q.maintain(start + day, emptySet())
         assertEquals(LearnTuning.CONTACT_CAP, q.all().size)
         // 强度高的(两天)留着
-        assertTrue(q[cid("c0")] != null)
-        assertNull(ContactPool()[cid("c0")])
+        assertTrue(q[cid("C0")] != null)
+        assertNull(ContactPool()[cid("C0")])
     }
 
     // 一次回复对一个联系人最多记一天、每种关系最多一票:跨了午夜的一批、几条归类落在同一个人上,都不能凭一次判断就让关系显示出来
@@ -426,7 +414,7 @@ class ContactPoolTest {
         fun check(signals: List<ContactSignal>) {
             val p = ContactPool()
             p.apply(events, signals, emptyMap(), at + day, utc, false, s)
-            val c = p[cid("alice")]!!
+            val c = p[cid("Alice")]!!
             // 记在引用的通知里最新那条的日子上
             assertEquals(listOf(20_001L), c.days)
             assertEquals(mapOf(ContactRelation.Family to listOf(20_001L)), c.relationVotes)
@@ -453,7 +441,7 @@ class ContactPoolTest {
             ContactSignal(listOf(1), ContactType.Group, ContactRelation.Colleague),
         ), emptyMap(), at + day, utc, false, s)
         assertEquals(2, r.accepted)
-        val c = p[cid("alice")]!!
+        val c = p[cid("Alice")]!!
         assertEquals(mapOf(ContactRelation.Friend to listOf(20_001L), ContactRelation.Colleague to listOf(20_001L)), c.relationVotes)
         assertEquals(mapOf(ContactType.Person to listOf(20_001L), ContactType.Group to listOf(20_001L)), c.typeVotes)
         assertEquals(listOf(20_001L), c.days)
@@ -466,7 +454,7 @@ class ContactPoolTest {
         val one = listOf(ContactSignal(listOf(0), ContactType.Person, ContactRelation.Family))
         p.apply(listOf(ev(0, "alice", "Alice", at)), one, emptyMap(), at, utc, false, s)
         p.apply(listOf(ev(0, "alice", "Alice", at + 60_000L)), one, emptyMap(), at + day, utc, false, s)
-        val c = p[cid("alice")]!!
+        val c = p[cid("Alice")]!!
         assertEquals(listOf(20_000L), c.days)
         assertEquals(ContactRelation.Unknown, c.relation)
     }

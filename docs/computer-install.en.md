@@ -75,7 +75,7 @@ mika connect --device SERIAL --json
 mika doctor --device SERIAL --json
 ```
 
-Directly over Wi-Fi / a private network (first turn on "Connect through Wi-Fi" under "Allow computers" in Settings › Connect a computer on the phone):
+Directly over Wi-Fi / a private network (first turn on "Connect through Wi-Fi" in Settings › Use from other AIs › Other ways to connect on the phone):
 
 ```bash
 mika --url http://PHONE:8765 --token-file /path/to/private-token-file doctor --json
@@ -90,6 +90,7 @@ mika --url http://PHONE:8765 --token-file /path/to/private-token-file doctor --j
 | `device_selection` | More than one phone is online; find the serial with `mika devices` and add `--device SERIAL`. |
 | `connection_info` | Mika's connection information could not be read (the phone is locked, Mika hasn't been opened yet, and so on): unlock the phone, open Mika once, then run `connect` again. |
 | `adb` / `adb_unavailable` | Make sure adb is on PATH and the phone shows as `device` in `adb devices`, open Mika once on the phone, then run `connect` again. |
+| `device_frozen` | Android froze Mika. Ask the user to wake the phone and open Mika, then check the existing task. If it recurs with the screen off, check Mika's background battery restrictions. |
 | The agent does not see the Skill | Check for an extra nested folder and that `scripts/` was copied too, then start a new session. |
 
-Removing the computer tools does not delete phone data or turn off computer access on the phone. To stop remote access, turn off the relevant switch in Settings › Connect a computer on the phone.
+Removing the computer tools does not delete phone data or turn off computer access on the phone. To stop access, use Settings › Use from other AIs on the phone: the USB and Wi-Fi switches are under "Other ways to connect"; for remote connection, tap "Sign out of Tailscale" on the "Remote connection" page, or with a self-hosted gateway turn off "Allow remote access" on the "Self-hosted gateway" page.

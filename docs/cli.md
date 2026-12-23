@@ -4,21 +4,18 @@
 
 > 从电脑使用 Mika，先看[从电脑使用 Mika](computer.md)：怎么在 CLI + Skill 和 MCP 之间选、怎么连。
 
-CLI 与 MCP 是并列入口,共用手机端的远程任务服务。CLI 调用普通 HTTP 任务 API,不需要 MCP SDK、握手、工具发现或 MCP 客户端配置。Skill 告诉电脑 Agent 怎样使用 CLI、处理追问和报告真实结果;手机上的 Mika 仍负责规划和执行。
+CLI 调用手机上的普通 HTTP 任务 API,直接开任务、查状态;这套接口目前冻结(不加新功能)。MCP 不走这条路:经 MCP 是像用户一样跟 Mika 说话,话交给对话的前台,见[电脑连接(MCP)](mcp.md)。CLI 不需要 MCP SDK、握手、工具发现或 MCP 客户端配置。Skill 告诉电脑 Agent 怎样使用 CLI、处理追问和报告真实结果;手机上的 Mika 仍负责规划和执行。
 
 ```mermaid
 flowchart LR
     Skill["电脑 Agent + Skill"] --> CLI["Mika CLI"]
     Shell["用户 / Shell 脚本"] --> CLI
-    Client["MCP 客户端"] --> MCP
     subgraph Phone["Android 手机 · 同一监听与鉴权"]
         API["RemoteTaskApi · /api/v1"]
-        MCP["McpRpc + McpTaskTools · /mcp"]
         Shared["RemoteTaskService · 共用任务用例"]
         Hub["RemoteTaskHub · 同一任务索引"]
         Engine["TaskService / TaskRun / AgentLoop"]
         API --> Shared
-        MCP --> Shared
         Shared --> Hub --> Engine
     end
     CLI -->|"HTTP，可经 ADB 转发"| API
@@ -44,7 +41,7 @@ mika doctor --device SERIAL --json
 
 每次调用重新读取当前令牌、端口和开机编号,申请自己的 `adb forward tcp:0` 临时端口,完成后只删除该转发。令牌只保存在进程内存中,启动脚本的原始输出不转发到终端。CLI 退出不关闭手机服务,也不停止正在执行的任务。
 
-同一台手机并排装了调试版时，可以用 `mika connect --package com.wangzan101.mika.dev` 连接。后续用 `doctor`、`task` 或 `ui` 时继续指定同一个包名。省略 `--package` 时连接 `com.wangzan101.mika`。如果两个版本都开启电脑连接，请为它们设置不同的监听端口。`--package` 用于 ADB 连接，不能与 `--url` 同用。
+同一台手机并排装了调试版时，可以用 `mika connect --package com.wangzan101.mika.dev` 连接。它是连接选项，每个走 ADB 的子命令都接受，后续命令继续指定同一个包名即可。省略 `--package` 时连接 `com.wangzan101.mika`。如果两个版本都开启电脑连接，请为它们设置不同的监听端口。`--package` 用于 ADB 连接，不能与 `--url` 同用。
 
 CLI 会处理端口转发，无需照 MCP 步骤手工转发固定端口。拔插后先让同一台手机重新出现在 ADB 中；手机重启或电脑连接开关被关闭后，再运行 `connect`。
 
@@ -55,7 +52,7 @@ mika --adb-server-port 5038 devices --json
 mika --adb-server-port 5038 connect --device SERIAL --json
 ```
 
-之后的 `doctor`、`task`、`ui`、`notification-doctor` 都带上同一个选项。这是电脑上 ADB 服务器的端口,与手机上 Mika 的监听端口无关,也不能与 `--url` 同用。不指定时沿用 adb 自己的选择(包括 `ANDROID_ADB_SERVER_PORT` 环境变量)。换了服务器端口后,无线 ADB 设备要在这个服务器上重新 `adb -P 5038 connect`。有的手机拔插 USB 时会重启 `adbd`,由 USB 启动的手机助手会随之退出;在 Mika 里完成无线调试配对后,手机端会自己重新拉起助手。
+它和 `--device` 一样是连接选项,每个子命令都接受。这是电脑上 ADB 服务器的端口,与手机上 Mika 的监听端口无关,也不能与 `--url` 同用。不指定时沿用 adb 自己的选择(包括 `ANDROID_ADB_SERVER_PORT` 环境变量)。换了服务器端口后,无线 ADB 设备要在这个服务器上重新 `adb -P 5038 connect`。有的手机拔插 USB 时会重启 `adbd`,由 USB 启动的手机助手会随之退出;在 Mika 里完成无线调试配对后,手机端会自己重新拉起助手。
 
 也可以使用手机设置里显式开启的局域网/私有网络连接:
 
@@ -142,7 +139,7 @@ mika task download TASK_ID FILE_ID --output 核对结果.csv
 
 ## 亮屏解锁、通话与小应用
 
-这些命令和 MCP 的 `mika_wake_device`、`mika_call_*`、`mika_miniapp_*` 是同一份手机工具，参数名、返回字段和拒绝原因都一样。手机发现响应里有对应能力（`device_control`、`calls`、`miniapps`、`miniapp_import`）时才可用；机主在「连接电脑」里没打开的项不会出现，CLI 会报缺哪项能力。
+这些命令走 HTTP 接口上的手机工具（`PhoneTools`）。手机发现响应里有对应能力（`device_control`、`calls`、`miniapps`、`miniapp_import`）时才可用；手机不支持的项不会出现，CLI 会报缺哪项能力。亮屏和解锁还要手机 设置 › 手机操作 里的「亮屏和解锁」开着（默认开），关着时返回 `disabled`。
 
 ```bash
 mika device state --json                       # 只读设备状态
@@ -188,7 +185,7 @@ mika ui --device SERIAL --no-open
 | POST /calls/answer、/calls/hangup | `call_id`。 |
 | POST /calls/takeover | 空对象；机主接管当前通话。 |
 | GET /miniapps、/miniapps/authoring | 小应用列表 / 编写说明。 |
-| POST /miniapps/open、/query、/run、/save、/import | 参数同 MCP 的 `mika_miniapp_*` 工具。 |
+| POST /miniapps/open、/query、/run、/save、/import | 小应用的查看、查询、动作、保存和导入。 |
 | POST /uploads | `name` 和字节数 `size`，返回一次性 `upload_id`。 |
 | POST /uploads/ID | 按顺序发送 `offset` 和 Base64 的 `data`，每块原始数据最多 128 KiB，确认值为 `next_offset`。 |
 | POST /uploads/ID/discard | 空对象，放弃暂存的附件。未使用的编号空闲 30 分钟后失效。 |
@@ -202,9 +199,9 @@ mika ui --device SERIAL --no-open
 | POST /tasks/ID/steer | text;202 返回 task_id、message_id 与 accepted。只接受 running 任务。 |
 | POST /tasks/ID/cancel | 空对象;接受时 202,终态任务 200,返回 accepted。 |
 
-业务校验失败为 400,任务不存在为 404,当前状态不能回答为 409,任务服务拒绝启动为 503。认证、来源和限流策略与 `/mcp` 共用。两种入口使用同一远程任务索引；任务控制接口只认电脑交来的任务。MCP 和 HTTP 由同一份服务方法和手机工具实现，能力对等：MCP 的 `mika_upload_file`、`mika_download_file`、`mika_export_task` 对应这里的上传、文件和导出接口。状态中有运行记录时额外返回 `"run_id"`，任务 ID 与运行 ID 各自保留。
+业务校验失败为 400,任务不存在为 404,当前状态不能回答为 409,任务服务拒绝启动为 503。认证、来源和限流策略与 `/mcp` 共用。任务控制接口只认电脑交来的任务。状态中有运行记录时额外返回 `"run_id"`，任务 ID 与运行 ID 各自保留。
 
-支持历史查询的手机在发现响应中报告 `history` 能力及 `"history_enabled"` 字段。机主先在手机「设置 › 连接电脑」的「允许电脑」里打开「查看历史记录」，以下 GET 接口才可读取本机对话与运行记录。未授权或读取期间撤销授权返回 `403 history_disabled`，缺失的对话、运行或请求返回 404。
+支持历史查询的手机在发现响应中报告 `history` 能力及 `"history_enabled"` 字段（新版手机始终为 `true`，留给旧版电脑端识别）。连上的电脑都可以用以下 GET 接口读取本机对话与运行记录，手机上不用另开。旧版手机关着「查看历史记录」时会返回 `403 history_disabled`；缺失的对话、运行或请求返回 404。
 
 | 路径 | 返回 |
 | --- | --- |

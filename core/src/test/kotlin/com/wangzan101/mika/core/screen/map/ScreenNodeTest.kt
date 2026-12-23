@@ -15,20 +15,6 @@ class ScreenNodeTest {
         assertEquals(a, ScreenId.of("com.example.app", "关于本机|设置")) // 稳定，不随时间变
     }
 
-    @Test fun codecRoundTrips() {
-        val n = ScreenNode(
-            id = ScreenId.of("com.example.app", "关于本机|设置"),
-            app = "com.example.app",
-            name = "",
-            anchors = mapOf("关于本机" to 3, "设置" to 1),
-            levels = emptyMap(),
-            transitions = mapOf("k" to Transition("click", "设置", TransitionEffect.NAVIGATED, "abc123", 2, 0)),
-            visits = 5,
-            status = "confirmed",
-        )
-        assertEquals(n, ScreenNodeCodec.decode(ScreenNodeCodec.encode(n)))
-    }
-
     @Test fun transitionKeyUsesTupleNotCounters() {
         val a = Transition("click", "设置", TransitionEffect.NAVIGATED, "target", count = 1, offTrack = 0)
         val b = Transition("click", "设置", TransitionEffect.NAVIGATED, "target", count = 9, offTrack = 3)

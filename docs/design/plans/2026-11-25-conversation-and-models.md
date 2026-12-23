@@ -53,7 +53,7 @@ assertEquals(localized, localizeCancelledHeader(localized, tag))
 - [ ] **Step 2: Verify the new tests fail.** Run `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.chat.ConversationTitlerTest'` and `./gradlew :core:test --tests 'com.wangzan101.mika.core.agent.StopSummaryTest' --tests 'com.wangzan101.mika.core.agent.SystemPromptLanguageTest'`; expect missing parameter/localization failures, not environment failures.
 - [ ] **Step 3: Implement the language flow.** Pass `AppLanguage.resolved(context).tag` at both title entries; reuse the existing prompt directive. Centralize cancelled-header localization including full-width punctuation; keep `null`, blank and `system` on the existing compatibility path and preserve timeout/empty-title cleanup.
 - [ ] **Step 4: Verify focused and prompt tests pass.** Run the Step 2 commands plus `./gradlew :core:test --tests '*PromptSurfaceTest' --tests '*PromptLayoutTest' --tests '*DocsConsistencyTest'`. Update snapshots only with the project's snapshot-update property after reviewing the intentional prompt diff; expect PASS.
-- [ ] **Step 5: Review and commit.** Check both production entries, all locales and absence of locale inference, then run `git add app core && git commit -m 'fix(i18n): align titles and stop summaries with app language' -m 'Co-authored-by: Shlok Shah <shlokshah412@gmail.com>'`.
+- [ ] **Step 5: Review and commit.** Check both production entries, all locales and absence of locale inference, then run `git add app core && git commit -m 'fix(i18n): align titles and stop summaries with app language' -m 'Co-authored-by: Shlok Shah'`.
 
 ### Task 2: #297 secure HTML export and preview
 
@@ -71,7 +71,7 @@ assertEquals(localized, localizeCancelledHeader(localized, tag))
 - [ ] **Step 3: Implement on the current export pipeline.** Enable `escapeHtml(true)`, `sanitizeUrls(true)`, `percentEncodeUrls(true)` and CSP `default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'`. Register HTML without rebuilding P1; preview and export share document/assets/snapshot construction and per-preview staging ownership.
 - [ ] **Step 4: Add failing WebView tests then implement.** `webViewDisablesActiveContentAndStorage`, `externalNavigationIsBlocked`, `assetLoaderCannotEscapePreviewRoot`, and `releaseDestroysWebViewAndCleansDirectory` must pin JS/file/content/DOM storage off, all navigation overridden, staging-only AssetLoader and cancellation/dismiss/release cleanup. Run the targeted instrumentation on the selected test device; do not substitute compilation for execution.
 - [ ] **Step 5: Run verification and review.** Run focused app tests, `./gradlew :core:test --tests 'com.wangzan101.mika.core.export.ExportTest'`, resource checks, and HTML instrumentation. Review old-state disposal and every cancellation path.
-- [ ] **Step 6: Commit.** Run `git add app core && git commit -m 'feat(export): add secure HTML conversation export and preview' -m 'Co-authored-by: cynosure279 <chenyuanverygood@gmail.com>' -m 'Co-authored-by: fengxin5114 <fengxin5114@gmail.com>'`.
+- [ ] **Step 6: Commit.** Run `git add app core && git commit -m 'feat(export): add secure HTML conversation export and preview' -m 'Co-authored-by: cynosure279' -m 'Co-authored-by: fengxin5114'`.
 
 ### Task 3: #306 per-conversation model snapshots
 
@@ -89,7 +89,7 @@ assertEquals(localized, localizeCancelledHeader(localized, tag))
 - [ ] **Step 3: Write failing resolution/snapshot/UI tests.** Cover override isolation, group pools, SameAsMain light/vision, no-vision group, invalid choice fallback, supported effort, retest hints, mid-run changes, scheduled/channel rereads, catalog updates and unmaterialized chats. Verify failure before changing production code.
 - [ ] **Step 4: Implement one resolver and one run snapshot.** Validate overrides without mutating global roles; route fallback and retest metadata through the same snapshot. Copy branch choices only at creation. Add the chip in `chat/ui`, retaining an invalid saved choice for recovery/audit while displaying fallback and marking edits “next run”. Make the Desk conversation-title entry in `MikaApp.kt` consume the same effective conversation choice rather than the global main model.
 - [ ] **Step 5: Verify and review.** Run `./gradlew :app:testDebugUnitTest --tests 'com.wangzan101.mika.chat.ConversationSettingsTest' --tests 'com.wangzan101.mika.settings.ConversationModelChoiceTest' --tests 'com.wangzan101.mika.chat.ui.ChatViewModelTest' --tests '*MainModelCatalogTest'`, relevant core model router tests and targeted chip instrumentation. Check custom test factories never access the real provider store.
-- [ ] **Step 6: Commit.** Run `git add app core && git commit -m 'feat(chat): snapshot per-conversation main model overrides' -m 'Co-authored-by: cynosure279 <chenyuanverygood@gmail.com>'`.
+- [ ] **Step 6: Commit.** Run `git add app core && git commit -m 'feat(chat): snapshot per-conversation main model overrides' -m 'Co-authored-by: cynosure279'`.
 
 ### Task 4: #806 per-call forced tools for Light steps
 

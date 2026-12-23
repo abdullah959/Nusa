@@ -9,8 +9,8 @@ What all channels have in common:
 - Each channel connects directly with your own account or bot, with no shared relay server. Bot tokens and binding details are stored only on the phone.
 - By default private chats only, and only with the account you paired or linked; group chats, channels and other people are ignored. Telegram, Discord and Slack can be opened up to groups from their own page (see "Use Mika in groups" below); WeChat and Feishu stay private-chat only.
 - Each channel page has a "Receive … messages" switch. Turn it off to pause that channel, on to resume.
-- To let tasks run while the phone is locked, turn on the channel's remote wake/unlock switch (off by default). Before that, open Settings › Connect a computer, turn on "Remote wake and unlock" under "Allow computers", and save your lock-screen PIN or password.
-- Messages sent to Discord or Slack while Mika was offline (no network, or the app was stopped) are picked up after it reconnects; replies inside a Slack thread are not, nor are @mentions in groups or channels. WeChat and Telegram are polled, so offline messages arrive as usual.
+- Tasks keep running while the phone is locked as long as "Wake and unlock" under Settings › Phone control is on (on by default; all channels share this one switch); your lock-screen PIN or password is saved on the same row. Only tasks you send from your own private chat unlock the phone.
+- Direct messages sent to Discord or Slack while Mika was offline (no network, or the app was stopped) are picked up after it reconnects, including replies inside active Slack DM threads and open follow-up questions; older unrelated Slack threads and @mentions in groups or channels are not. WeChat and Telegram are polled, so offline messages arrive as usual.
 - Long replies are split into several messages to fit each channel's limit, preferably at paragraph and sentence breaks. Formatting in replies (bold, headings, links, lists, code) is converted per channel: Discord shows it as is, Slack gets its own format, WeChat and Telegram get plain text with the markup removed (links become "text (URL)").
 - Only text and images are handled for now. For other kinds of messages Mika replies that it can't handle them yet.
 - On the phone you can say "send the result to my WeChat / Telegram / Discord / Slack" and Mika delivers the result to that chat; without naming one it uses the bound channel you used most recently. Once any channel is bound, scheduled reminders and call summaries are also pushed there (the phone notification stays).
@@ -27,8 +27,8 @@ No token needed: link by scanning a QR code.
 - Message scope is "Only you, in private chat".
 - First version supports private text, images and real tasks, plus Mika's questions, results and notices. Payment confirmations and phone takeover are handled on the phone only. Voice, files, groups and multiple accounts come later.
 - Up to 10 images per message, at most 10 MiB each (or the attachment size limit in settings, if smaller).
-- "Allow WeChat tasks to wake and unlock" only lets tasks from your own linked WeChat private chat try to wake and unlock the phone. Linking again turns it off. It never uses credentials sent in WeChat messages.
-- "Unlink" stops receiving new messages, removes the saved binding from the phone, and revokes automatic unlocking for WeChat tasks.
+- Only tasks from your own linked WeChat private chat try to wake and unlock the phone (following the "Wake and unlock" switch). It never uses credentials sent in WeChat messages.
+- "Unlink" stops receiving new messages and removes the saved binding from the phone.
 - Messages still pass through WeChat's servers; cloud models use your existing network settings.
 
 ## Telegram
@@ -87,7 +87,7 @@ By default these three channels only answer your private chat. To use one in a g
 - "Allow anyone on mention": by default only you can call Mika in a group. With this on, anyone in the group can chat with it and have it look things up on the web; it won't use your phone or your personal info for them.
 - "Allow phone tasks for others": with this on, other people can have Mika use your phone, just like you. There is a confirmation first: anyone in the group who @mentions Mika will be able to open apps and run tasks on your phone and see the results, and Mika can use your saved info for them. Only turn this on in small groups you trust.
 
-Group messages never unlock your screen: remote wake and unlock only works from your own private chat. Payment confirmations still have to be handled on the phone.
+Group messages never unlock your screen: wake and unlock only works from your own private chat. Payment confirmations still have to be handled on the phone.
 
 What to set up on each platform (the same steps are listed on the page):
 

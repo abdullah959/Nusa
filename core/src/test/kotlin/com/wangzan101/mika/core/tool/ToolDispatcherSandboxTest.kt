@@ -206,8 +206,14 @@ class ToolDispatcherSandboxTest {
         val m = found["matches"]!!.jsonArray.single().jsonObject
         assertEquals("/workspace/out/notes.txt", m.s("file")); assertEquals("2", m.s("line"))
         val shared = d.execute(call("share_file", buildJsonObject { put("path", "out/notes.txt"); put("name", "笔记.txt") })).content
-        assertEquals("Download/Nusa/笔记.txt", shared.s("savedAs"))
+        // 默认放进对话(回显示的名字),不进「下载」
+        assertEquals("笔记.txt", shared.s("shown"))
+        assertEquals(null, shared["savedAs"])
         assertEquals(File(ws, "out/notes.txt").canonicalFile, sb.shared.single().first.canonicalFile)
+        // 用户要存到手机时才存进「下载/Nusa」
+        val saved = d.execute(call("share_file", buildJsonObject { put("path", "out/notes.txt"); put("download", true) })).content
+        assertEquals("Download/Nusa/notes.txt", saved.s("savedAs"))
+        assertEquals(listOf(false, true), sb.downloaded)
     }
 
     @Test fun truncatedOutputSavedAndPathReturned() = runTest {
@@ -375,10 +381,10 @@ class ToolDispatcherSandboxTest {
         val d = dispatcher()
         val apk = d.execute(call("share_file", buildJsonObject { put("path", "app.apk") })).content
         assertEquals(apk.toString(), "true", apk.s("ok"))
-        assertEquals("Download/Nusa/app.apk", apk.s("savedAs"))
+        assertEquals("app.apk", apk.s("shown"))
         val renamed = d.execute(call("share_file", buildJsonObject { put("path", "notes.txt"); put("name", "x.APKS") })).content
         assertEquals(renamed.toString(), "true", renamed.s("ok"))
-        assertEquals("Download/Nusa/x.APKS", renamed.s("savedAs"))
+        assertEquals("x.APKS", renamed.s("shown"))
         assertEquals(
             listOf(File(ws, "app.apk").canonicalFile, File(ws, "notes.txt").canonicalFile),
             sb.shared.map { it.first.canonicalFile },
@@ -410,7 +416,7 @@ class ToolDispatcherSandboxTest {
         // 写进去又读回来的是助手自己写的字:只记写入的路径,读回的内容不进证据
         assertTrue(e.read(ObsKind.Output).any { "/workspace/out/r.txt" in it })
         assertFalse(e.read(ObsKind.Output).toString(), e.read(ObsKind.Output).any { "报告正文" in it })
-        assertTrue(e.read(ObsKind.Output).any { "Download/Nusa/r.txt" in it })
+        assertTrue(e.read(ObsKind.Output).toString(), e.read(ObsKind.Output).any { "share_file 已交给用户:r.txt" in it })
         assertTrue(e.actions.toString(), e.actions.any { it.contains("run_command(wc -l data.csv)") })
         assertTrue(e.actions.any { it.contains("share_file(out/r.txt)") })
         assertFalse(e.nothingRead)

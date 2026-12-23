@@ -75,7 +75,7 @@ mika connect --device SERIAL --json
 mika doctor --device SERIAL --json
 ```
 
-直接经 Wi-Fi／私有网络（先在手机 设置 › 连接电脑 的「允许电脑」里打开「经 Wi-Fi 连接」）：
+直接经 Wi-Fi／私有网络（先在手机 设置 › 让 AI 用 Mika › 其他连接方式 里打开「经 Wi-Fi 连接」）：
 
 ```bash
 mika --url http://PHONE:8765 --token-file /path/to/private-token-file doctor --json
@@ -90,6 +90,7 @@ mika --url http://PHONE:8765 --token-file /path/to/private-token-file doctor --j
 | `device_selection` | 不止一台手机在线，用 `mika devices` 查到序列号后加 `--device SERIAL`。 |
 | `connection_info` | 读不到 Mika 的连接信息（手机锁着、还没打开过 Mika 等）：解锁手机、打开一次 Mika 后再运行 `connect`。 |
 | `adb` / `adb_unavailable` | 确认 adb 在 PATH 里、手机在 `adb devices` 里显示为 `device`，在手机上打开一次 Mika 后再运行 `connect`。 |
+| `device_frozen` | 安卓把 Mika 冻结了。请用户唤醒手机、打开一次 Mika，再查已有任务的状态；熄屏时反复出现的话，检查 Mika 的后台耗电限制。 |
 | Agent 看不到 Skill | 检查是否多嵌套了一层文件夹、`scripts/` 是否一起复制，然后重开会话。 |
 
-卸载电脑端工具不会删除手机数据，也不会关闭手机上的电脑连接。要停止远程访问，在手机的 设置 › 连接电脑 里关闭对应开关。
+卸载电脑端工具不会删除手机数据，也不会关闭手机上的电脑连接。要停止访问，在手机的 设置 › 让 AI 用 Mika 里关：经 USB、经 Wi-Fi 的开关在「其他连接方式」里；远程连接在「远程连接」页点「退出 Tailscale」，用自建网关时在「自建网关」页关掉「允许远程访问」。

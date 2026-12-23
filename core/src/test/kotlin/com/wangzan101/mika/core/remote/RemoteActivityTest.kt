@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.remote
 
+import com.wangzan101.mika.core.mcp.McpEndpoint
 import com.wangzan101.mika.core.mcp.FakeRemoteTasks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -9,7 +10,7 @@ import java.net.InetAddress
 /** 「最近连过的客户端」按请求的来源记:局域网/USB 照旧,经网关的按网关看到的调用方分开算。 */
 class RemoteActivityTest {
     private var now = 0L
-    private val endpoints = RemoteEndpoints(FakeRemoteTasks(), "test", clock = { now })
+    private val endpoints = RemoteEndpoints(FakeRemoteTasks(), "test", clock = { now }, protocol = McpEndpoint)
 
     private fun mcp(req: HttpRequest) = endpoints.handle(req).status
 

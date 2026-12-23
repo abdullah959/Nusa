@@ -43,7 +43,7 @@
 - [ ] **Step 2: Add failing card/footer tests.** `longCardButtonsShareHeightAndRemainClickable` asserts intrinsic equal heights and independent callbacks; `shortFooterLinksStayOnOneRow` and `longFooterLinksWrapByMeasuredWidth` assert actual bounds, complete clickable links and no character-count heuristic.
 - [ ] **Step 3: Verify tests fail on current layout.** Run the three targeted instrumentation classes on the selected device; expect fixed-height/wrapping assertion failures.
 - [ ] **Step 4: Implement the local opt-in.** Keep the original fixed-height path when `maxLines==1`; use minimum height and necessary vertical padding only above one line. Use `IntrinsicSize.Min`/`fillMaxHeight` for card actions and measured `FlowRow` items for footer links; retain original short-footer layout and 8dp link padding.
-- [ ] **Step 5: Verify, review and commit.** Re-run instrumentation plus `./gradlew :app:assembleDebug :app:compileDebugAndroidTestKotlin`; inspect large-font/small-screen evidence. Run `git add app && git commit -m 'fix(ui): opt into multiline card actions' -m 'Co-authored-by: Shlok Shah <shlokshah412@gmail.com>'`.
+- [ ] **Step 5: Verify, review and commit.** Re-run instrumentation plus `./gradlew :app:assembleDebug :app:compileDebugAndroidTestKotlin`; inspect large-font/small-screen evidence. Run `git add app && git commit -m 'fix(ui): opt into multiline card actions' -m 'Co-authored-by: Shlok Shah'`.
 
 ### Task 2: #830 synchronized recents exclusion
 
@@ -60,7 +60,7 @@
 - [ ] **Step 2: Implement the transaction.** Apply only to the `AppTask` whose `taskInfo?.taskId == activity.taskId`; missing task/`RuntimeException` returns false and never falls back to all tasks. On preference failure, best-effort restore the old system value and retain the old UI/preference state. Run the focused unit test from red to green.
 - [ ] **Step 3: Write failing UI/device tests.** `failedToggleKeepsOldSwitchAndShowsError` pins old switch state and visible error; `hideRestoreAndResumeReapplyCurrentTask` verifies hide, restore and recreate/resume using public recent-task APIs. Add localized failure copy before running resource checks.
 - [ ] **Step 4: Wire lifecycle and UI.** Use one controller at `onCreate`/`onResume`; `reapply` reads but never writes preferences. Success alone updates Compose state; failure appears below the row. Restore both old preference and old system state in nested `finally` in device tests.
-- [ ] **Step 5: Verify, review and commit.** Run `RecentsExclusionTest`, `StringResourcesTest`, translation checks and both instrumentation classes. Run `git add app && git commit -m 'feat(settings): synchronize recents exclusion' -m 'Co-authored-by: Shlok Shah <shlokshah412@gmail.com>'`.
+- [ ] **Step 5: Verify, review and commit.** Run `RecentsExclusionTest`, `StringResourcesTest`, translation checks and both instrumentation classes. Run `git add app && git commit -m 'feat(settings): synchronize recents exclusion' -m 'Co-authored-by: Shlok Shah'`.
 
 ### Task 3: #854 searchable visible settings
 
@@ -77,7 +77,7 @@
 - [ ] **Step 2: Implement the pure search model.** Reuse case-insensitive multi-token/range merging rather than lowercase indices into original text. Bind stable IDs to local UI targets containing icon/callback; construct targets only for currently visible and genuinely openable destinations. Run `SettingsSearchTest` from red to green.
 - [ ] **Step 3: Write failing navigation tests.** Cover `searchOpensRealDeepPageAndBackKeepsHomeScroll`, `lockedTaskSearchOpensDuringWorkSection`, `unsupportedOrHiddenDestinationsAreNotIndexed`, and `vietnameseSearchUsesVietnameseResourcesAndOpensCallback`; retain `homeRowsOpenTheirPages` as the no-search regression guard.
 - [ ] **Step 4: Wire the settings UI.** Clear query/focus before invoking the real callback; preserve Home scroll state. Index DuringWork for `device_local_title`, omit unsupported sandbox/recovery/developer destinations, and reuse existing localized title/subtitle/group resources plus hint/empty strings in every locale.
-- [ ] **Step 5: Verify, review and commit.** Run search/resource unit tests, translation checks, targeted instrumentation and existing settings tests. Run `git add app && git commit -m 'feat(settings): search visible settings' -m 'Co-authored-by: Shlok Shah <shlokshah412@gmail.com>'`.
+- [ ] **Step 5: Verify, review and commit.** Run search/resource unit tests, translation checks, targeted instrumentation and existing settings tests. Run `git add app && git commit -m 'feat(settings): search visible settings' -m 'Co-authored-by: Shlok Shah'`.
 
 ### Task 4: #859 run-aware capsule edge state
 
@@ -94,4 +94,4 @@
 - [ ] **Step 2: Implement the run-aware state machine.** Include `runKey` in look identity; distinguish temporary hides from Off/stop/no-candidate terminal clears. Compute `wasVisible` from actual window/service state, retain `lastLook` across service replacement, and perform wake/fade before opening/placing the first frame.
 - [ ] **Step 3: Add failing semantics/window/cleanup tests.** Cover clickable-container description, immediate tucked alpha on appear/screen wake, same-look accessibility rebind, new attention wake, and `shellCleanupFailureStillRestoresEveryPreference`. Use an injectable test cleanup runner so a shell exception cannot skip preference restoration.
 - [ ] **Step 4: Implement lifecycle and cleanup corrections.** Cancel fade jobs on hide, treat zero age as expired and clock rollback as nonnegative, record `lastLook` only after successful rendering, and clear visible state on open failure. Share snapshot/nested-finally restoration for mode, quit, hideAtEdge, opacity and shell cleanup.
-- [ ] **Step 5: Verify, review and commit.** Run capsule unit tests and the targeted edge/window instrumentation, including run A→B and service rebind evidence; update the architecture note. Run `git add app docs/dev/capsule-controls.md && git commit -m 'fix(capsule): preserve edge state across runs and services' -m 'Co-authored-by: alksv1 <alksv3@gmail.com>'`.
+- [ ] **Step 5: Verify, review and commit.** Run capsule unit tests and the targeted edge/window instrumentation, including run A→B and service rebind evidence; update the architecture note. Run `git add app docs/dev/capsule-controls.md && git commit -m 'fix(capsule): preserve edge state across runs and services' -m 'Co-authored-by: alksv1'`.

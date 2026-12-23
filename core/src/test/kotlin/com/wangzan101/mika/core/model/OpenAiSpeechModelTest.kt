@@ -46,7 +46,7 @@ class OpenAiSpeechModelTest {
 
     @Test fun repairsOnlyUnknownLengthsAfterAllWavBytesArrive() = runTest {
         val samples = byteArrayOf(1, 2, 3, 4)
-        val wav = wrapPcm16Wav(samples, 24_000)
+        val wav = Pcm16.wav(samples, 24_000)
         val junk = byteArrayOf(74, 85, 78, 75, 1, 0, 0, 0, 7, 0)
         val withJunk = wav.copyOfRange(0, 12) + junk + wav.copyOfRange(12, wav.size)
         withJunk[4] = (withJunk.size - 8).toByte()
@@ -59,7 +59,7 @@ class OpenAiSpeechModelTest {
     }
 
     @Test fun officialDefaultVoiceResolvesToAlloyAndCustomEndpointReceivesItsOwnId() = runTest {
-        val wav = wrapPcm16Wav(byteArrayOf(1, 2), 24_000)
+        val wav = Pcm16.wav(byteArrayOf(1, 2), 24_000)
         val seen = mutableListOf<String>()
         val http = OkHttpClient.Builder().addInterceptor { chain ->
             val buf = Buffer()
@@ -76,7 +76,7 @@ class OpenAiSpeechModelTest {
     }
 
     @Test fun sendsSpeechRequestAndReturnsAudio() = runTest {
-        val wav = wrapPcm16Wav(byteArrayOf(0, 0, 0, 0), 24_000)
+        val wav = Pcm16.wav(byteArrayOf(0, 0, 0, 0), 24_000)
         server.enqueue(MockResponse().setHeader("Content-Type", "audio/wav").setBody(Buffer().write(wav)))
         val r = model().synthesize(TtsRequest("hello", "alloy", 1.1f, "wav"))
         assertEquals("audio/wav", r.mime)
@@ -142,7 +142,7 @@ class OpenAiSpeechModelTest {
     @Test fun usesHeaderlessPcmDefaultsOnlyForTheFinalOfficialOpenAiEndpoint() = runTest {
         val officialUrl = "https://api.openai.com/v1"
         val pcm = byteArrayOf(1, 2, 3, 4)
-        val wav = wrapPcm16Wav(pcm, 32_000)
+        val wav = Pcm16.wav(pcm, 32_000)
         fun speechModel(finalUrl: String) = OpenAiSpeechModel(
             officialUrl, "sk", "gpt-4o-mini-tts", caps(),
             OkHttpClient.Builder().addInterceptor { chain ->
@@ -172,7 +172,7 @@ class OpenAiSpeechModelTest {
     }
 
     @Test fun retriesExplicitStreamingRejectionsWithAnUnflaggedWavRequest() = runTest {
-        val wav = wrapPcm16Wav(byteArrayOf(1, 2), 24_000)
+        val wav = Pcm16.wav(byteArrayOf(1, 2), 24_000)
         val rejections = listOf(
             MockResponse().setResponseCode(422).setBody(
                 """{"detail":[{"loc":["body","stream_format"],"msg":"Extra inputs are not permitted"}]}""",
@@ -194,7 +194,7 @@ class OpenAiSpeechModelTest {
     }
 
     @Test fun reusesAnAlreadySynthesizedAudioFile() = runTest {
-        val wav = wrapPcm16Wav(byteArrayOf(1, 2), 24_000)
+        val wav = Pcm16.wav(byteArrayOf(1, 2), 24_000)
         val mp3 = byteArrayOf(0x49, 0x44, 0x33, 1)
         val files = listOf(
             Triple("audio/wav", "audio/wav", wav),
@@ -217,7 +217,7 @@ class OpenAiSpeechModelTest {
 
     @Test fun retriesThirdPartyPcmWithoutFormatHeadersAsWav() = runTest {
         val pcm = byteArrayOf(1, 2, 3, 4)
-        val wav = wrapPcm16Wav(pcm, 44_100)
+        val wav = Pcm16.wav(pcm, 44_100)
         server.enqueue(MockResponse().setHeader("Content-Type", "audio/pcm").setBody(Buffer().write(pcm)))
         server.enqueue(MockResponse().setHeader("Content-Type", "audio/wav").setBody(Buffer().write(wav)))
 

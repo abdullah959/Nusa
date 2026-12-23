@@ -6,7 +6,7 @@ import org.junit.Test
 
 class GuardRulesTest {
     @Test fun climbWarnsOncePerRungAndStopsAtTop() {
-        val ladder = GuardRules.repeatLadder(diagnostic = false)
+        val ladder = listOf(3, 6, 12)
         assertNull(GuardRules.climb(2, ladder, 0, canStop = true))
         assertEquals(GuardRules.Rung(3, Severity.Warn), GuardRules.climb(3, ladder, 0, canStop = true))
         assertNull(GuardRules.climb(4, ladder, 3, canStop = true))
@@ -17,15 +17,14 @@ class GuardRulesTest {
         assertEquals(GuardRules.Rung(12, Severity.Warn), GuardRules.climb(13, ladder, 6, canStop = false))
     }
 
-    @Test fun diagnosticReadsHaveHigherLadder() {
-        assertNull(GuardRules.climb(5, GuardRules.repeatLadder(diagnostic = true), 0, canStop = true))
+    @Test fun rereadsStopAtTheTopRung() {
         assertEquals(Severity.Stop, GuardRules.climb(12, GuardRules.REREAD_LADDER, 8, canStop = true)!!.severity)
     }
 
     /** 安全网远在提醒之后:每条阶梯叫停的门槛至少是第一次提醒的两倍。 */
     @Test fun stopsAreFarBehindNudges() {
         val ladders = listOf(
-            GuardRules.repeatLadder(false), GuardRules.repeatLadder(true), GuardRules.NO_EFFECT_LADDER, GuardRules.sameStateLadder(null),
+            GuardRules.NO_EFFECT_LADDER, GuardRules.sameStateLadder(null),
             GuardRules.cycleLadder(null), GuardRules.noNewStateLadder(null), GuardRules.REREAD_LADDER, GuardRules.FAILURE_LADDER,
             GuardRules.sameStateLadder(5), GuardRules.cycleLadder(5), GuardRules.noNewStateLadder(5),
         )

@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Work only in `/Users/bolyn/coding-projects/Mika/.claude/worktrees/voice-model-integration` on branch `worktree-voice-model-integration`; never edit `main`, another branch or another worktree. Do not push.
+- Work only in the `voice-model-integration` worktree on branch `worktree-voice-model-integration`; never edit `main`, another branch or another worktree. Do not push.
 - Standard Android APIs are the main path. No manufacturer/model gates, private API reflection or new native dependency.
 - Keep existing media, realtime task execution, approval and audio-route behavior unchanged. Do not fix unrelated playback or call bugs in this branch.
 - No new cloud provider and no new library dependency. Reuse the existing protocol implementations and request semantics.
@@ -558,7 +558,7 @@ Expected: PASS on a real Android device. Record NOT RUN if no device is availabl
 
 - [ ] **Step 6: Perform the migration and protocol smoke matrix on the real test phone**
 
-Run: `./gradlew :app:assemblePerf && adb -s 64cd3508 install -r app/build/outputs/apk/perf/app-perf.apk && adb -s 64cd3508 shell cmd package compile -m speed -f com.wangzan101.mika`  
+Run: `./gradlew :app:assemblePerf && adb install -r app/build/outputs/apk/perf/app-perf.apk && adb shell cmd package compile -m speed -f com.wangzan101.mika`  
 Expected: the performance APK installs and forced compilation succeeds on the real phone. Use a test account or local fake services, never real user credentials. Verify one legacy configuration of each capability, a fresh TTS-only account, explicit batch STT, streaming STT, streaming TTS, both existing Realtime protocols where credentials permit, and system STT/TTS. Check Logcat/diagnostics for plaintext keys and record the exact untested services instead of claiming full provider coverage.
 
 - [ ] **Step 7: Review the complete branch diff**

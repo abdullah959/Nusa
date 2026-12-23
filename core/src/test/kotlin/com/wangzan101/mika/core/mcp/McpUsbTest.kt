@@ -36,7 +36,7 @@ class McpUsbTest {
     }
 
     @Test fun usbTokenIsOnlyAcceptedFromLoopback() {
-        val access = RemoteAccess({ null }, loopbackToken = { USB })
+        val access = RemoteAccess({ null }, loopbackToken = { USB }, protocol = McpEndpoint)
         assertEquals(200, status(access.check(req(USB, "127.0.0.1"))))
         assertEquals(401, status(access.check(req(USB, "192.168.1.20"))))
         assertEquals(401, status(access.check(req("wrong", "127.0.0.1"))))
@@ -44,18 +44,18 @@ class McpUsbTest {
     }
 
     @Test fun bothTokensWorkWhenBothModesAreOn() {
-        val access = RemoteAccess({ NET }, loopbackToken = { USB })
+        val access = RemoteAccess({ NET }, loopbackToken = { USB }, protocol = McpEndpoint)
         assertEquals(200, status(access.check(req(NET, "192.168.1.20"))))
         assertEquals(200, status(access.check(req(NET, "127.0.0.1"))))
         assertEquals(200, status(access.check(req(USB, "127.0.0.1"))))
         // USB 关了:令牌当场作废
-        val off = RemoteAccess({ NET }, loopbackToken = { null })
+        val off = RemoteAccess({ NET }, loopbackToken = { null }, protocol = McpEndpoint)
         assertEquals(401, status(off.check(req(USB, "127.0.0.1"))))
     }
 
     @Test fun usbTaskOwnerSurvivesTokenRotation() {
         var usb = USB
-        val access = RemoteAccess({ NET }, loopbackToken = { usb })
+        val access = RemoteAccess({ NET }, loopbackToken = { usb }, protocol = McpEndpoint)
         fun owner(token: String, address: String): Pair<Int, String?> {
             var owner: String? = null
             val response = access.handle(req(token, address)) {
@@ -75,7 +75,7 @@ class McpUsbTest {
     }
 
     @Test fun loopbackHostAcceptsTheUsbTokenOverHttp() {
-        val host = RemoteHost(FakeRemoteTasks(), { null }, port = 0, allowAllInterfaces = false, serverVersion = "test", loopbackToken = { USB })
+        val host = RemoteHost(FakeRemoteTasks(), { null }, port = 0, allowAllInterfaces = false, serverVersion = "test", loopbackToken = { USB }, protocol = McpEndpoint)
         host.start()
         try {
             val client = OkHttpClient()

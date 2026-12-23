@@ -49,7 +49,7 @@
 - [ ] **Step 4: Implement discovery and catalog injection.** Use a dedicated TTS instance per voice query with a 2.5-second bound and `finally shutdown`; distinguish unavailable from an empty voice list. Preserve built-in binding metadata on reinit and inject only `model.model.tts.enginePackage` through the adapter.
 - [ ] **Step 5: Add failing selection/UI tests then implement.** `changingModelClearsVoiceOnlyAfterCatalogCommit`, `failedModelWriteRetainsOldModelAndVoice`, `sameModelKeepsVoice` and legacy-settings behavior pin the shared helper. Engine and model rows use catalog-first selection and surface write errors; populate all localized resources.
 - [ ] **Step 6: Verify unit/resource/device paths.** Run all focused voice tests, `StringResourcesTest`, translation checks, app build/test compilation and targeted `SystemTtsDeviceTest`. Device coverage includes default/selected synthesis, missing-package fallback and explicit voice errors; absent third-party engines are marked SKIP, not PASS.
-- [ ] **Step 7: Review and commit.** Review every finally/cancellation and catalog write, then run `git add app && git commit -m 'feat(voice): add selectable system TTS engines and voices' -m 'Co-authored-by: Shlok Shah <shlokshah412@gmail.com>'`.
+- [ ] **Step 7: Review and commit.** Review every finally/cancellation and catalog write, then run `git add app && git commit -m 'feat(voice): add selectable system TTS engines and voices' -m 'Co-authored-by: Shlok Shah'`.
 
 ### Task 2: #849 compatible endpoints, defaults and atomic configuration
 
