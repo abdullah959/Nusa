@@ -1,9 +1,9 @@
 package com.wangzan101.mika.cap.phone.shell
 
+import com.wangzan101.mika.diag.MikaLog
 import android.media.AudioManager
 import android.media.AudioPlaybackConfiguration
 import android.media.VolumeShaper
-import android.util.Log
 import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.PER_USER_RANGE
 import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.TAG
 import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.TASK_INFO
@@ -22,7 +22,7 @@ internal fun ShellService.players(): List<AudiblePlayback.Player>? {
         activeConfigs().map { c ->
             AudiblePlayback.Player(c.piid(), clientUid(c), playerState(c) == AppsAfterTask.PLAYER_STATE_STARTED, mutedOf?.invoke(c) as Int?)
         }
-    }.onFailure { Log.w(TAG, "playback configurations unavailable", it) }.getOrNull()
+    }.onFailure { MikaLog.w(TAG, "playback configurations unavailable", it) }.getOrNull()
     if (viaApi != null && viaApi.none { it.uid < 0 }) return viaApi
     return sh("dumpsys", "audio").takeIf { it.first == 0 }?.second?.let(AudiblePlayback::parseDumpsys)
 }
@@ -65,7 +65,7 @@ internal fun ShellService.silenceApp(packageName: String, user: Int?): Boolean {
 internal fun ShellService.unsilence(packageName: String, user: Int?) {
     val piids = synchronized(silencedPlayers) { silencedPlayers.remove(AppAudioKey.of(packageName, user)) } ?: return
     runCatching { activeConfigs().filter { it.piid() in piids }.forEach { applyShaper(it, 1f) } }
-        .onFailure { Log.w(TAG, "cannot lift player silencing", it) }
+        .onFailure { MikaLog.w(TAG, "cannot lift player silencing", it) }
 }
 
 private fun ShellService.activeConfigs(): List<AudioPlaybackConfiguration> =
@@ -92,7 +92,7 @@ private fun applyShaper(c: AudioPlaybackConfiguration, volume: Float): Boolean =
     proxy.javaClass.getMethod("applyVolumeShaper", VolumeShaper.Configuration::class.java, VolumeShaper.Operation::class.java)
         .invoke(proxy, builder.build(), VolumeShaper.Operation.PLAY)
     true
-}.onFailure { Log.w(TAG, "cannot apply volume shaper", it) }.getOrDefault(false)
+}.onFailure { MikaLog.w(TAG, "cannot apply volume shaper", it) }.getOrDefault(false)
 
 /** 系统 VolumeShaper 编号是 0..15(1 压低别的 App、2 淡出、3、4 也有用处);取一个没用上的。 */
 private const val SHAPER_ID = 13

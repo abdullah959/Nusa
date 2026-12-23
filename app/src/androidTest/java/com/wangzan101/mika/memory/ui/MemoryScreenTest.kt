@@ -57,10 +57,10 @@ class MemoryScreenTest {
     }
 
     /** 技能页。 */
-    private fun showSkills(skills: PersonalSkillFiles? = null) {
+    private fun showSkills(skills: PersonalSkillFiles? = null, onTeach: (() -> Unit)? = null) {
         val vm = vm(skills)
         compose.setContent {
-            SkillsScreen(vm, onBack = {})
+            SkillsScreen(vm, onBack = {}, onTeach = onTeach)
         }
     }
 
@@ -145,6 +145,15 @@ class MemoryScreenTest {
         listOf("点外卖先比价", "做法", "App 知识", "记住的操作路线", "技能市场", "开关").forEach {
             compose.onAllNodesWithText(it).assertCountEquals(0)
         }
+    }
+
+    /** 「教 Mika」和「导入技能」都在我的技能卡里,点了打开教学页。 */
+    @Test fun skillsPageOffersTeach() {
+        var taught = 0
+        showSkills(onTeach = { taught++ })
+        compose.onNodeWithTag("skills-teach").performScrollTo().performClick()
+        compose.onNodeWithTag("skills-import").assertExists()
+        org.junit.Assert.assertEquals(1, taught)
     }
 
     /** 记忆页只有三类记忆和手写一条:没有开关、全部清除、办过的任务、通知入口、网站登录;手写一条不填检索词。 */

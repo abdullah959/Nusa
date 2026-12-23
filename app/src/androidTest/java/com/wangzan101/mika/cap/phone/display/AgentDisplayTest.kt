@@ -341,7 +341,7 @@ class AgentDisplayTest {
                     override fun clear() { values = null }
                 }
                 val audio = AudioMute(ShellAudio(shell), store)
-                val muter = AppMuter(audio, enabled = { true }, mutable = { true }, onMainScreen = { _, _ -> false }, failed = {})
+                val muter = AppMuter(audio, mutable = { true }, onMainScreen = { _, _ -> false }, failed = {})
                 muter.beforeOpen(SETTINGS, null)
                 muter.opened(SETTINGS, null)
                 assertEquals("target was not muted", AudioMuteLedger.MUTED_MODE, shell.getAudioMode(SETTINGS))
@@ -363,7 +363,6 @@ class AgentDisplayTest {
         val record = AudioMute(ShellAudio(shell), PrefsMarker(prefs, "audio"))
         val muter = AppMuter(
             record,
-            enabled = { true },
             mutable = { it == SETTINGS },
             onMainScreen = { _, _ -> false },
             failed = { error("unexpected audio mute failure for $it") },

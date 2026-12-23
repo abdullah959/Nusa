@@ -1,5 +1,7 @@
 package com.wangzan101.mika.calls
 
+import com.wangzan101.mika.core.model.withHeaders
+import com.wangzan101.mika.core.model.Pcm16
 import com.wangzan101.mika.calls.VolcRealtimeProtocol.string
 import java.io.IOException
 import java.util.UUID
@@ -31,7 +33,10 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString
 
-class VolcRealtimeCredentials(apiKey: String = "", appId: String = "", accessKey: String = "") {
+class VolcRealtimeCredentials(
+    apiKey: String = "", appId: String = "", accessKey: String = "",
+    internal val headers: Map<String, String> = emptyMap(),
+) {
     internal val apiKey = apiKey.trim()
     internal val appId = appId.trim()
     internal val accessKey = accessKey.trim()
@@ -58,7 +63,7 @@ class VolcRealtimeCredentials(apiKey: String = "", appId: String = "", accessKey
 /** The error text intentionally excludes credentials, response bodies, and transcripts. */
 class VolcRealtimeException internal constructor(val kind: Kind, val code: Long? = null) :
     IOException("Realtime voice: ${kind.name.lowercase()}${code?.let { " ($it)" }.orEmpty()}") {
-    enum class Kind { AUTH, RATE_LIMITED, TIMEOUT, NETWORK, PROTOCOL, PROVIDER, BACKPRESSURE }
+    enum class Kind { AUTH, MODEL_UNAVAILABLE, RATE_LIMITED, TIMEOUT, NETWORK, PROTOCOL, PROVIDER, BACKPRESSURE }
 }
 
 sealed interface VolcRealtimeEvent {
@@ -89,6 +94,8 @@ sealed interface VolcRealtimeEvent {
     data object AssistantTextEnded : VolcRealtimeEvent
     /** Only an enabled, validated tool call can reach the phone bridge. */
     data class FunctionCall(val callId: String, val name: String, val arguments: JsonObject) : VolcRealtimeEvent
+    /** The provider cancelled these calls before their results were accepted. */
+    data class ToolCallCancellation(val callIds: Set<String>) : VolcRealtimeEvent
     data class Failed(val error: VolcRealtimeException) : VolcRealtimeEvent
     data object Closed : VolcRealtimeEvent
 }
@@ -117,8 +124,11 @@ class VolcRealtimeClient internal constructor(
             OpenAiCallProtocol.url(endpoint, config.model)
         } else null
         val request = if (openAiUrl != null) {
-            Request.Builder().url(openAiUrl).header("Authorization", "Bearer " + credentials.apiKey).build()
-        } else Request.Builder().url(endpoint).apply { credentials.applyHeaders(this) }.build()
+            Request.Builder().url(openAiUrl).build().withHeaders(credentials.headers, credentials.apiKey)
+        } else {
+            Request.Builder().url(endpoint).apply { credentials.applyHeaders(this) }.build()
+                .withHeaders(credentials.headers, credentials.apiKey, authHeader = null)
+        }
         val transcription = openAiUrl?.let(OpenAiCallProtocol::transcriptionModel)
         val session = VolcRealtimeSession(config, closeTimeoutMs, noticeMatchTimeoutMs, transcription)
         // Self-hosted servers (LocalAI) load their models before session.created.
@@ -161,7 +171,7 @@ class VolcRealtimeSession internal constructor(
     private var closeWatchdog: Job? = null
     private var sequence = 0L
     private val openAi = config.protocol == CallVoiceProtocol.OPENAI_REALTIME
-    private val resampler = if (openAi) CallPcm16To24() else null
+    private val resampler = if (openAi) Pcm16.Upsampler16To24() else null
     override val playbackTruncation = if (openAi) CallPlaybackTruncation(::truncateAudio) else null
     override val playbackBufferBytes = if (openAi) VolcRealtimeProtocol.OPENAI_MAX_PENDING_BYTES else CallPlaybackQueue.MAX_PENDING_BYTES
     private var muted = false

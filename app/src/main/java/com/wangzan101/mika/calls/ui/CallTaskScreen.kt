@@ -187,7 +187,6 @@ internal fun CallTaskScreen(
     onSetup: () -> Unit, onConfirm: (CallTaskSubmission) -> Unit,
     onConfirmLocked: (CallTaskSubmission) -> Unit,
     voiceSummary: String,
-    onVoiceProfiles: () -> Unit,
     voiceBriefing: VoiceBriefingLauncher? = null,
     /** 通话模板;为 null 时(如锁屏拨号页)不出模板一行。 */
     templates: CallTemplateStore? = null,
@@ -213,7 +212,9 @@ internal fun CallTaskScreen(
     val contextLength = draft.context.trim().length
     val constraintsLength = draft.constraints.trim().length
     val preferred = state.simOptions.firstOrNull { it.id == config.defaultOutgoingSimId }
+    // 单卡手机不出选卡一行,记着的卡换掉了也直接用这张
     val sim = CallPolicy.chooseOutgoingSim(state.simOptions, draft.simOverride, config.defaultOutgoingSimId)
+        ?: state.simOptions.singleOrNull()
     val missingSim = stringResource(R.string.calls_task_pick_sim)
     val brief = remember(draft.goal, questions, draft.context, draft.constraints, draft.scene) {
         runCatching { CallTaskBrief(draft.goal, questions, draft.context, draft.constraints, draft.scene).validatedSnapshot() }.getOrNull()
@@ -309,20 +310,15 @@ internal fun CallTaskScreen(
         }
     }
 
-    GroupLabel(stringResource(R.string.calls_this_call))
-    GroupCard {
-        ListRow(MikaIcons.Mic, stringResource(R.string.calls_voice_title), first = true,
-            onClick = onVoiceProfiles.takeIf { editable }) {
-            RowValue(callVoiceShort(voiceSummary))
-            RowChevron()
-        }
+    // 通话语音在电话设置里;拨出卡只在双卡手机上要选
+    if (state.simOptions.size > 1) GroupCard(Modifier.padding(top = 12.dp)) {
         val simValue = when {
             sim != null -> sim.label
             config.defaultOutgoingSimId != null && draft.simOverride == null -> stringResource(R.string.calls_sim_unavailable)
             else -> stringResource(R.string.calls_not_set)
         }
-        ListRow(MikaIcons.Phone, stringResource(R.string.calls_sim),
-            onClick = if (editable) ({ showSims = true }) else null) {
+        ListRow(MikaIcons.Phone, stringResource(R.string.calls_sim), first = true,
+            onClick = if (editable) ({ showSims = true }) else null, modifier = Modifier.testTag("call-task-sim")) {
             RowValue(simValue, if (sim == null) ValueTone.Warn else ValueTone.Plain)
             RowChevron()
         }

@@ -1,5 +1,6 @@
 package com.wangzan101.mika.browser
 
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import android.content.Context
@@ -250,7 +251,7 @@ class UserBrowser private constructor(private val app: Context) {
         try {
             wrapper.startActivity(Intent(ask.intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: Exception) {
-            Log.w(TAG, "app link failed", e)
+            MikaLog.w(TAG, "app link failed", e)
             _notice.value = tr(R.string.browser_app_link_none)
         }
     }
@@ -814,7 +815,7 @@ class UserBrowser private constructor(private val app: Context) {
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            Log.w(TAG, "download failed", e)
+                            MikaLog.w(TAG, "download failed", e)
                             PageDownloads.LocalSave(null)
                         }
                         noticeFor(tab, saved)
@@ -834,7 +835,7 @@ class UserBrowser private constructor(private val app: Context) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.w(TAG, "download failed", e)
+                    MikaLog.w(TAG, "download failed", e)
                     PageDownloads.LocalSave(null)
                 }
                 noticeFor(tab, saved)

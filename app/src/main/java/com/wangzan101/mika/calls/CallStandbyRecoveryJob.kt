@@ -1,5 +1,6 @@
 package com.wangzan101.mika.calls
 
+import com.wangzan101.mika.diag.MikaLog
 import android.app.ActivityManager
 import android.app.job.JobInfo
 import android.app.job.JobParameters
@@ -9,7 +10,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
-import android.util.Log
 import com.wangzan101.mika.MikaApp
 
 /**
@@ -49,7 +49,7 @@ class CallStandbyRecoveryJob : JobService() {
                     .build()
                 // Scheduling the same id replaces a job left from an older build with other timing.
                 check(scheduler.schedule(info) == JobScheduler.RESULT_SUCCESS)
-            }.onFailure { Log.w("CallStandby", "Could not configure the standby recovery job", it) }
+            }.onFailure { MikaLog.w("CallStandby", "Could not configure the standby recovery job", it) }
         }
 
         /** The owner opened Mika (and any full exit was lifted): the schedule follows the stored grant again. */

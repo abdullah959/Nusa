@@ -5,7 +5,6 @@ import android.net.LocalSocketAddress
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.wangzan101.mika.chat.SharedFile
 import com.wangzan101.mika.core.cap.sandbox.CommandResult
 import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
 import kotlinx.coroutines.runBlocking

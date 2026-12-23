@@ -33,9 +33,10 @@ class DeviceAccessSectionTest {
         val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
         val settings = DeviceAccessSettings(dir, AesGcmKeyCipher { key })
         compose.setContent { MikaTheme(dark = false, reduceMotion = true) {
-            PageScaffold("电脑连接", {}) { DeviceAccessSection(settings) }
+            PageScaffold("手机操作", {}) { DeviceAccessSection(settings) }
         } }
-        compose.onNodeWithText("锁屏凭据").performClick()
+        // 默认开着:点这一行就是存锁屏密码
+        compose.onNodeWithText("亮屏和解锁").performClick()
         // 凭据在弹窗里编辑(#937):保存按钮在弹窗底部,不在滚动区里
         compose.onNodeWithText("保存").assertIsNotEnabled()
         compose.onNodeWithTag("device-access-credential").performScrollTo().performTextInput("123456")

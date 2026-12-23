@@ -116,7 +116,7 @@ class CallRuntime(internal val app: MikaApp) {
     internal val standardCalls: Boolean
         get() = realtimeController.migrated && cascade.engine(CallUse.Phone) == CallEngine.Standard
 
-    /** The model whose per-device audio verification gates auto-answer: the listen model for standard calls. */
+    /** The model phone calls use: the listen model for standard calls, otherwise the realtime call model. */
     internal fun callVoiceRef(): VoiceModelRef? =
         if (standardCalls) cascade.listenRef(CallUse.Phone) else realtimeController.callCurrent()
 
@@ -160,7 +160,9 @@ class CallRuntime(internal val app: MikaApp) {
     internal val liveTranscript = mutableListOf<CallTranscriptLine>()
 
     init {
+        ScreenAccessibility.addEventListener { service, event -> onCallerLabelEvent(service, event) }
         scope.launch { loadVoiceProfiles() }
+        scope.launch { withContext(Dispatchers.IO) { moveCallNotesToInstructions() } }
         scope.launch {
             ScreenAccessibility.instance.collect { service ->
                 if (settings.state.value.incomingScope == IncomingScope.TYPES) {
@@ -299,9 +301,6 @@ class CallRuntime(internal val app: MikaApp) {
 
     /** 迁移后语音目录的快照:通话设置页从中列出能做实时通话的模型、标出当前选中的那个。 */
     internal val realtimeCatalog: StateFlow<VoiceCatalogSnapshot> get() = realtimeController.catalog.state
-
-    /** 电话是否跟随应用里「语音通话」的选择。 */
-    internal val callVoiceFollows: Boolean get() = realtimeController.callFollows
 
     suspend fun refresh(): CallActionResult = onMain {
         loadVoiceProfiles()
@@ -459,9 +458,9 @@ class CallRuntime(internal val app: MikaApp) {
 
     /**
      * 这通电话用的语言:跟 App 界面语言一致(开场白、到时道别取的是界面语言的资源,提示、摘要也要同一种)。
-     * 跟随系统时按系统语言映射到支持的一项,见 [AppLanguage.resolved]。
+     * 跟随系统时用系统当前语言(而不是映射到有界面的那 15 种),见 [AppLanguage.spokenTag]。
      */
-    internal fun callLanguageTag(): String = AppLanguage.resolved(app).tag ?: AppLanguage.English.tag!!
+    internal fun callLanguageTag(): String = AppLanguage.spokenTag(AppLanguage.current(app))
 
     internal class Work(
         val direction: CallDirection,
@@ -556,3 +555,23 @@ internal class CallStopReason {
         if (value == expected) value = reason
     }
 }
+
+/**
+ * 以前开场白弹窗里的「通话目的与说明」并进了「给 AI 交代」:写过的转成一条一直有效的交代(超过一条的长度就分几条),
+ * 转好后清掉旧的。两者本来都对所有电话生效,转过去通话时 AI 拿到的内容不变;没转成时旧的照旧生效,下次启动再转。
+ */
+internal fun CallRuntime.moveCallNotesToInstructions() {
+    val notes = settings.state.value.systemPrompt.trim()
+    if (notes.isEmpty()) return
+    runCatching {
+        val title = app.getString(R.string.calls_notes_moved_title)
+        val situation = app.getString(R.string.calls_notes_moved_situation)
+        notes.chunked(CallNotesChunk).forEach { part ->
+            instructions.save(com.wangzan101.mika.calls.instructions.CallInstruction("", title, situation, part))
+        }
+        synchronized(settings) { settings.save(settings.state.value.copy(systemPrompt = "")) }
+    }
+}
+
+/** 一条交代的回答最多 800 字。 */
+private const val CallNotesChunk = 800

@@ -4,15 +4,12 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import android.graphics.Bitmap
 import com.wangzan101.mika.ChineseUi
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.mcp.McpServerState
-import com.wangzan101.mika.record.RunStore
 import com.wangzan101.mika.ui.theme.MikaTheme
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -21,7 +18,6 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 import com.wangzan101.mika.mcp.ui.McpScreen
 import com.wangzan101.mika.settings.ui.models.use
 
@@ -31,13 +27,13 @@ class PhoneHistoryDeviceTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
     @get:Rule val compose = createComposeRule()
 
-    @Test fun phonePermissionControlsSavedHistoryAndTraceThroughTheRunningServer() {
+    /** 历史一直开着:连上的电脑凭令牌就能读对话、运行记录和 Trace,页面上没有开关。 */
+    @Test fun connectedComputerReadsSavedHistoryAndTraceThroughTheRunningServer() {
         val app = ApplicationProvider.getApplicationContext<MikaApp>()
         val runtime = app.mcp
-        val oldHistory = runtime.settings.historyEnabled.value
         val oldUsb = runtime.usb.enabled.value
         val conversation = app.conversations.newConversation()
-        val record = RunStore(app).open("history-device-fixture")
+        val record = app.runRecords.open("history-device-fixture")
         record.event(RunEvent.TaskStarted(1, "history-device-fixture", "fixture"))
         record.close()
         app.conversations.append(conversation, Turn("history-device-fixture", "Saved answer", "unverified", runId = record.runId))
@@ -45,9 +41,8 @@ class PhoneHistoryDeviceTest {
         trace.event(RunEvent.ToolResult(2, 1, "phone_list_apps", "{\"ok\":true}", null, null))
         val client = OkHttpClient()
         try {
-            runtime.settings.setHistoryEnabled(false)
             compose.setContent { MikaTheme { McpScreen(runtime, onBack = {}) } }
-            compose.onNodeWithTag("computer-history").performScrollTo().assertIsOff()
+            compose.onNodeWithTag("computer-history").assertDoesNotExist()
             compose.runOnIdle { runtime.setUsbEnabled(true) }
             compose.waitUntil(15_000) { runtime.state.value is McpServerState.Listening }
             val port = (runtime.state.value as McpServerState.Listening).port
@@ -58,8 +53,6 @@ class PhoneHistoryDeviceTest {
                 return client.newCall(request.build()).execute().use { it.code to JSONObject(it.body!!.string()) }
             }
             assertEquals(401, get("/history/conversations", false).first)
-            assertEquals(403, get("/history/conversations").first)
-            compose.onNodeWithTag("computer-history").performClick().assertIsOn()
             assertTrue(get("").second.getBoolean("history_enabled"))
             val turns = get("/history/conversations/$conversation")
             assertEquals(200, turns.first)
@@ -71,18 +64,9 @@ class PhoneHistoryDeviceTest {
             assertTrue(live.getJSONArray("rows").length() > 0)
             app.detailedTraces.store.finish(trace)
             assertFalse(get(path).second.getBoolean("recording"))
-            InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()?.let { bitmap ->
-                File(app.getExternalFilesDir(null), "history-permission.png").outputStream().use {
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-                }
-                bitmap.recycle()
-            }
-            compose.onNodeWithTag("computer-history").performClick().assertIsOff()
-            assertEquals(403, get(path).first)
         } finally {
             app.detailedTraces.store.finish(trace)
             compose.runOnIdle {
-                runtime.settings.setHistoryEnabled(oldHistory)
                 runtime.setUsbEnabled(oldUsb)
             }
             app.conversations.delete(conversation)

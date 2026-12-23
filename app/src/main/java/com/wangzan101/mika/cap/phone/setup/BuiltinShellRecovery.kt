@@ -30,7 +30,6 @@ import com.wangzan101.mika.core.device.shell.RecoveryPermissions
 import com.wangzan101.mika.core.device.shell.RecoveryPolicy
 import com.wangzan101.mika.core.device.shell.RestoreOutcome
 import com.wangzan101.mika.core.device.shell.ShellCommandRunner
-import com.wangzan101.mika.core.device.shell.ShellTransport
 import com.wangzan101.mika.settings.RecoverySettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +73,7 @@ class BuiltinShellRecovery(
         restart = { gap -> if (canWriteSecure()) restartDirectly(gap) else permissions.restartAccessibility(gap) },
         consent = { settings.consent.value },
         direct = ::canWriteSecure,
+        userOff = settings.accessibilityUserOff,
     )
 
     private fun canWriteSecure() =
@@ -177,8 +177,8 @@ class BuiltinShellRecovery(
     /** 开机后按已生效的「重启后自动恢复」重新打开无线调试并重起助手;不需要动手时返回 null。 */
     suspend fun restoreAfterBoot(): RestoreOutcome? {
         // 没配对过(助手是电脑经 USB 起的):Mika 自己起不来助手,不去动无线调试;
-        // 用 root 启动、Shizuku 模式或 Shizuku 已就绪时,也不去动无线调试
-        if (!control.paired || control.rootStart || control.shizukuStart || control.transport == ShellTransport.Shizuku) return null
+        // 用 root 启动或 Shizuku 已就绪时,也不去动无线调试
+        if (!control.paired || control.rootStart || control.shizukuStart) return null
         val holds = app.checkSelfPermission(PermissionCommands.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
         when (BootRestore.gate(Build.VERSION.SDK_INT, settings.consent.value, holds)) {
             BootRestore.Gate.Skip -> return null

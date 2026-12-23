@@ -128,7 +128,7 @@ internal fun rememberCallVoiceBriefing(
             } else {
                 starting = true
                 scope.launch {
-                    val credentials = try { withContext(Dispatchers.IO) { runtime.voiceProfiles.credentials(capturedProfile.id) } }
+                    val credentials = try { withContext(Dispatchers.IO) { runtime.briefingCredentials(capturedProfile) } }
                     catch (e: kotlinx.coroutines.CancellationException) { throw e }
                     catch (_: Exception) { null }
                     if (token == attempt) starting = false

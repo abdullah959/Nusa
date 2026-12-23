@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.web
 
+import com.wangzan101.mika.core.tool.HandoverActivity
 import org.junit.Rule
 import com.wangzan101.mika.ChineseUi
 import android.view.Display
@@ -15,7 +16,6 @@ import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.screen.uistate.ActionResult
 import com.wangzan101.mika.core.tool.HandBack
 import com.wangzan101.mika.core.tool.HandBackOutcome
-import com.wangzan101.mika.takeover.HandoverActivity
 import com.wangzan101.mika.takeover.Takeover
 import com.wangzan101.mika.takeover.TakeoverPort
 import kotlinx.coroutines.CoroutineScope

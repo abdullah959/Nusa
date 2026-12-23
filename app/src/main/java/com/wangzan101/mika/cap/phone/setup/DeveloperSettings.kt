@@ -6,6 +6,9 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import com.wangzan101.mika.core.device.VendorFamily
+import com.wangzan101.mika.core.device.shell.WirelessDebuggingAvailability
+import com.wangzan101.mika.device.DeviceProfiles
 
 /**
  * 引导要看的系统开关,以及跳到对应设置页的 Intent。
@@ -33,10 +36,16 @@ object DeveloperSettings {
 
     /**
      * 系统里没有无线调试这一项。原版(安卓 11 起)开机时总会把这项设置按当前状态写成 0 或 1,所以开着关着都读得到;
-     * 一直没有这一项,说明系统没带无线调试。读的时候出错(系统不让读)不下结论,按有算。
+     * 一直没有这一项,说明系统没带无线调试。华为 EMUI/HarmonyOS 保留了这一项,却把开发者选项里的入口和确认框一起删掉
+     * (写 1 会被系统拨回 0,logcat 里是 AdbDebuggingManager 找不到 WifiDebuggingActivity),关着时同样按没有算;
+     * 已经开着时照常当有。读的时候出错(系统不让读)不下结论,按有算。
      */
-    fun wirelessDebuggingMissing(cr: ContentResolver): Boolean =
-        runCatching { Settings.Global.getString(cr, ADB_WIFI_ENABLED) == null }.getOrDefault(false)
+    fun wirelessDebuggingMissing(cr: ContentResolver): Boolean = runCatching {
+        WirelessDebuggingAvailability.missing(
+            Settings.Global.getString(cr, ADB_WIFI_ENABLED),
+            vendorRemovesIt = DeviceProfiles.family == VendorFamily.Huawei,
+        )
+    }.getOrDefault(false)
 
     /**
      * 系统里打不开「开发者选项」页:跳过去的 Intent 没有页面接(有的运行环境不带安卓的系统设置)。

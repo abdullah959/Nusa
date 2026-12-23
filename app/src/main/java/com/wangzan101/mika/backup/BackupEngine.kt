@@ -1,5 +1,6 @@
 package com.wangzan101.mika.backup
 
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.chat.ProjectEnvStore
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import com.wangzan101.mika.settings.KeyCipher
@@ -134,35 +135,37 @@ class BackupEngine(
         /** Largest backup the import will read into memory. */
         const val MAX_BACKUP_BYTES: Long = 128L * 1024 * 1024
         private const val MANIFEST_PATH = "manifest.json"
-        private const val PROVIDER_KEYS_PATH = "settings/provider-keys.json"
+        internal const val PROVIDER_KEYS_PATH = "settings/provider-keys.json"
+        internal const val PROVIDER_HEADERS_PATH = "settings/provider-headers.json"
         internal const val PROVIDER_KEYS_ALIAS = "mika-provider-keys"
 
         /**
-         * Files under [filesDir] read through a per-alias [KeyCipher]: real secrets are one Keystore ciphertext (IV + data);
-         * the [PlainData] ones are plain now, their alias maps to [PlainData.codec] (reads a not-yet-migrated ciphertext too).
+         * 整份用密钥库密钥加密的秘密文件(相对 [filesDir]) -> 别名。这些不进安卓的系统备份,
+         * `res/xml/data_extraction_rules.xml`、`backup_rules.xml` 里都要排除(BackupAliasRegistryTest 核对)。
          */
-        internal val ENCRYPTED_FILES: Map<String, String> = mapOf(
+        internal val SECRET_FILES: Map<String, String> = mapOf(
             "settings/net-proxy.bin" to "mika-net-proxy",
             "settings/container-proxy.bin" to "mika-container-proxy",
             "settings/mcp-token.bin" to "mika-mcp-token",
             "settings/remote-relay.bin" to "mika-remote-relay",
+            "settings/remote-oauth.bin" to "mika-remote-oauth",
             "settings/device-access.bin" to "mika-device-access",
             "settings/mcp-server-secrets.bin" to "mika-mcp-servers",
             "settings/decision-model.bin" to "mika-decision-key",
-            "memory/memory.bin" to "mika-memory",
-            "memory/profile.bin" to "mika-memory",
-            "task_memory/task_memory.bin" to "mika-memory",
-            "proactive/topics.bin" to "mika-proactive-topics",
-            "proactive/contacts.bin" to "mika-proactive-contacts",
-            "proactive/digest.bin" to "mika-proactive-digest",
             "proactive/journal.bin" to "mika-proactive-journal",
-            "call-history-v2.enc" to "mika-call-history",
             "wechat/account.enc" to "mika-wechat-account",
             "telegram/account.enc" to "mika-telegram-account",
             "discord/account.enc" to "mika-discord-account",
             "slack/account.enc" to "mika-slack-account",
-            "saved-checklists-v1.bin" to "mika-saved-checklists",
+            "settings/skydive.bin" to "mika-skydive-account",
         )
+
+        /**
+         * Files under [filesDir] read through a per-alias [KeyCipher]: real secrets ([SECRET_FILES]) are one Keystore
+         * ciphertext (IV + data); the [PlainData.FILES] ones are plain now, their alias maps to [PlainData.codec]
+         * (reads a not-yet-migrated ciphertext too).
+         */
+        internal val ENCRYPTED_FILES: Map<String, String> = SECRET_FILES + PlainData.FILES
 
         /**
          * 每一个会进备份的 Keystore 别名：上面整份加密的文件、provider-keys.json、项目环境变量。
@@ -199,7 +202,7 @@ class BackupEngine(
                     com.wangzan101.mika.task.TriggerRuntime.rearm(app)
                 },
                 onRestored = { manifest -> BackupRestoreGate.markRestored(manifest) },
-                onHookError = { android.util.Log.w("BackupEngine", "mini app checkpoint before export failed", it) },
+                onHookError = { MikaLog.w("BackupEngine", "mini app checkpoint before export failed", it) },
             )
         }
     }
@@ -246,8 +249,8 @@ class BackupEngine(
                 throw BackupException("Could not read ${file.name}: ${e.message}")
             }
             when {
-                rel == PROVIDER_KEYS_PATH -> {
-                    val (plain, skipped) = decryptProviderKeys(bytes)
+                rel == PROVIDER_KEYS_PATH || rel == PROVIDER_HEADERS_PATH -> {
+                    val (plain, skipped) = decryptProviderKeys(bytes, rel)
                     skippedProviderKeys += skipped
                     payloads += zipPath to plain
                     charge(plain.size.toLong(), zipPath)
@@ -362,9 +365,10 @@ class BackupEngine(
                         ?: throw BackupException("Backup is missing ${info.path}")
                     val target = targets.getValue(info.path)
                     val out: ByteArray = when {
-                        info.path.removePrefix("files/") == PROVIDER_KEYS_PATH -> {
+                        info.path.removePrefix("files/") == PROVIDER_KEYS_PATH ||
+                            info.path.removePrefix("files/") == PROVIDER_HEADERS_PATH -> {
                             val alias = info.alias ?: PROVIDER_KEYS_ALIAS
-                            encryptProviderKeys(bytes, alias)
+                            encryptProviderKeys(bytes, alias, info.path.removePrefix("files/"))
                         }
                         // Prefs files go before the generic encrypted branch: their entries carry
                         // no single alias (each decrypted key has its own, in manifest.decryptedPrefs).
@@ -441,7 +445,8 @@ class BackupEngine(
             else -> runCatching {
                 val local = target.readBytes()
                 when {
-                    info.path.removePrefix("files/") == PROVIDER_KEYS_PATH -> decryptProviderKeys(local).first
+                    info.path.removePrefix("files/") == PROVIDER_KEYS_PATH ||
+                        info.path.removePrefix("files/") == PROVIDER_HEADERS_PATH -> decryptProviderKeys(local, info.path.removePrefix("files/")).first
                     info.encrypted -> cipherFor(info.alias!!).decrypt(local)
                     else -> local
                 }
@@ -487,12 +492,12 @@ class BackupEngine(
         }
     }
 
-    /** provider-keys.json: JSON map providerId -> base64(ciphertext). Returns plaintext JSON + skipped ids. */
-    private fun decryptProviderKeys(bytes: ByteArray): Pair<ByteArray, List<String>> {
+    /** Provider secrets: JSON map providerId -> base64(ciphertext). Returns plaintext JSON + skipped ids. */
+    private fun decryptProviderKeys(bytes: ByteArray, fileName: String): Pair<ByteArray, List<String>> {
         val root = try {
             json.decodeFromString<JsonObject>(String(bytes, Charsets.UTF_8))
-        } catch (e: Exception) {
-            throw BackupException("provider-keys.json is not valid JSON: ${e.message}")
+        } catch (_: Exception) {
+            throw BackupException("$fileName is not valid JSON")
         }
         val cipher = cipherFor(PROVIDER_KEYS_ALIAS)
         val skipped = mutableListOf<String>()
@@ -507,12 +512,12 @@ class BackupEngine(
         return json.encodeToString(plain).toByteArray(Charsets.UTF_8) to skipped
     }
 
-    /** Re-encrypt a plaintext provider-keys.json (as written by [decryptProviderKeys]) for this install. */
-    private fun encryptProviderKeys(bytes: ByteArray, alias: String): ByteArray {
+    /** Re-encrypt a plaintext provider secret map (as written by [decryptProviderKeys]) for this install. */
+    private fun encryptProviderKeys(bytes: ByteArray, alias: String, fileName: String): ByteArray {
         val root = try {
             json.decodeFromString<JsonObject>(String(bytes, Charsets.UTF_8))
-        } catch (e: Exception) {
-            throw BackupException("provider-keys.json in the backup is not valid JSON: ${e.message}")
+        } catch (_: Exception) {
+            throw BackupException("$fileName in the backup is not valid JSON")
         }
         val cipher = cipherFor(alias)
         val encrypted = buildJsonObject {
@@ -534,7 +539,10 @@ class BackupEngine(
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     val name = entry.name
-                    if (name.isBlank() || name.contains("..") || name.contains('\\') || name.startsWith("/") || name.endsWith("/")) {
+                    // A parent directory is a whole path segment. Filenames such as report..txt are valid.
+                    if (name.isBlank() || name.contains('\\') || name.startsWith("/") || name.endsWith("/") ||
+                        name.split('/').any { it == ".." }
+                    ) {
                         throw BackupException("Backup has an unsafe entry name: $name")
                     }
                     val bytes = ByteArrayOutputStream().also { out -> zip.copyTo(out) }.toByteArray()

@@ -74,7 +74,7 @@ class TaskLiveUpdateDeviceTest {
             assertNotNull("state=${DeviceTaskState.state.value.javaClass.simpleName}, busy=${DeviceTaskState.busy.value}, remaining=${progress()?.id}", cleared)
             assertEquals("I will plan for Friday.", (DeviceTaskState.state.value as TaskState.Succeeded).answer)
         } finally {
-            DeviceTaskState.runs.value.firstOrNull { it.conversationId == thread }?.let {
+            DeviceTaskState.run(thread)?.let {
                 TaskService.cancel(context, it.key)
                 pollUntil(10_000) { true.takeIf { !DeviceTaskState.busy.value } }
             }

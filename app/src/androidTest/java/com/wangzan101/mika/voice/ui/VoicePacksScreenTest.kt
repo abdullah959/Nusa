@@ -105,9 +105,6 @@ class VoicePacksScreenTest {
             deleted += entry.id
             statuses[entry.id] = VoicePackStatus.NotInstalled
         }
-        override suspend fun import(entry: VoicePackEntry, inputs: List<VoicePackInstaller.ImportInput>) =
-            VoicePackInstaller.ImportResult.Installed
-        override fun downloadUrls(entry: VoicePackEntry) = "https://example.invalid/m.onnx"
         override val mirrorEnabled = MutableStateFlow(false)
         override fun setMirrorEnabled(on: Boolean): Boolean {
             mirrorEnabled.value = on
@@ -118,7 +115,7 @@ class VoicePacksScreenTest {
     private fun showSection(ops: FakeOps) = compose.setContent {
         MikaTheme {
             val scope = rememberCoroutineScope()
-            val vm = androidx.compose.runtime.remember { VoicePacksViewModel(ops, pack, scope, copy = {}) }
+            val vm = androidx.compose.runtime.remember { VoicePacksViewModel(ops, pack, scope) }
             androidx.compose.foundation.layout.Column { VoicePacksSection(vm) }
         }
     }
@@ -133,7 +130,7 @@ class VoicePacksScreenTest {
         val ops = FakeOps(listOf(pack))
         showSection(ops)
         compose.onNodeWithTag("voice-pack-recommended-test-pack").assertExists()
-        compose.onNodeWithTag("voice-pack-status-test-pack").assertTextEquals("未下载")
+        compose.onNodeWithTag("voice-pack-download-test-pack").assertTextEquals("下载")
 
         compose.onNodeWithTag("voice-pack-download-test-pack").performClick()
         assertEquals(listOf("test-pack"), ops.started)
@@ -149,40 +146,35 @@ class VoicePacksScreenTest {
         ops.flow.value = DownloadProgress(DownloadPhase.Ready, 100, 100)
         waitTag("voice-pack-delete-test-pack")
         compose.onNodeWithTag("voice-pack-progress-test-pack").assertDoesNotExist()
-        compose.onNodeWithText("已安装", substring = true).assertExists()
+        compose.onNodeWithTag("voice-pack-status-test-pack").assertTextContains("已下载", substring = true)
     }
 
-    /** 装好的包(内容坏了也还是「已安装」):除了删除还能「重新下载」,点了开始下载、不删,选择照留。 */
-    @Test fun installedCardOffersDownloadAgainWithoutDeleting() {
+    /** 装好的包只有一个「删除」,点了先问,确认才删;不再有从文件导入、复制下载地址。 */
+    @Test fun installedPackOnlyOffersDeleteAfterAsking() {
         val ops = FakeOps(listOf(pack)).apply { statuses["test-pack"] = VoicePackStatus.Installed }
         showSection(ops)
-        compose.onNodeWithTag("voice-pack-delete-test-pack").assertExists()
-        compose.onNodeWithTag("voice-pack-redownload-test-pack").assertTextEquals("重新下载")
-        compose.onNodeWithTag("voice-pack-redownload-test-pack").performClick()
-        assertEquals(listOf("test-pack"), ops.started)
+        compose.onNodeWithTag("voice-pack-download-test-pack").assertDoesNotExist()
+        compose.onNodeWithTag("voice-pack-delete-test-pack").performClick()
         assertEquals(emptyList<String>(), ops.deleted)
-        waitTag("voice-pack-cancel-test-pack")
-        // 下载中不再给删除、重新下载;下完回到已安装
-        compose.onNodeWithTag("voice-pack-redownload-test-pack").assertDoesNotExist()
-        ops.flow.value = DownloadProgress(DownloadPhase.Ready, 100, 100)
-        waitTag("voice-pack-redownload-test-pack")
-        compose.onNodeWithText("已安装", substring = true).assertExists()
-        assertEquals(emptyList<String>(), ops.deleted)
+        compose.onNodeWithTag("voice-pack-delete-confirm").performClick()
+        compose.waitUntil(5_000) { ops.deleted == listOf("test-pack") }
+        waitTag("voice-pack-download-test-pack")
     }
 
-    /** 下载失败、没开镜像:提示指向页面上的「通过镜像下载」;打开后回到普通的失败提示。 */
+    /** 下载失败、没开镜像:提示指向下面的镜像开关,按钮是「重试」;打开后回到普通的失败提示。 */
     @Test fun failedDownloadPointsToTheMirrorSwitchUntilItIsOn() {
         val ops = FakeOps(listOf(pack))
         showSection(ops)
         compose.onNodeWithText("通过镜像下载").assertExists()
         ops.flow.value = DownloadProgress(DownloadPhase.Failed, 0, 100)
         waitTag("voice-pack-failed-test-pack")
-        compose.onNodeWithTag("voice-pack-failed-test-pack").assertTextContains("打开上面的「通过镜像下载」", substring = true)
+        compose.onNodeWithTag("voice-pack-failed-test-pack").assertTextContains("打开下面的镜像开关", substring = true)
+        compose.onNodeWithTag("voice-pack-download-test-pack").assertTextEquals("重试")
 
         compose.onNodeWithTag("voice-pack-mirror-switch").performClick()
         assertEquals(true, ops.mirrorEnabled.value)
         compose.waitUntil(5_000) {
-            compose.onAllNodesWithText("下载没成功，可以重试", substring = true).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("下载没成功，再试一次", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("voice-pack-download-test-pack").assertExists()
     }

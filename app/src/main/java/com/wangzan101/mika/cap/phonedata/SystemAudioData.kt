@@ -16,7 +16,7 @@ import java.util.Locale
 
 /**
  * 录手机正在放的声音:内置助手以 shell 身份录(见 ShellSystemAudio),这里把 WAV 存进「音乐/Mika」,
- * 模型再用 copy_device_file 拷进工作区去转写。助手不在时如实报不可用,不影响别的。
+ * 模型再用 copy_media_to_workspace 拷进工作区去转写。助手不在时如实报不可用,不影响别的。
  */
 internal class SystemAudioData(private val context: Context, private val broker: ShellBroker) {
     suspend fun record(args: JsonObject): JsonObject = withContext(Dispatchers.IO) {
@@ -42,12 +42,13 @@ internal class SystemAudioData(private val context: Context, private val broker:
         }
         resolver.update(uri, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
         okResult {
+            put("name", name)
             put("path", "/storage/emulated/0/${Environment.DIRECTORY_MUSIC}/Nusa/$name")
             put("uri", uri.toString()); put("bytes", bytes); put("seconds", seconds)
             put("source", info.getString("source"))
             if (info.getString("source") == "submix") put("note", "Recorded through the audio mix; the speaker may have been silent while recording.")
             if (bytes <= 44 + seconds * 4L * 441) put("note", "The recording is nearly silent: nothing was playing, or the app playing does not allow capture.")
-            put("next", "To transcribe, copy it into the workspace with copy_device_file, then call audio_transcribe.")
+            put("next", "To transcribe, use copy_media_to_workspace with the returned uri, then call audio_transcribe.")
         }
     }
 }

@@ -52,7 +52,7 @@ object PersonaPrompt {
     fun systemBlock(cfg: CallPersonaConfig, standard: Boolean, outgoing: Boolean): String = buildString {
         append("\n\n").append(voice(cfg))
         if (outgoing) append("\n\n【机主资料（机主允许在自己发起的这通电话里用的资料；只用这些，没有的不编）】\n").append(profile(cfg))
-        if (standard && cfg.focus) append("\n\n").append(FOCUS_RULE)
+        if (standard) append("\n\n").append(FOCUS_RULE)
     }
 
     private val RULES = """

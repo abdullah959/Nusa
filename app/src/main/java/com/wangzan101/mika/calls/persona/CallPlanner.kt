@@ -134,7 +134,7 @@ class CallPlanner(
         val lines = LinkedHashMap<String, PlanLine>()
         (replies + faq + kit.values).forEach { if (it.whenText.isNotBlank() && it.say.isNotBlank()) lines.putIfAbsent(it.id, it) }
         val options = LinkedHashMap<String, String>()
-        if (cfg.focus) options[NOISE] = PersonaPrompt.NOISE
+        options[NOISE] = PersonaPrompt.NOISE
         options[BACKCHANNEL] = PersonaPrompt.BACKCHANNEL
         lines.values.forEach { options[it.id] = it.whenText }
         if (lastLine() != null) options[REPEAT] = PersonaPrompt.REPEAT

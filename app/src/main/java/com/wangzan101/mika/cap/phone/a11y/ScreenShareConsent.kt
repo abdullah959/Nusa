@@ -23,6 +23,7 @@ internal suspend fun requestScreenShare(service: ScreenAccessibility, store: App
         var window: OverlayWindow? = null
         fun finish(choice: Int) {
             if (!continuation.isActive) return
+            if (choice != 0 && SelfInputWindow.main.blocksConfirmation()) return
             val allowed = runCatching { applyShareChoice(choice, pkg, store) }.getOrDefault(false)
             window?.close()
             protection.close()

@@ -70,6 +70,18 @@ class PlanEditorDialogTest {
 
     private var use24Hour = true
 
+    @Test fun notificationWarningOnlyAppliesToFixedReminders() {
+        val mode = InstrumentationRegistry.getArguments().getString("reminderNotifications")
+        org.junit.Assume.assumeTrue(mode == "on" || mode == "off")
+        show(saved = mutableListOf())
+        val warning = compose.onNodeWithTag("reminder-notifications-off")
+        warning.assertDoesNotExist()
+        compose.onNodeWithTag("plan-editor-reminder").performClick()
+        if (mode == "off") warning.assertIsDisplayed() else warning.assertDoesNotExist()
+        compose.onNodeWithTag("plan-editor-task").performClick()
+        warning.assertDoesNotExist()
+    }
+
     @Test fun multipleDailyClocksShowNextRunAndSurviveEditing() {
         val original = TriggerDefinition("multi", "owner", "每天提醒", System.currentTimeMillis() + 3_600_000,
             calendarTime = "08:00", calendarZone = "Asia/Shanghai", reminderText = "每天提醒")

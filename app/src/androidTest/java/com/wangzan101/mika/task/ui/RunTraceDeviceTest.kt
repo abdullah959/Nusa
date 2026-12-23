@@ -118,7 +118,7 @@ class RunTraceDeviceTest {
                 // 页面在任务刚开始时就打开了:请求那一行要等这次请求录完、页面重读之后才出来
                 val usage = "输入 1200 · 缓存读取 512 · 未命中 688"
                 compose.waitUntil(30_000) { compose.onAllNodesWithText(usage, substring = true).fetchSemanticsNodes().isNotEmpty() }
-                val run = com.wangzan101.mika.record.RunStore(app).list().first { "TRACE_FIXTURE" in it.goal }
+                val run = app.runRecords.list().first { "TRACE_FIXTURE" in it.goal }
                 compose.waitUntil(30_000) { !app.detailedTraces.store.recording(run.id) }
                 // 请求正文被截过,录完的整次 Trace 仍标「部分记录」
                 compose.waitUntil(5_000) { compose.onAllNodesWithText("部分记录").fetchSemanticsNodes().isNotEmpty() }

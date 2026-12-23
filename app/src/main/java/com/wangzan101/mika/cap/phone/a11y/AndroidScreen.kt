@@ -40,12 +40,9 @@ import com.wangzan101.mika.core.screen.uistate.Verification
 import com.wangzan101.mika.cap.phone.display.FrameMath
 import com.wangzan101.mika.cap.phone.display.LazyAgentDisplay
 import com.wangzan101.mika.shell.IMikaShell
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
@@ -53,12 +50,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.Lock
 import java.util.concurrent.locks.ReentrantLock
-import kotlin.math.min
 
 /**
  * [ScreenPort] 的安卓实现:读 Agent 虚拟屏的无障碍窗口,在这块屏上操作。
@@ -174,7 +168,10 @@ class AndroidScreen(
     internal fun treeHash() = capture.treeHash()
 
     suspend fun accessPackages(): List<String?> = capture.accessPackages()
-    suspend fun ensureDisplay() { capture.ensureDisplay() }
+    override suspend fun ensureDisplay(): ActionResult {
+        capture.ensureDisplay()
+        return ActionResult.Ok()
+    }
 
     // 读屏、截图、认字的耗时记进这一步的计时(见 StepTimer;等界面里的不另记)
     override suspend fun snapshot(): ScreenSnapshot = StepTimer.measure(StepTimer.Part.Read) { capture.snapshot() }
@@ -189,14 +186,19 @@ class AndroidScreen(
     private val splash = SplashScan(this)
     override suspend fun skipScan(thorough: Boolean, ids: List<String>): com.wangzan101.mika.core.screen.uistate.SkipScan? = splash.scan(thorough, ids)
     override val splashMemory: com.wangzan101.mika.core.screen.uistate.SplashMemory get() = SplashButtons.of(a11y)
-    override suspend fun clickSkip(key: Int): Boolean = splash.click(key)
+    override suspend fun clickSkip(key: Int): Boolean = splash.click(key).also { if (it) markEventClock() }
     override suspend fun pageContent(cap: Int): Int? = splash.content(cap)
-    override suspend fun tapSkip(x: Int, y: Int): Boolean = withContext(Dispatchers.IO) { hasDisplay && tapAt(x, y) }
+    override suspend fun tapSkip(x: Int, y: Int): Boolean = withContext(Dispatchers.IO) { hasDisplay && tapAt(x, y).sent.also { if (it) markEventClock() } }
     override fun uiChanges(): Flow<Unit> = kotlinx.coroutines.flow.flow {
         if (hasDisplay) emitAll(a11y.eventsFor(displayId).filter { it.eventType and IGNORED_EVENTS == 0 }.map { })
     }
     override suspend fun checkScreen(): ScreenCheck = capture.checkScreen()
+    override suspend fun uiRevision(): Long? = if (hasDisplay) ScreenAccessibility.uiRevision() else null
     override suspend fun waitStable(timeoutMs: Long): Boolean = capture.waitStable(timeoutMs)
+    /** 刚打开、换上或挪来一个 App,看到它在最上面之后等画面定下来:从此刻起算。启动时的标记早就过了安静窗口,照它算会在首屏还没画完时就读。 */
+    internal suspend fun settleOpened() {
+        eventClock().awaitQuiet(QUIET_MS, SETTLE_CAP_MS, fromNow = true)
+    }
     override suspend fun awaitChange(timeoutMs: Long): Boolean = capture.awaitChange(timeoutMs)
     override suspend fun waitFor(condition: String, value: String?, timeoutMs: Long): Boolean = capture.waitFor(condition, value, timeoutMs)
     internal fun containsText(node: com.wangzan101.mika.core.screen.uistate.UiTreeNode, text: String): Boolean = capture.containsText(node, text)
@@ -226,6 +228,7 @@ class AndroidScreen(
     override suspend fun idleScroll(fraction: Double): Boolean = actions.idleScroll(fraction)
     override suspend fun back(): ActionResult = keyed { actions.back() }
     override suspend fun pressKey(keyCode: Int): ActionResult = keyed { actions.pressKey(keyCode) }
+    override suspend fun pressChord(modifiers: Set<com.wangzan101.mika.core.screen.uistate.KeyModifier>, keyCode: Int): ActionResult = keyed { actions.pressChord(modifiers, keyCode) }
 
 
     /** 打字 / 粘贴 / 清空,见 [TextInput]。 */
@@ -247,12 +250,16 @@ class AndroidScreen(
     /** 这一个动作里有按键被系统以缺权限拒绝。 */
     @Volatile internal var keyDenied = false
 
-    internal fun injectKey(keyCode: Int): Boolean =
-        runCatching { shell.injectKey(displayId, keyCode) }.getOrDefault(false).also { if (!it) noteKeyFailure() }
+    internal fun injectKey(keyCode: Int): Boolean {
+        markEventClock()
+        return runCatching { shell.injectKey(displayId, keyCode) }.getOrDefault(false).also { if (!it) noteKeyFailure() }
+    }
 
-    internal fun injectCtrlKey(keyCode: Int): Int =
-        runCatching { shell.injectCtrlKey(displayId, keyCode) }.getOrDefault(AsciiTextKeys.UNCONFIRMED)
+    internal fun injectCtrlKey(keyCode: Int): Int {
+        markEventClock()
+        return runCatching { shell.injectCtrlKey(displayId, keyCode) }.getOrDefault(AsciiTextKeys.UNCONFIRMED)
             .also { if (it != AsciiTextKeys.DISPATCHED) noteKeyFailure() }
+    }
 
     /** 按键没投递成功时调:助手说是被系统以缺权限拒绝的,就记下。 */
     internal fun noteKeyFailure() {
@@ -307,7 +314,7 @@ class AndroidScreen(
         if (!hasDisplay) return@withContext false
         val deadline = SystemClock.uptimeMillis() + LAUNCH_WAIT_MS
         while (ScreenReader.topPackage(windows()) == null && SystemClock.uptimeMillis() < deadline) delay(POLL_MS)
-        waitStable(SETTLE_CAP_MS)
+        settleOpened()
         ScreenReader.topPackage(windows()) != null
     }
 
@@ -325,9 +332,9 @@ class AndroidScreen(
         val (node, _) = resolve(ref, snapshotId) ?: return@withContext WheelOutcome(false, null, null, 0, "none", error = "ref_expired")
         val driver = WheelDriver(
             screenWidth, screenHeight,
-            quiet = { q, cap -> withEventClock { it.awaitQuiet(q, cap) } },
+            quiet = { q, cap -> eventClock().let { it.mark(); it.awaitQuiet(q, cap) } },
             // 慢拖:按节奏走时末尾减速到停、松手不甩,免得转过头;慢拖拖不动时换成快快划一下
-            drag = { points, slow -> drag(points, if (slow) WHEEL_DRAG_MS else WHEEL_SWIPE_MS, bow = false) },
+            drag = { points, slow -> drag(points, if (slow) WHEEL_DRAG_MS else WHEEL_SWIPE_MS, bow = false).sent },
             ocr = { readVisibleText() },
             imeShown = { textInput.imeBox() != null },
             back = { injectKey(KeyEvent.KEYCODE_BACK) },
@@ -410,11 +417,11 @@ class AndroidScreen(
      */
     internal suspend fun verified(
         relocatedTo: String? = null,
-        fallback: (suspend (EventClock) -> Boolean)? = null,
+        fallback: (suspend (EventClock) -> GestureDelivery)? = null,
         retryWhenUnchanged: Boolean = true,
         /** 这一下落在屏幕上的位置(像素);给了就在粗格子判「没变」后再比一比它周围的一小块画面(见 [spotSettled])。 */
         spot: Pair<Int, Int>? = null,
-        action: suspend () -> Boolean,
+        action: suspend () -> GestureDelivery,
     ): ActionResult {
         spill.lateSpill()?.let { return ActionResult.Failed("opened_elsewhere", spill.hintLateSpill(it.opened)) }
         val beforeTree = treeHash()
@@ -425,29 +432,37 @@ class AndroidScreen(
         val beforePkg = backup?.let { ScreenReader.topPackage(windows()) }
         val beforeIme = if (backup != null) textInput.imeBounds() else null
         val w = spill.armSpillWatch()
-        val changed = withEventClock { clock ->
-            clock.mark()
-            if (StepTimer.measure(StepTimer.Part.Gesture) { action() }) {
-                val retry: (suspend () -> Boolean)? = if (backup != null) {
-                    {
-                        if (!handedOver() && ScreenReader.topPackage(windows()) == beforePkg && textInput.imeBounds() == beforeIme) {
-                            backup(clock)
-                        } else false
-                    }
-                } else null
-                awaitChange(clock, beforeTree, beforeFrame, retry)
-            } else if (fallback != null) {
-                if (fallback(clock)) awaitChange(clock, beforeTree, beforeFrame) else null
-            } else {
-                null
-            }
+        val clock = eventClock()
+        clock.mark()
+        var delivery = StepTimer.measure(StepTimer.Part.Gesture) { action() }
+        if (delivery == GestureDelivery.BLOCKED) return ActionResult.Failed("action_failed", "The window under the target changed before the touch landed, so nothing was touched. Read the screen again.")
+        val changed = if (delivery.sent) {
+            val retry: (suspend () -> Boolean)? = if (backup != null) {
+                {
+                    if (!handedOver() && ScreenReader.topPackage(windows()) == beforePkg && textInput.imeBounds() == beforeIme) {
+                        delivery = backup(clock)
+                        delivery.sent
+                    } else false
+                }
+            } else null
+            awaitChange(clock, beforeTree, beforeFrame, retry)
+        } else if (fallback != null && delivery == GestureDelivery.NOT_SENT) {
+            delivery = fallback(clock)
+            if (delivery.sent) awaitChange(clock, beforeTree, beforeFrame) else null
+        } else {
+            null
         } ?: return ActionResult.Failed("action_failed")
         // 粗格子看不出的小变化(勾上一个复选框):点的那一处周围变了、过一会儿还是这样,也算变了
         val settled = if (!changed && spot != null && beforeSpot != null) spotSettled(beforeSpot, spot) else false
         // 从挪回来的任务里又打开了一个的,一并算进去
         val profile = spill.adoptFromAdopted(w)
         val spilled = spill.takeSpill(w)
-        return ok(changed = changed || settled || spilled?.opened?.pulledBack == true, relocatedTo = relocatedTo, spill = spilled, inProfile = profile)
+        val unconfirmed = delivery == GestureDelivery.UNCONFIRMED
+        return ok(
+            changed = changed || settled || spilled?.opened?.pulledBack == true, relocatedTo = relocatedTo, spill = spilled, inProfile = profile,
+            verification = if (unconfirmed) Verification.UNKNOWN else null,
+            hint = if (unconfirmed) "The gesture may have taken effect. Check the screen before trying again." else null,
+        )
     }
 
     // ---------- 开到用户主屏上的 ----------
@@ -629,38 +644,12 @@ class AndroidScreen(
 
     // ---------- 事件时钟 ----------
 
-    /** 记录这块屏上最近一次界面事件的时间。 */
-    internal class EventClock {
-        internal val last = AtomicLong(SystemClock.uptimeMillis())
-        fun mark() = last.set(SystemClock.uptimeMillis())
-        fun quietForMs() = SystemClock.uptimeMillis() - last.get()
+    /** 这块屏的持久界面事件时钟;跨动作校验与附带读屏连续计时,不再每次从零开始。 */
+    internal fun eventClock(): EventClock = ScreenAccessibility.eventClock(displayId)
 
-        /** 等到连续 [quietMs] 没有界面事件;[capMs] 内等到返回 true。 */
-        suspend fun awaitQuiet(quietMs: Long, capMs: Long): Boolean = StepTimer.settle { quiet(quietMs, capMs) }
-
-        private suspend fun quiet(quietMs: Long, capMs: Long): Boolean {
-            val deadline = SystemClock.uptimeMillis() + capMs.coerceAtLeast(0)
-            while (true) {
-                val now = SystemClock.uptimeMillis()
-                val quietFor = now - last.get()
-                if (quietFor >= quietMs) return true
-                if (now >= deadline) return false
-                delay(min(quietMs - quietFor, deadline - now).coerceIn(10, 100))
-            }
-        }
-    }
-
-    /** 在订阅该屏无障碍事件期间执行 [block];订阅先于 block 建立,不会漏掉动作引起的第一批事件。 */
-    internal suspend fun <T> withEventClock(block: suspend (EventClock) -> T): T = coroutineScope {
-        val clock = EventClock()
-        val job = launch(start = CoroutineStart.UNDISPATCHED) {
-            a11y.eventsFor(displayId).collect { if (it.eventType and IGNORED_EVENTS == 0) clock.mark() }
-        }
-        try {
-            block(clock)
-        } finally {
-            job.cancel()
-        }
+    /** 刚发出会改动界面的动作时刷新该屏事件时钟,确保紧随其后的稳定等待不会跳过保护窗口。 */
+    internal fun markEventClock() {
+        if (hasDisplay) eventClock().mark()
     }
 
     internal companion object {
@@ -741,6 +730,8 @@ class AndroidScreen(
         const val HINT_FIELD_REPLACED = "Tapping the field opened a new input in its place (often a separate search page), so the text went into the field that holds focus now. Check which field holds your text before submitting."
         const val HINT_FOCUS_UNCONFIRMED = "The field did not confirm input focus after both focus and tap, so the text was written directly. Trust the readback verification, not the focus state."
         const val FOCUS_WAIT_MS = 2_000L
+        const val INPUT_BIND_WAIT_MS = 400L
+        const val INPUT_BIND_POLL_MS = 50L
         const val SAME_FIELD_SIZE = 0.03
         val SEARCH_WORDS = listOf("搜索", "搜一搜", "查找", "search")
         const val HINT_READBACK_FROZEN = "The field keeps reporting the same text, so what was typed could not be read back; " +

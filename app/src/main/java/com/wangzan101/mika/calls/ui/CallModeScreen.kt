@@ -78,7 +78,7 @@ internal fun VoiceModelRef.usableForCalls(): Boolean =
 
 /** The listen choices a call picker offers: cloud speech-to-text, plus offline packs that can keep up with a call. */
 internal fun callListenOptions(snapshot: VoiceCatalogSnapshot, providers: List<Provider>): List<VoiceOption> =
-    voiceOptions(VoiceCapability.STT, snapshot, providers).filter { it.ref.usableForCalls() }
+    voiceOptions(VoiceCapability.STT, snapshot, providers, snapshot.selections.callStt).filter { it.ref.usableForCalls() }
 
 /** One line for the hub row and the phone page: which engine calls use. */
 @Composable
@@ -118,11 +118,11 @@ internal fun callThinkSummary(
     }
     val backupCount = when (s.think) {
         ThinkModel.Own -> s.thinkOwnFallbacks.count { id -> id != s.thinkOwnConfigId && configs.any { it.id == id } }
-        ThinkModel.Main -> store.fallbackChain(ModelRole.Main).first.size
+        ThinkModel.Main -> store.fallbackChain(ModelRole.Main).size
         ThinkModel.Light -> {
-            val lightCount = store.fallbackChain(ModelRole.Light).first.size
+            val lightCount = store.fallbackChain(ModelRole.Light).size
             if (roles.resolve(ModelRole.Light) != null) lightCount
-            else store.fallbackChain(ModelRole.Main).first.size
+            else store.fallbackChain(ModelRole.Main).size
         }
     }
     val subtitle = if (s.thinkUseFallbackChain && backupCount > 0) {

@@ -19,7 +19,7 @@
         errorLine2="                                         ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/calls/CallHistory.kt"
-            line="249"
+            line="259"
             column="42"/>
     </issue>
 
@@ -30,8 +30,30 @@
         errorLine2="                                                                                                                                ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/calls/instructions/CallInstructionStore.kt"
-            line="140"
+            line="147"
             column="129"/>
+    </issue>
+
+    <issue
+        id="ApplySharedPref"
+        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        errorLine1="                        prefs.edit().putString(&quot;encrypted_persona_v1&quot;, Base64.getEncoder().encodeToString(cipher.encrypt(plain))).commit()"
+        errorLine2="                                                                                                                                  ~~~~~~~~">
+        <location
+            file="src/main/java/com/wangzan101/mika/calls/persona/CallPersonaStore.kt"
+            line="130"
+            column="131"/>
+    </issue>
+
+    <issue
+        id="ApplySharedPref"
+        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        errorLine1="                        prefs.edit().putString(&quot;encrypted_templates_v1&quot;, Base64.getEncoder().encodeToString(cipher.encrypt(plain))).commit()"
+        errorLine2="                                                                                                                                    ~~~~~~~~">
+        <location
+            file="src/main/java/com/wangzan101/mika/calls/templates/CallTemplateStore.kt"
+            line="126"
+            column="133"/>
     </issue>
 
     <issue
@@ -41,7 +63,7 @@
         errorLine2="                                                         ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/DeviceDirectoryStore.kt"
-            line="141"
+            line="150"
             column="58"/>
     </issue>
 
@@ -63,129 +85,8 @@
         errorLine2="             ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="66"
+            line="46"
             column="14"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        prefs.edit().putInt(PARALLEL_MAX, max).commit()"
-        errorLine2="                                               ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="73"
-            column="48"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        prefs.edit().putInt(TASK_STEP_LIMIT, (limit ?: 0).coerceIn(0, MAX_TASK_STEP_LIMIT)).commit()"
-        errorLine2="                                                                                            ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="80"
-            column="93"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        prefs.edit().putInt(TRIGGER_RUN_LIMIT, minutes?.takeIf { it in TRIGGER_RUN_MINUTES } ?: 0).commit()"
-        errorLine2="                                                                                                   ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="90"
-            column="100"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        prefs.edit().putInt(SANDBOX_BUDGET_LIMIT, minutes.takeIf { it in SANDBOX_BUDGET_MINUTES } ?: 0).commit()"
-        errorLine2="                                                                                                        ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="101"
-            column="105"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        prefs.edit().putInt(ATTACHMENT_FILE_LIMIT, mb.takeIf { it in ATTACHMENT_FILE_LIMIT_MB } ?: 0).commit()"
-        errorLine2="                                                                                                      ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="114"
-            column="103"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        prefs.edit().putInt(WORKSPACE_LIMIT, gb.takeIf { it in WORKSPACE_LIMIT_GB } ?: 0).commit()"
-        errorLine2="                                                                                          ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="130"
-            column="91"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        prefs.edit().putLong(TASK_TOKEN_BUDGET, limit?.takeIf(TokenBudgetLimits::valid) ?: 0L).commit()"
-        errorLine2="                                                                                               ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="137"
-            column="96"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        prefs.edit().putLong(PROACTIVE_DAILY_TOKEN_BUDGET, limit?.takeIf(TokenBudgetLimits::valid) ?: 0L).commit()"
-        errorLine2="                                                                                                          ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="146"
-            column="107"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        prefs.edit().putBoolean(KEEP_SCREEN_ON, on).commit()"
-        errorLine2="                                                    ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="153"
-            column="53"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        prefs.edit().putBoolean(MUTE_TARGET, on).commit()"
-        errorLine2="                                                 ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="178"
-            column="50"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        prefs.edit().putBoolean(ANIMATIONS_OFF, on).commit()"
-        errorLine2="                                                    ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="188"
-            column="53"/>
     </issue>
 
     <issue
@@ -195,19 +96,19 @@
         errorLine2="                                                          ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="195"
+            line="53"
             column="59"/>
     </issue>
 
     <issue
         id="ApplySharedPref"
         message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        prefs.edit().putString(APP_PACE_OVERRIDES, json).commit()"
-        errorLine2="                                                         ~~~~~~~~">
+        errorLine1="        prefs.edit().putString(APP_PACE_OVERRIDES, json.toString()).commit()"
+        errorLine2="                                                                    ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="219"
-            column="58"/>
+            line="75"
+            column="69"/>
     </issue>
 
     <issue
@@ -217,7 +118,7 @@
         errorLine2="                                                      ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="245"
+            line="94"
             column="55"/>
     </issue>
 
@@ -228,7 +129,7 @@
         errorLine2="                                                          ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="262"
+            line="104"
             column="59"/>
     </issue>
 
@@ -239,7 +140,7 @@
         errorLine2="             ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="292"
+            line="127"
             column="14"/>
     </issue>
 
@@ -250,7 +151,7 @@
         errorLine2="                                                    ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="308"
+            line="136"
             column="53"/>
     </issue>
 
@@ -316,7 +217,7 @@
         errorLine2="                                               ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="369"
+            line="143"
             column="48"/>
     </issue>
 
@@ -327,7 +228,7 @@
         errorLine2="                                             ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="386"
+            line="153"
             column="46"/>
     </issue>
 
@@ -338,7 +239,7 @@
         errorLine2="             ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="396"
+            line="163"
             column="14"/>
     </issue>
 
@@ -349,7 +250,7 @@
         errorLine2="                                                                                              ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="406"
+            line="173"
             column="95"/>
     </issue>
 
@@ -360,7 +261,7 @@
         errorLine2="                                                                                                     ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="410"
+            line="177"
             column="102"/>
     </issue>
 
@@ -371,7 +272,7 @@
         errorLine2="                                                                   ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="437"
+            line="197"
             column="68"/>
     </issue>
 
@@ -382,7 +283,7 @@
         errorLine2="                                                               ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="453"
+            line="206"
             column="64"/>
     </issue>
 
@@ -393,7 +294,7 @@
         errorLine2="                                                                             ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="469"
+            line="215"
             column="78"/>
     </issue>
 
@@ -404,11 +305,9 @@
         errorLine2="                                                                                              ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/FeatureFlags.kt"
-            line="483"
+            line="222"
             column="95"/>
     </issue>
-
-
 
     <issue
         id="ApplySharedPref"
@@ -417,74 +316,8 @@
         errorLine2="                                                                           ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/cap/phone/shell/HelperHub.kt"
-            line="268"
+            line="259"
             column="76"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="            e.commit()"
-        errorLine2="              ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/proactive/ProactivePrefs.kt"
-            line="43"
-            column="15"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        set(v) { prefs.edit().putBoolean(LEARN_SENSITIVE, v).commit() }"
-        errorLine2="                                                             ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/proactive/ProactivePrefs.kt"
-            line="49"
-            column="62"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        set(v) { prefs.edit().putBoolean(LEARN_DIGEST, v).commit() }"
-        errorLine2="                                                          ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/proactive/ProactivePrefs.kt"
-            line="57"
-            column="59"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        set(v) { prefs.edit().putString(LEARN_LEVEL, v).commit() }"
-        errorLine2="                                                        ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/proactive/ProactivePrefs.kt"
-            line="62"
-            column="57"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        set(v) { prefs.edit().putStringSet(LEARN_HIGH, HashSet(v)).commit() }"
-        errorLine2="                                                                   ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/proactive/ProactivePrefs.kt"
-            line="67"
-            column="68"/>
-    </issue>
-
-    <issue
-        id="ApplySharedPref"
-        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
-        errorLine1="        set(v) { prefs.edit().putStringSet(LEARN_OPT_OUT, HashSet(v)).commit() }"
-        errorLine2="                                                                      ~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/proactive/ProactivePrefs.kt"
-            line="72"
-            column="71"/>
     </issue>
 
     <issue
@@ -494,7 +327,7 @@
         errorLine2="                                                                ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/proactive/ProactivePrefs.kt"
-            line="89"
+            line="56"
             column="65"/>
     </issue>
 
@@ -505,7 +338,7 @@
         errorLine2="                                                                  ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/proactive/ProactivePrefs.kt"
-            line="94"
+            line="61"
             column="67"/>
     </issue>
 
@@ -516,7 +349,7 @@
         errorLine2="             ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/proactive/ProactivePrefs.kt"
-            line="101"
+            line="68"
             column="14"/>
     </issue>
 
@@ -527,7 +360,7 @@
         errorLine2="                                                                           ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/proactive/ProactivePrefs.kt"
-            line="120"
+            line="87"
             column="76"/>
     </issue>
 
@@ -538,7 +371,7 @@
         errorLine2="                                                                            ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/proactive/ProactivePrefs.kt"
-            line="125"
+            line="92"
             column="77"/>
     </issue>
 
@@ -549,7 +382,7 @@
         errorLine2="                                                                      ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/proactive/ProactivePrefs.kt"
-            line="130"
+            line="97"
             column="71"/>
     </issue>
 
@@ -582,7 +415,7 @@
         errorLine2="          ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/task/TaskRecovery.kt"
-            line="45"
+            line="47"
             column="11"/>
     </issue>
 
@@ -593,7 +426,7 @@
         errorLine2="                                            ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/task/TaskRecovery.kt"
-            line="49"
+            line="51"
             column="45"/>
     </issue>
 
@@ -604,7 +437,7 @@
         errorLine2="                                                                                            ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/task/TaskRecovery.kt"
-            line="223"
+            line="230"
             column="93"/>
     </issue>
 
@@ -615,7 +448,7 @@
         errorLine2="                                                                        ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/voice/model/VoiceModelEnvironment.kt"
-            line="174"
+            line="175"
             column="73"/>
     </issue>
 
@@ -626,7 +459,7 @@
         errorLine2="                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/ModelOptions.kt"
-            line="97"
+            line="96"
             column="32"/>
     </issue>
 
@@ -703,7 +536,7 @@
         errorLine2="                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/calls/ui/CallDeviceReadiness.kt"
-            line="156"
+            line="165"
             column="54"/>
     </issue>
 
@@ -758,7 +591,7 @@
         errorLine2="                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/cap/phone/a11y/ScreenAccessibility.kt"
-            line="207"
+            line="205"
             column="64"/>
     </issue>
 
@@ -769,7 +602,7 @@
         errorLine2="                                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/cap/phone/a11y/ScreenAccessibility.kt"
-            line="209"
+            line="207"
             column="83"/>
     </issue>
 
@@ -780,7 +613,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/cap/phone/a11y/ScreenReader.kt"
-            line="41"
+            line="42"
             column="9"/>
     </issue>
 
@@ -857,7 +690,7 @@
         errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/task/TriggerRuntime.kt"
-            line="69"
+            line="71"
             column="16"/>
     </issue>
 
@@ -912,7 +745,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/cap/phone/shell/ShellService.kt"
-            line="85"
+            line="88"
             column="9"/>
     </issue>
 
@@ -923,7 +756,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/cap/phone/shell/ShellService.kt"
-            line="154"
+            line="157"
             column="26"/>
     </issue>
 
@@ -934,7 +767,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/cap/phone/shell/ShellService.kt"
-            line="155"
+            line="158"
             column="13"/>
     </issue>
 
@@ -945,7 +778,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/cap/phone/shell/ShellService.kt"
-            line="195"
+            line="198"
             column="26"/>
     </issue>
 
@@ -956,7 +789,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/cap/phone/shell/ShellService.kt"
-            line="196"
+            line="199"
             column="13"/>
     </issue>
 
@@ -967,7 +800,7 @@
         errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/cap/phone/shell/ShellService.kt"
-            line="712"
+            line="761"
             column="46"/>
     </issue>
 
@@ -1007,11 +840,55 @@
     <issue
         id="SdCardPath"
         message="Do not hardcode &quot;/sdcard/&quot;; use `Environment.getExternalStorageDirectory().getPath()` instead"
+        errorLine1="                        placeholder = { Text(&quot;/sdcard/Download&quot;) }, singleLine = true)"
+        errorLine2="                                              ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/wangzan101/mika/files/ui/DeviceDirectoriesScreen.kt"
+            line="136"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="SdCardPath"
+        message="Do not hardcode &quot;/sdcard/&quot;; use `Environment.getExternalStorageDirectory().getPath()` instead"
+        errorLine1="        return if (p == &quot;/sdcard&quot; || p.startsWith(&quot;/sdcard/&quot;)) &quot;/storage/emulated/$userId&quot; + p.removePrefix(&quot;/sdcard&quot;) else p"
+        errorLine2="                         ~~~~~~~">
+        <location
+            file="src/main/java/com/wangzan101/mika/settings/DeviceDirectoryStore.kt"
+            line="79"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="SdCardPath"
+        message="Do not hardcode &quot;/sdcard/&quot;; use `Environment.getExternalStorageDirectory().getPath()` instead"
+        errorLine1="        return if (p == &quot;/sdcard&quot; || p.startsWith(&quot;/sdcard/&quot;)) &quot;/storage/emulated/$userId&quot; + p.removePrefix(&quot;/sdcard&quot;) else p"
+        errorLine2="                                                   ~~~~~~~~">
+        <location
+            file="src/main/java/com/wangzan101/mika/settings/DeviceDirectoryStore.kt"
+            line="79"
+            column="52"/>
+    </issue>
+
+    <issue
+        id="SdCardPath"
+        message="Do not hardcode &quot;/sdcard/&quot;; use `Environment.getExternalStorageDirectory().getPath()` instead"
+        errorLine1="        return if (p == &quot;/sdcard&quot; || p.startsWith(&quot;/sdcard/&quot;)) &quot;/storage/emulated/$userId&quot; + p.removePrefix(&quot;/sdcard&quot;) else p"
+        errorLine2="                                                                                                             ~~~~~~~">
+        <location
+            file="src/main/java/com/wangzan101/mika/settings/DeviceDirectoryStore.kt"
+            line="79"
+            column="110"/>
+    </issue>
+
+    <issue
+        id="SdCardPath"
+        message="Do not hardcode &quot;/sdcard/&quot;; use `Environment.getExternalStorageDirectory().getPath()` instead"
         errorLine1="            (path == &quot;/sdcard&quot; || path.startsWith(&quot;/sdcard/&quot;) || path == shared || path.startsWith(&quot;$shared/&quot;))"
         errorLine2="                      ~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/DeviceDirectoryStore.kt"
-            line="100"
+            line="109"
             column="23"/>
     </issue>
 
@@ -1022,30 +899,8 @@
         errorLine2="                                                   ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/settings/DeviceDirectoryStore.kt"
-            line="100"
+            line="109"
             column="52"/>
-    </issue>
-
-    <issue
-        id="SdCardPath"
-        message="Do not hardcode &quot;/sdcard/&quot;; use `Environment.getExternalStorageDirectory().getPath()` instead"
-        errorLine1="            DeviceDirectory(&quot;/sdcard/Download&quot;, &quot;Download&quot;, &quot;Files downloaded to the device may be here.&quot;, &quot;preset&quot;),"
-        errorLine2="                             ~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/DeviceDirectoryStore.kt"
-            line="158"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="SdCardPath"
-        message="Do not hardcode &quot;/sdcard/&quot;; use `Environment.getExternalStorageDirectory().getPath()` instead"
-        errorLine1="            DeviceDirectory(&quot;/sdcard/Documents&quot;, &quot;Documents&quot;, &quot;Documents saved on the device may be here.&quot;, &quot;preset&quot;),"
-        errorLine2="                             ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/DeviceDirectoryStore.kt"
-            line="159"
-            column="30"/>
     </issue>
 
     <issue
@@ -1121,7 +976,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="168"
+            line="172"
             column="9"/>
     </issue>
 
@@ -1132,7 +987,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="175"
+            line="179"
             column="13"/>
     </issue>
 
@@ -1176,7 +1031,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="338"
+            line="342"
             column="13"/>
     </issue>
 
@@ -1187,7 +1042,7 @@
         errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/cap/phone/setup/BuiltinShellRecovery.kt"
-            line="162"
+            line="151"
             column="18"/>
     </issue>
 
@@ -1197,7 +1052,7 @@
         errorLine1="agp = &quot;8.7.3&quot;"
         errorLine2="      ~~~~~~~">
         <location
-            file="$HOME/coding-projects/Mika/.claude/worktrees/agent-a3702b0bed3b47d27/gradle/libs.versions.toml"
+            file="$HOME/coding-projects/Mika/gradle/libs.versions.toml"
             line="4"
             column="7"/>
     </issue>
@@ -1208,7 +1063,7 @@
         errorLine1="agp = &quot;8.7.3&quot;"
         errorLine2="      ~~~~~~~">
         <location
-            file="$HOME/coding-projects/Mika/.claude/worktrees/agent-a3702b0bed3b47d27/gradle/libs.versions.toml"
+            file="$HOME/coding-projects/Mika/gradle/libs.versions.toml"
             line="4"
             column="7"/>
     </issue>
@@ -1219,7 +1074,7 @@
         errorLine1="agp = &quot;8.7.3&quot;"
         errorLine2="      ~~~~~~~">
         <location
-            file="$HOME/coding-projects/Mika/.claude/worktrees/agent-a3702b0bed3b47d27/gradle/libs.versions.toml"
+            file="$HOME/coding-projects/Mika/gradle/libs.versions.toml"
             line="4"
             column="7"/>
     </issue>
@@ -1230,7 +1085,7 @@
         errorLine1="composeBom = &quot;2024.12.01&quot;"
         errorLine2="             ~~~~~~~~~~~~">
         <location
-            file="$HOME/coding-projects/Mika/.claude/worktrees/agent-a3702b0bed3b47d27/gradle/libs.versions.toml"
+            file="$HOME/coding-projects/Mika/gradle/libs.versions.toml"
             line="5"
             column="14"/>
     </issue>
@@ -1241,7 +1096,7 @@
         errorLine1="composeBom = &quot;2024.12.01&quot;"
         errorLine2="             ~~~~~~~~~~~~">
         <location
-            file="$HOME/coding-projects/Mika/.claude/worktrees/agent-a3702b0bed3b47d27/gradle/libs.versions.toml"
+            file="$HOME/coding-projects/Mika/gradle/libs.versions.toml"
             line="5"
             column="14"/>
     </issue>
@@ -1252,7 +1107,7 @@
         errorLine1="composeBom = &quot;2024.12.01&quot;"
         errorLine2="             ~~~~~~~~~~~~">
         <location
-            file="$HOME/coding-projects/Mika/.claude/worktrees/agent-a3702b0bed3b47d27/gradle/libs.versions.toml"
+            file="$HOME/coding-projects/Mika/gradle/libs.versions.toml"
             line="5"
             column="14"/>
     </issue>
@@ -1263,7 +1118,7 @@
         errorLine1="activityCompose = &quot;1.9.3&quot;"
         errorLine2="                  ~~~~~~~">
         <location
-            file="$HOME/coding-projects/Mika/.claude/worktrees/agent-a3702b0bed3b47d27/gradle/libs.versions.toml"
+            file="$HOME/coding-projects/Mika/gradle/libs.versions.toml"
             line="6"
             column="19"/>
     </issue>
@@ -1274,7 +1129,7 @@
         errorLine1="activityCompose = &quot;1.9.3&quot;"
         errorLine2="                  ~~~~~~~">
         <location
-            file="$HOME/coding-projects/Mika/.claude/worktrees/agent-a3702b0bed3b47d27/gradle/libs.versions.toml"
+            file="$HOME/coding-projects/Mika/gradle/libs.versions.toml"
             line="6"
             column="19"/>
     </issue>
@@ -1285,7 +1140,7 @@
         errorLine1="activityCompose = &quot;1.9.3&quot;"
         errorLine2="                  ~~~~~~~">
         <location
-            file="$HOME/coding-projects/Mika/.claude/worktrees/agent-a3702b0bed3b47d27/gradle/libs.versions.toml"
+            file="$HOME/coding-projects/Mika/gradle/libs.versions.toml"
             line="6"
             column="19"/>
     </issue>
@@ -1296,7 +1151,7 @@
         errorLine1="window = &quot;1.3.0&quot;"
         errorLine2="         ~~~~~~~">
         <location
-            file="$HOME/coding-projects/Mika/.claude/worktrees/agent-a3702b0bed3b47d27/gradle/libs.versions.toml"
+            file="$HOME/coding-projects/Mika/gradle/libs.versions.toml"
             line="7"
             column="10"/>
     </issue>
@@ -1307,7 +1162,7 @@
         errorLine1="window = &quot;1.3.0&quot;"
         errorLine2="         ~~~~~~~">
         <location
-            file="$HOME/coding-projects/Mika/.claude/worktrees/agent-a3702b0bed3b47d27/gradle/libs.versions.toml"
+            file="$HOME/coding-projects/Mika/gradle/libs.versions.toml"
             line="7"
             column="10"/>
     </issue>
@@ -1318,7 +1173,7 @@
         errorLine1="window = &quot;1.3.0&quot;"
         errorLine2="         ~~~~~~~">
         <location
-            file="$HOME/coding-projects/Mika/.claude/worktrees/agent-a3702b0bed3b47d27/gradle/libs.versions.toml"
+            file="$HOME/coding-projects/Mika/gradle/libs.versions.toml"
             line="7"
             column="10"/>
     </issue>
@@ -1329,7 +1184,7 @@
         errorLine1="webkit = &quot;1.12.1&quot;"
         errorLine2="         ~~~~~~~~">
         <location
-            file="$HOME/coding-projects/Mika/.claude/worktrees/agent-a3702b0bed3b47d27/gradle/libs.versions.toml"
+            file="$HOME/coding-projects/Mika/gradle/libs.versions.toml"
             line="17"
             column="10"/>
     </issue>
@@ -1340,7 +1195,7 @@
         errorLine1="webkit = &quot;1.12.1&quot;"
         errorLine2="         ~~~~~~~~">
         <location
-            file="$HOME/coding-projects/Mika/.claude/worktrees/agent-a3702b0bed3b47d27/gradle/libs.versions.toml"
+            file="$HOME/coding-projects/Mika/gradle/libs.versions.toml"
             line="17"
             column="10"/>
     </issue>
@@ -1351,7 +1206,7 @@
         errorLine1="webkit = &quot;1.12.1&quot;"
         errorLine2="         ~~~~~~~~">
         <location
-            file="$HOME/coding-projects/Mika/.claude/worktrees/agent-a3702b0bed3b47d27/gradle/libs.versions.toml"
+            file="$HOME/coding-projects/Mika/gradle/libs.versions.toml"
             line="17"
             column="10"/>
     </issue>
@@ -1370,23 +1225,23 @@
     <issue
         id="ComposableNaming"
         message="Composable functions with a return type should start with a lowercase letter"
+        errorLine1="private fun ConnectionStatus(ui: ComputerAccessUi, onCopyForAi: () -> Unit, onOpenLog: (() -> Unit)?, onFixPort: () -> Unit): Boolean {"
+        errorLine2="            ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/wangzan101/mika/mcp/ui/McpScreen.kt"
+            line="308"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ComposableNaming"
+        message="Composable functions with a return type should start with a lowercase letter"
         errorLine1="fun SlackEntryStatus(runtime: SlackRuntime): String {"
         errorLine2="    ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/slack/ui/SlackSettings.kt"
             line="70"
             column="5"/>
-    </issue>
-
-    <issue
-        id="ModifierFactoryExtensionFunction"
-        message="Modifier factory functions should be extensions on Modifier"
-        errorLine1="private fun operateInputModifier(input: PipInput, scope: CoroutineScope): Modifier = Modifier.pointerInput(input) {"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/chat/ui/AgentPip.kt"
-            line="486"
-            column="13"/>
     </issue>
 
     <issue
@@ -1418,7 +1273,7 @@
         errorLine2="                                                                   ~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/capsule/CapsuleCardFrames.kt"
-            line="108"
+            line="107"
             column="68"/>
     </issue>
 
@@ -1429,7 +1284,7 @@
         errorLine2="                                                                                                ~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/capsule/CapsuleContent.kt"
-            line="167"
+            line="166"
             column="97"/>
     </issue>
 
@@ -1440,7 +1295,7 @@
         errorLine2="                                                                                                 ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/capsule/CapsuleVoice.kt"
-            line="438"
+            line="439"
             column="98"/>
     </issue>
 
@@ -1451,7 +1306,7 @@
         errorLine2="                                                                ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/ui/components/Controls.kt"
-            line="163"
+            line="172"
             column="65"/>
     </issue>
 
@@ -1462,7 +1317,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/files/ui/DeviceFileBrowser.kt"
-            line="189"
+            line="188"
             column="5"/>
     </issue>
 
@@ -1473,7 +1328,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/files/ui/DeviceFileBrowser.kt"
-            line="189"
+            line="188"
             column="5"/>
     </issue>
 
@@ -1484,7 +1339,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/files/ui/DeviceFileBrowser.kt"
-            line="189"
+            line="188"
             column="5"/>
     </issue>
 
@@ -1495,7 +1350,7 @@
         errorLine2="                                     ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/chat/ui/DrawerBars.kt"
-            line="209"
+            line="213"
             column="38"/>
     </issue>
 
@@ -1513,11 +1368,22 @@
     <issue
         id="ModifierParameter"
         message="Modifier parameter should be the first optional parameter"
+        errorLine1="fun LoadingNote(text: String = stringResource(R.string.loading), modifier: Modifier = Modifier) {"
+        errorLine2="                                                                 ~~~~~~~~">
+        <location
+            file="src/main/java/com/wangzan101/mika/ui/components/PageParts.kt"
+            line="128"
+            column="66"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
         errorLine1="fun RowScope.RowValue(text: String, tone: ValueTone = ValueTone.Plain, modifier: Modifier = Modifier) {"
         errorLine2="                                                                       ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/ui/components/Rows.kt"
-            line="410"
+            line="426"
             column="72"/>
     </issue>
 
@@ -1528,7 +1394,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/ui/components/Rows.kt"
-            line="446"
+            line="476"
             column="5"/>
     </issue>
 
@@ -1539,7 +1405,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/ui/components/Surfaces.kt"
-            line="229"
+            line="247"
             column="5"/>
     </issue>
 
@@ -1832,11 +1698,22 @@
     <issue
         id="Typos"
         message="Repeated word &quot;tek&quot; in message: possible typo"
+        errorLine1="    &lt;string name=&quot;licenses_runtime_note&quot;>Python, Node ve diğer programları çalıştıran sistem Mika paketinde dağıtılır. Alpine Linux %1$s tabanlıdır; paketleri ve lisansları aşağıda tek tek listelenir. GPL, LGPL ve MPL paketlerinin kaynakları (Alpine derleme tarifleri ve özgün kaynaklar) da mika-&amp;lt;sürüm&amp;gt;-gpl-sources.tar.gz içindedir.&lt;/string>"
+        errorLine2="                                                                                                                                                                                     ^">
+        <location
+            file="src/main/res/values-tr/strings_about.xml"
+            line="101"
+            column="182"/>
+    </issue>
+
+    <issue
+        id="Typos"
+        message="Repeated word &quot;tek&quot; in message: possible typo"
         errorLine1="    &lt;string name=&quot;follow_up_idle_hint&quot;>Bir görev başlattığınızda tek tek çalışırlar&lt;/string>"
         errorLine2="                                                                 ^">
         <location
             file="src/main/res/values-tr/strings_chat.xml"
-            line="274"
+            line="275"
             column="66"/>
     </issue>
 
@@ -1847,7 +1724,7 @@
         errorLine2="                                                  ^">
         <location
             file="src/main/res/values/strings_models.xml"
-            line="108"
+            line="106"
             column="51"/>
     </issue>
 
@@ -1858,85 +1735,8 @@
         errorLine2="                                                                               ^">
         <location
             file="src/main/res/values/strings_models.xml"
-            line="146"
+            line="142"
             column="80"/>
-    </issue>
-
-    <issue
-        id="Typos"
-        message="&quot;video&quot; is a common misspelling; did you mean &quot;vídeo&quot;?"
-        errorLine1="    &lt;string name=&quot;video_footer&quot;>A geração corre em segundo plano e pode demorar alguns minutos. O vídeo final é guardado na área de trabalho em out/video.&lt;/string>"
-        errorLine2="                                                                                                                                                    ^">
-        <location
-            file="src/main/res/values-pt/strings_models.xml"
-            line="332"
-            column="149"/>
-    </issue>
-
-    <issue
-        id="Typos"
-        message="Repeated word &quot;uygulama&quot; in message: possible typo"
-        errorLine1="    &lt;string name=&quot;proactive_footer_send&quot;>Modele gönderilir: seçtiğiniz uygulamaların bildirimlerinin başlığı, metni ve son mesajları, onayladığınız modele uygulama uygulama; ayrıca uygulamanın paket adı, grup mu özel sohbet mi olduğu, her bildirimi açıp açmadığınız ya da kapatıp kapatmadığınız ve en fazla 30 mevcut konunun adı. Günlük, haftalık ve aylık özetler yalnızca önceden yazılmış cümlelerden yapılır, bildirim metninden değil. Günlük olana ayrıca sohbetlerin adları verilir.&lt;/string>"
-        errorLine2="                                                                                                                                                           ^">
-        <location
-            file="src/main/res/values-tr/strings_proactive.xml"
-            line="61"
-            column="156"/>
-    </issue>
-
-    <issue
-        id="Typos"
-        message="Repeated word &quot;tek&quot; in message: possible typo"
-        errorLine1="    &lt;string name=&quot;proactive_learn_contacts_sub&quot;>Adlar, modelden değil bildirimlerin kendisinden gelir. Bir ilişki, siz belirlemedikçe yalnızca bir tahmindir: en az iki günde ve çoğu tahminde ortaya çıktıktan sonra gösterilir. Bir kişi üç gün sonra kurulur. Bir kişiyi silmek, Mika\&apos;nın o konuşmayı tekrar kaydetmesini de durdurur. Bir grup sohbetindeki kişiler tek tek izlenmez. Günlük özetin yazdığı cümleler, bir grupta kimin ne söylediğinden söz edebilir.&lt;/string>"
-        errorLine2="                                                                                                                                                                                                                                                                                                                                                                         ^">
-        <location
-            file="src/main/res/values-tr/strings_proactive_learn.xml"
-            line="40"
-            column="362"/>
-    </issue>
-
-    <issue
-        id="Typos"
-        message="Repeated word &quot;uma&quot; in message: possible typo"
-        errorLine1="    &lt;string name=&quot;settings_parallel_sub&quot;>Tarefas que operam apps usam cada uma uma tela virtual; as só de conversa ou web não contam&lt;/string>"
-        errorLine2="                                                                           ^">
-        <location
-            file="src/main/res/values-pt/strings_settings.xml"
-            line="75"
-            column="76"/>
-    </issue>
-
-    <issue
-        id="Typos"
-        message="Repeated word &quot;una&quot; in message: possible typo"
-        errorLine1="    &lt;string name=&quot;settings_parallel_sub&quot;>Las tareas que manejan apps usan cada una una pantalla virtual; las de solo chat o web no cuentan&lt;/string>"
-        errorLine2="                                                                               ^">
-        <location
-            file="src/main/res/values-es/strings_settings.xml"
-            line="75"
-            column="80"/>
-    </issue>
-
-    <issue
-        id="Typos"
-        message="Repeated word &quot;adım&quot; in message: possible typo"
-        errorLine1="    &lt;string name=&quot;routes_clear_body&quot;>Temizledikten sonra Mika bir dahaki sefere işleri yeniden adım adım çözer. Diğer ayarlar etkilenmez.&lt;/string>"
-        errorLine2="                                                                                               ^">
-        <location
-            file="src/main/res/values-tr/strings_settings.xml"
-            line="104"
-            column="96"/>
-    </issue>
-
-    <issue
-        id="Typos"
-        message="Repeated word &quot;adım&quot; in message: possible typo"
-        errorLine1="    &lt;string name=&quot;routes_delete_body&quot;>“%1$s” silinir. Diğer rotalar kalır; Mika bir dahaki sefere bunu yeniden adım adım çözer.&lt;/string>"
-        errorLine2="                                                                                                               ^">
-        <location
-            file="src/main/res/values-tr/strings_settings.xml"
-            line="108"
-            column="112"/>
     </issue>
 
     <issue
@@ -1946,7 +1746,7 @@
         errorLine2="                                                 ^">
         <location
             file="src/main/res/values-tr/strings_skill_import.xml"
-            line="41"
+            line="40"
             column="50"/>
     </issue>
 
@@ -1957,19 +1757,8 @@
         errorLine2="                                                             ^">
         <location
             file="src/main/res/values-tr/strings_skill_import.xml"
-            line="53"
+            line="52"
             column="62"/>
-    </issue>
-
-    <issue
-        id="Typos"
-        message="Repeated word &quot;tek&quot; in message: possible typo"
-        errorLine1="    &lt;string name=&quot;slack_step1_item1_sub&quot;>İzinleri tek tek seçmemeniz için hazır Slack uygulama kurulumunu kopyalar.&lt;/string>"
-        errorLine2="                                                  ^">
-        <location
-            file="src/main/res/values-tr/strings_slack.xml"
-            line="70"
-            column="51"/>
     </issue>
 
     <issue
@@ -1979,7 +1768,7 @@
         errorLine2="                                                   ^">
         <location
             file="src/main/res/values-tr/strings_voice_setup.xml"
-            line="73"
+            line="72"
             column="52"/>
     </issue>
 
@@ -1990,19 +1779,19 @@
         errorLine2="                                           ^">
         <location
             file="src/main/res/values/strings_web.xml"
-            line="25"
+            line="3"
             column="44"/>
     </issue>
 
     <issue
-        id="Typos"
-        message="&quot;bir çok&quot; is a common misspelling; did you mean &quot;birçok&quot;?"
-        errorLine1="    &lt;string name=&quot;workflow_busy&quot;>Başka bir çok adımlı görev çalışıyor. Önce onu duraklatın.&lt;/string>"
-        errorLine2="                                       ^">
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;characters&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;drawer_project_name_too_long&quot;>Project name is too long (max %1$d characters).&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/values-tr/strings_workflows.xml"
-            line="45"
-            column="40"/>
+            file="src/main/res/values/strings.xml"
+            line="154"
+            column="5"/>
     </issue>
 
     <issue
@@ -2012,7 +1801,18 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_about.xml"
-            line="92"
+            line="87"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;blocked&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;appaccess_blocked_count&quot;>%1$d blocked&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings_appaccess.xml"
+            line="31"
             column="5"/>
     </issue>
 
@@ -2023,7 +1823,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_backup.xml"
-            line="12"
+            line="11"
             column="5"/>
     </issue>
 
@@ -2034,7 +1834,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_backup.xml"
-            line="13"
+            line="12"
             column="5"/>
     </issue>
 
@@ -2045,7 +1845,18 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_backup.xml"
-            line="20"
+            line="25"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;active&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;calls_instructions_count&quot;>%1$d active&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings_calls.xml"
+            line="91"
             column="5"/>
     </issue>
 
@@ -2056,7 +1867,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_calls_compact.xml"
-            line="10"
+            line="6"
             column="5"/>
     </issue>
 
@@ -2089,7 +1900,18 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_capsule.xml"
-            line="33"
+            line="32"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;task&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;channel_stop_reply&quot;>Stopped %1$d task(s) in this chat.&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings_channel_stop.xml"
+            line="3"
             column="5"/>
     </issue>
 
@@ -2100,7 +1922,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_chat.xml"
-            line="36"
+            line="35"
             column="5"/>
     </issue>
 
@@ -2111,7 +1933,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_chat.xml"
-            line="101"
+            line="106"
             column="5"/>
     </issue>
 
@@ -2122,7 +1944,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_chat.xml"
-            line="141"
+            line="146"
             column="5"/>
     </issue>
 
@@ -2133,7 +1955,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_chat.xml"
-            line="161"
+            line="166"
             column="5"/>
     </issue>
 
@@ -2144,7 +1966,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_chat.xml"
-            line="200"
+            line="201"
             column="5"/>
     </issue>
 
@@ -2155,7 +1977,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_chat.xml"
-            line="205"
+            line="207"
             column="5"/>
     </issue>
 
@@ -2166,7 +1988,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_chat.xml"
-            line="215"
+            line="217"
             column="5"/>
     </issue>
 
@@ -2177,7 +1999,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_chat.xml"
-            line="300"
+            line="302"
             column="5"/>
     </issue>
 
@@ -2194,12 +2016,23 @@
 
     <issue
         id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;versions&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;checklist_history_limit&quot;>Keeps the latest %1$d versions.&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        message="Formatting %d followed by words (&quot;earlier&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;desk_card_earlier&quot;>%1$d earlier steps&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/values/strings_checklists.xml"
-            line="10"
+            file="src/main/res/values/strings_desk_chat.xml"
+            line="30"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;need&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;desk_pill_waiting&quot;>· %1$d need you&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings_desk_chat.xml"
+            line="33"
             column="5"/>
     </issue>
 
@@ -2254,7 +2087,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_mcp.xml"
-            line="81"
+            line="40"
             column="5"/>
     </issue>
 
@@ -2265,7 +2098,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_memory.xml"
-            line="48"
+            line="24"
             column="5"/>
     </issue>
 
@@ -2276,7 +2109,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_messaging.xml"
-            line="7"
+            line="6"
             column="5"/>
     </issue>
 
@@ -2309,7 +2142,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_miniapp.xml"
-            line="119"
+            line="115"
             column="5"/>
     </issue>
 
@@ -2320,7 +2153,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_miniapp.xml"
-            line="141"
+            line="137"
             column="5"/>
     </issue>
 
@@ -2331,7 +2164,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_miniapp.xml"
-            line="177"
+            line="173"
             column="5"/>
     </issue>
 
@@ -2342,7 +2175,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_miniapp.xml"
-            line="178"
+            line="174"
             column="5"/>
     </issue>
 
@@ -2353,7 +2186,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_models.xml"
-            line="293"
+            line="266"
             column="5"/>
     </issue>
 
@@ -2364,29 +2197,18 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_models.xml"
-            line="340"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;task&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;channel_stop_reply&quot;>Stopped %1$d task(s) in this chat.&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_pause.xml"
-            line="43"
+            line="306"
             column="5"/>
     </issue>
 
     <issue
         id="PluralsCandidate"
         message="Formatting %d followed by words (&quot;characters&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;persona_counter&quot;>%1$d characters · about %2$d tokens&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="    &lt;string name=&quot;persona_counter&quot;>%1$d characters&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_persona.xml"
-            line="12"
+            line="8"
             column="5"/>
     </issue>
 
@@ -2397,7 +2219,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_persona.xml"
-            line="21"
+            line="9"
             column="5"/>
     </issue>
 
@@ -2408,7 +2230,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_persona.xml"
-            line="58"
+            line="35"
             column="5"/>
     </issue>
 
@@ -2425,28 +2247,6 @@
 
     <issue
         id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;steps&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;calls_checklist_left&quot;>%1$d steps left&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_phone_setup.xml"
-            line="24"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;data&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;phone_data_grant_sub&quot;>%1$d of %2$d data groups ready&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_phonedata.xml"
-            line="5"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
         message="Formatting %d followed by words (&quot;earlier&quot;): This should probably be a plural rather than a string"
         errorLine1="    &lt;string name=&quot;proactive_history_more&quot;>+%1$d earlier&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -2458,34 +2258,12 @@
 
     <issue
         id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;selected&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;proactive_apps&quot;>Apps to read (%1$d selected)&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_proactive.xml"
-            line="14"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
         message="Formatting %d followed by words (&quot;requests&quot;): This should probably be a plural rather than a string"
         errorLine1="    &lt;string name=&quot;proactive_triage_budget&quot;>Today %1$s / limit %2$s tokens, %3$d / %4$d requests&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_proactive.xml"
-            line="32"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;requests&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;proactive_triage_budget_sub&quot;>Proactive model calls stop for the day at this limit, or after %1$d requests. Triage stops at %2$d%% of each, leaving the rest for other proactive features.&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_proactive.xml"
-            line="34"
+            line="22"
             column="5"/>
     </issue>
 
@@ -2496,7 +2274,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_proactive.xml"
-            line="43"
+            line="31"
             column="5"/>
     </issue>
 
@@ -2507,7 +2285,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_proactive.xml"
-            line="49"
+            line="36"
             column="5"/>
     </issue>
 
@@ -2518,7 +2296,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_proactive.xml"
-            line="50"
+            line="37"
             column="5"/>
     </issue>
 
@@ -2529,128 +2307,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_proactive.xml"
-            line="53"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;topics&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;proactive_known_sub&quot;>%1$d topics · %2$d people and groups&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_proactive.xml"
-            line="59"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;days&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;proactive_learn_topic_detail&quot;>%1$s · %2$s · %3$d days · last seen %4$s&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_proactive_learn.xml"
-            line="20"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;apps&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;proactive_learn_topic_outcomes&quot;>%1$d apps · opened %2$d · dismissed %3$d&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_proactive_learn.xml"
-            line="21"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;days&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;proactive_learn_contact_detail&quot;>%1$s · %2$s · %3$s · %4$d days · last seen %5$s&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_proactive_learn.xml"
-            line="41"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;deleted&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;proactive_learn_contacts_blocked&quot;>%1$d deleted conversations are not recorded&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_proactive_learn.xml"
-            line="58"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;notification&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;proactive_learn_digest_on&quot;>On · %1$d notification texts kept on this phone&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_proactive_learn.xml"
-            line="62"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;notes&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;proactive_learn_left_out&quot;>%1$d notes did not fit into this digest.&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_proactive_learn.xml"
-            line="70"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;deleted&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;proactive_learn_topics_blocked&quot;>%1$d deleted topics are not recorded again (matched by exact name)&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_proactive_learn.xml"
-            line="102"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;lines&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;proactive_know_lines&quot;>%1$d lines&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_proactive_learn.xml"
-            line="107"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;notes&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;proactive_know_pending&quot;>No digest yet · %1$d notes&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_proactive_learn.xml"
-            line="108"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;earlier&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;proactive_know_older&quot;>%1$d earlier&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_proactive_learn.xml"
-            line="110"
+            line="39"
             column="5"/>
     </issue>
 
@@ -2661,7 +2318,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_settings.xml"
-            line="198"
+            line="131"
             column="5"/>
     </issue>
 
@@ -2672,7 +2329,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_settings.xml"
-            line="215"
+            line="146"
             column="5"/>
     </issue>
 
@@ -2683,7 +2340,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_settings.xml"
-            line="247"
+            line="175"
             column="5"/>
     </issue>
 
@@ -2694,7 +2351,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_setup.xml"
-            line="57"
+            line="56"
             column="5"/>
     </issue>
 
@@ -2705,7 +2362,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_setup.xml"
-            line="88"
+            line="87"
             column="5"/>
     </issue>
 
@@ -2727,18 +2384,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_task.xml"
-            line="23"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;minutes&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;task_trigger_time_limit&quot;>The scheduled task ran longer than %1$d minutes, so it stopped.&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_task.xml"
-            line="88"
+            line="24"
             column="5"/>
     </issue>
 
@@ -2749,7 +2395,18 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_task.xml"
-            line="89"
+            line="79"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;times&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;task_fail_no_new_data&quot;>No new data was read %1$d times in a row, so the task stopped.&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings_task_failure.xml"
+            line="6"
             column="5"/>
     </issue>
 
@@ -2843,34 +2500,23 @@
 
     <issue
         id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;available&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;voice_hub_services_sub&quot;>%1$d available&lt;/string>"
+        message="Formatting %d followed by words (&quot;more&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;voice_packs_entry_more&quot;>%1$d more available&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings_voice_packs.xml"
+            line="36"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;downloaded&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;voice_packs_installed&quot;>%1$d downloaded&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/values/strings_voice_setup.xml"
-            line="8"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;steps&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;workflow_progress&quot;>%1$d of %2$d steps complete&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_workflows.xml"
-            line="4"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;steps&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;workflow_step_count&quot;>%1$d steps&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_workflows.xml"
-            line="28"
+            file="src/main/res/values/strings_voice_packs.xml"
+            line="37"
             column="5"/>
     </issue>
 
@@ -3431,7 +3077,7 @@
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="168"
+            line="172"
             column="31"/>
     </issue>
 
@@ -3458,24 +3104,13 @@
     </issue>
 
     <issue
-        id="ExportedReceiver"
-        message="Exported receiver does not require permission"
-        errorLine1="        &lt;receiver"
-        errorLine2="         ~~~~~~~~">
-        <location
-            file="src/main/AndroidManifest.xml"
-            line="612"
-            column="10"/>
-    </issue>
-
-    <issue
         id="ExportedService"
         message="Exported service does not require permission"
         errorLine1="        &lt;service"
         errorLine2="         ~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="367"
+            line="371"
             column="10"/>
     </issue>
 
@@ -3491,24 +3126,13 @@
     </issue>
 
     <issue
-        id="DataExtractionRules"
-        message="The attribute `android:allowBackup` is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute `android:dataExtractionRules` specifying an `@xml` resource which configures cloud backups and device transfers on Android 12 and higher."
-        errorLine1="        android:allowBackup=&quot;false&quot;"
-        errorLine2="                             ~~~~~">
-        <location
-            file="$HOME/coding-projects/Mika/app/src/main/AndroidManifest.xml"
-            line="164"
-            column="30"/>
-    </issue>
-
-    <issue
         id="ObsoleteSdkInt"
         message="Unnecessary; SDK_INT is always >= 29"
         errorLine1="        if (Build.VERSION.SDK_INT >= 29) systemGestureExclusionRects = listOf(Rect(0, 0, w, h))"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/pocket/PocketGuardManager.kt"
-            line="268"
+            line="257"
             column="13"/>
     </issue>
 
@@ -3537,7 +3161,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/miniapp/MiniApps.kt"
-            line="468"
+            line="426"
             column="9"/>
     </issue>
 
@@ -3548,19 +3172,8 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/browser/UserBrowser.kt"
-            line="972"
+            line="1002"
             column="9"/>
-    </issue>
-
-    <issue
-        id="VectorPath"
-        message="Very long vector path (844 characters), which is bad for performance. Considering reducing precision, removing minor details or rasterizing vector."
-        errorLine1="        android:pathData=&quot;M12,0.297c-6.63,0 -12,5.373 -12,12 0,5.303 3.438,9.8 8.205,11.385 0.6,0.113 0.82,-0.258 0.82,-0.577 0,-0.285 -0.01,-1.04 -0.015,-2.04 -3.338,0.724 -4.042,-1.61 -4.042,-1.61C4.422,18.07 3.633,17.7 3.633,17.7c-1.087,-0.744 0.084,-0.729 0.084,-0.729 1.205,0.084 1.838,1.236 1.838,1.236 1.07,1.835 2.809,1.305 3.495,0.998 0.108,-0.776 0.417,-1.305 0.76,-1.605 -2.665,-0.3 -5.466,-1.332 -5.466,-5.93 0,-1.31 0.465,-2.38 1.235,-3.22 -0.135,-0.303 -0.54,-1.523 0.105,-3.176 0,0 1.005,-0.322 3.3,1.23 0.96,-0.267 1.98,-0.399 3,-0.405 1.02,0.006 2.04,0.138 3,0.405 2.28,-1.552 3.285,-1.23 3.285,-1.23 0.645,1.653 0.24,2.873 0.12,3.176 0.765,0.84 1.23,1.91 1.23,3.22 0,4.61 -2.805,5.625 -5.475,5.92 0.42,0.36 0.81,1.096 0.81,2.22 0,1.606 -0.015,2.896 -0.015,3.286 0,0.315 0.21,0.69 0.825,0.57C20.565,22.092 24,17.592 24,12.297c0,-6.627 -5.373,-12 -12,-12&quot; />"
-        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/drawable/ic_site_github.xml"
-            line="6"
-            column="27"/>
     </issue>
 
     <issue
@@ -3570,7 +3183,7 @@
         errorLine2="                                            ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/chat/ui/AgentPip.kt"
-            line="213"
+            line="235"
             column="45"/>
     </issue>
 
@@ -3581,30 +3194,30 @@
         errorLine2="                          ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/capsule/CapsuleController.kt"
-            line="190"
+            line="187"
             column="27"/>
     </issue>
 
     <issue
         id="AutoboxingStateCreation"
         message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="    var client by remember { mutableStateOf(0) }"
-        errorLine2="                             ~~~~~~~~~~~~~~">
+        errorLine1="    var logCount by remember { mutableStateOf(0) }"
+        errorLine2="                               ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/mcp/ui/McpScreen.kt"
-            line="170"
-            column="30"/>
+            line="91"
+            column="32"/>
     </issue>
 
     <issue
         id="AutoboxingStateCreation"
         message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="    var transport by remember { mutableStateOf(0) }"
-        errorLine2="                                ~~~~~~~~~~~~~~">
+        errorLine1="    var use by rememberSaveable { mutableStateOf(0) }"
+        errorLine2="                                  ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/mcp/ui/McpScreen.kt"
-            line="179"
-            column="33"/>
+            line="256"
+            column="35"/>
     </issue>
 
     <issue
@@ -3614,8 +3227,19 @@
         errorLine2="                             ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/mcp/ui/McpTaskLogScreen.kt"
-            line="42"
+            line="40"
             column="30"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+        errorLine1="    var providerCount by remember { mutableStateOf(ui.providers.size) }"
+        errorLine2="                                    ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/com/wangzan101/mika/settings/ui/models/ModelSetupScreen.kt"
+            line="163"
+            column="37"/>
     </issue>
 
     <issue
@@ -3625,7 +3249,7 @@
         errorLine2="                            ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/ui/Navigation.kt"
-            line="49"
+            line="82"
             column="29"/>
     </issue>
 
@@ -3635,8 +3259,8 @@
         errorLine1="    var usageTick by remember { mutableStateOf(0) }"
         errorLine2="                                ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wangzan101/mika/proactive/ProactiveLearnScreen.kt"
-            line="203"
+            file="src/main/java/com/wangzan101/mika/proactive/ui/ProactiveDiagScreen.kt"
+            line="83"
             column="33"/>
     </issue>
 
@@ -3646,19 +3270,8 @@
         errorLine1="    var targetRead by remember { mutableStateOf(0) }"
         errorLine2="                                 ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/wangzan101/mika/proactive/ProactiveLearnScreen.kt"
-            line="215"
-            column="34"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="    var targetRead by remember { mutableStateOf(0) }"
-        errorLine2="                                 ~~~~~~~~~~~~~~">
-        <location
             file="src/main/java/com/wangzan101/mika/proactive/ProactiveScreen.kt"
-            line="99"
+            line="77"
             column="34"/>
     </issue>
 
@@ -3669,52 +3282,8 @@
         errorLine2="                                ~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/proactive/ProactiveScreen.kt"
-            line="156"
+            line="132"
             column="33"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="    var sandboxBudgetMinutes by remember { mutableStateOf(flags.sandboxBudgetMinutes()) }"
-        errorLine2="                                           ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/ui/SettingsScreen.kt"
-            line="231"
-            column="44"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="    var attachmentMaxMb by remember { mutableStateOf(flags.attachmentMaxMb()) }"
-        errorLine2="                                      ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/ui/SettingsScreen.kt"
-            line="232"
-            column="39"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="    var workspaceMaxGb by remember { mutableStateOf(flags.workspaceMaxGb()) }"
-        errorLine2="                                     ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/ui/SettingsScreen.kt"
-            line="233"
-            column="38"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="    var autoArchiveDays by remember { mutableStateOf(flags.autoArchiveDays()) }"
-        errorLine2="                                      ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/wangzan101/mika/settings/ui/SettingsScreen.kt"
-            line="240"
-            column="39"/>
     </issue>
 
     <issue
@@ -3751,46 +3320,13 @@
     </issue>
 
     <issue
-        id="UnusedResources"
-        message="The resource `R.string.device_access_save` appears to be unused"
-        errorLine1="    &lt;string name=&quot;device_access_save&quot;>Save credential&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_device_access.xml"
-            line="18"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.notice_hint_open` appears to be unused"
-        errorLine1="    &lt;string name=&quot;notice_hint_open&quot;>Show notifications worth a look&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_proactive.xml"
-            line="44"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.mcp_servers_help` appears to be unused"
-        errorLine1="    &lt;string name=&quot;mcp_servers_help&quot;>About&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_settings.xml"
-            line="199"
-            column="13"/>
-    </issue>
-
-    <issue
         id="UsableSpace"
         message="Consider also using `StorageManager#getAllocatableBytes` and `allocateBytes` which will consider clearable cached data"
         errorLine1="    override fun freeBytes(): Long = dirs.root.takeIf { it.exists() }?.usableSpace ?: dirs.root.parentFile?.usableSpace ?: 0L"
         errorLine2="                                                                       ~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/cap/sandbox/AndroidSandbox.kt"
-            line="416"
+            line="414"
             column="72"/>
     </issue>
 
@@ -3801,7 +3337,7 @@
         errorLine2="                                                                                                            ~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/cap/sandbox/AndroidSandbox.kt"
-            line="416"
+            line="414"
             column="109"/>
     </issue>
 
@@ -3812,7 +3348,7 @@
         errorLine2="                                            ~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/cap/sandbox/Attachments.kt"
-            line="89"
+            line="94"
             column="45"/>
     </issue>
 
@@ -3845,7 +3381,7 @@
         errorLine2="                                                                ~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/cap/sandbox/RootfsInstaller.kt"
-            line="68"
+            line="92"
             column="65"/>
     </issue>
 
@@ -3856,7 +3392,7 @@
         errorLine2="                                                                ~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/cap/sandbox/RootfsInstaller.kt"
-            line="68"
+            line="92"
             column="65"/>
     </issue>
 
@@ -3867,7 +3403,7 @@
         errorLine2="                                                                                               ~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/chat/SharedDraftImporter.kt"
-            line="134"
+            line="133"
             column="96"/>
     </issue>
 
@@ -3878,7 +3414,7 @@
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-ar/strings_setup.xml"
-            line="72"
+            line="71"
             column="44"/>
     </issue>
 
@@ -3889,7 +3425,7 @@
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-b+zh+Hant/strings_setup.xml"
-            line="72"
+            line="71"
             column="44"/>
     </issue>
 
@@ -3900,7 +3436,7 @@
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-es/strings_setup.xml"
-            line="72"
+            line="71"
             column="44"/>
     </issue>
 
@@ -3911,7 +3447,7 @@
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-fa/strings_setup.xml"
-            line="72"
+            line="71"
             column="44"/>
     </issue>
 
@@ -3922,7 +3458,7 @@
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-in/strings_setup.xml"
-            line="72"
+            line="71"
             column="44"/>
     </issue>
 
@@ -3933,7 +3469,7 @@
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-ja/strings_setup.xml"
-            line="72"
+            line="71"
             column="44"/>
     </issue>
 
@@ -3944,7 +3480,7 @@
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-ko/strings_setup.xml"
-            line="72"
+            line="71"
             column="44"/>
     </issue>
 
@@ -3955,7 +3491,7 @@
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-pt/strings_setup.xml"
-            line="72"
+            line="71"
             column="44"/>
     </issue>
 
@@ -3966,7 +3502,7 @@
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-ru/strings_setup.xml"
-            line="72"
+            line="71"
             column="44"/>
     </issue>
 
@@ -3977,7 +3513,7 @@
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-tr/strings_setup.xml"
-            line="72"
+            line="71"
             column="44"/>
     </issue>
 
@@ -3988,7 +3524,7 @@
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-vi/strings_setup.xml"
-            line="72"
+            line="71"
             column="44"/>
     </issue>
 
@@ -3999,7 +3535,7 @@
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-zh/strings_setup.xml"
-            line="72"
+            line="71"
             column="44"/>
     </issue>
 
@@ -4010,41 +3546,8 @@
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_setup.xml"
-            line="72"
+            line="71"
             column="44"/>
-    </issue>
-
-    <issue
-        id="TypographyDashes"
-        message="Replace &quot;-&quot; with an &quot;en dash&quot; character (–, &amp;#8211;) ?"
-        errorLine1="    &lt;string name=&quot;telegram_footer&quot;>Chỉ trò chuyện riêng 1-1: chỉ tài khoản Telegram đã ghép nối của bạn mới nói chuyện được với Mika; nhóm chat và người khác bị bỏ qua.&lt;/string>"
-        errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values-vi/strings_telegram.xml"
-            line="67"
-            column="36"/>
-    </issue>
-
-    <issue
-        id="TypographyEllipsis"
-        message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;plans_footer&quot;>با + خودتان کاری بسازید، یا در گفتگو بگویید «هر روز ساعت ۸...» یا «وقتی قیمت کم شد به من بگو»؛ نتیجه‌ها به همان گفتگو برمی‌گردند. صرفه‌جویی باتری ممکن است بر اجرای زمان‌بندی‌شده اثر بگذارد؛ خاموش کردن یا حذف فقط بر اجراهای آینده اثر دارد.&lt;/string>"
-        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values-fa/strings_plans.xml"
-            line="19"
-            column="33"/>
-    </issue>
-
-    <issue
-        id="MonochromeLauncherIcon"
-        message="The application adaptive icon is missing a monochrome tag"
-        errorLine1="&lt;adaptive-icon xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
-        errorLine2="^">
-        <location
-            file="src/main/res/mipmap-anydpi-v26/ic_launcher.xml"
-            line="2"
-            column="1"/>
     </issue>
 
     <issue
@@ -4065,7 +3568,7 @@
         errorLine2="              ~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/pocket/PocketGuardManager.kt"
-            line="241"
+            line="230"
             column="15"/>
     </issue>
 
@@ -4076,7 +3579,7 @@
         errorLine2="                 ~~~~~~~~~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/pocket/PocketGuardManager.kt"
-            line="290"
+            line="279"
             column="18"/>
     </issue>
 
@@ -4120,7 +3623,7 @@
         errorLine2="                                                                 ~~~~">
         <location
             file="src/main/java/com/wangzan101/mika/capsule/CapsuleController.kt"
-            line="458"
+            line="447"
             column="66"/>
     </issue>
 

@@ -7,13 +7,14 @@ import android.net.Uri
 import android.provider.DocumentsContract as Docs
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wangzan101.mika.ChineseUi
 import com.wangzan101.mika.core.assembly.toolDispatcher
 import com.wangzan101.mika.core.workspace.DeviceFileSearchQuery
 import com.wangzan101.mika.core.cap.sandbox.FolderFiles
-import com.wangzan101.mika.core.cap.sandbox.FolderFileImporter
+import com.wangzan101.mika.task.AndroidDeviceFiles
 import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.screen.uistate.ScreenPort
@@ -80,6 +81,44 @@ class GrantedFolderFilesDeviceTest {
             assertEquals(grant.path, GrantedFolderFiles(context).grants().single { it.name == testName }.path)
             compose.waitUntil(10_000) { compose.onAllNodesWithText(testName).fetchSemanticsNodes().isNotEmpty() }
             snapshot("authorized")
+            // Settings controls: description save/clear and the per-folder write switch persist across store instances.
+            compose.onNodeWithText(testName).performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("文件夹简介").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("文件夹简介").performClick()
+            compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(hasSetTextAction()).performTextReplacement("学习资料")
+            compose.onNodeWithText("保存").performClick()
+            compose.waitUntil(10_000) { DeviceDirectoryStore(preferences).description(grant.path) == "学习资料" }
+            compose.waitForIdle()
+            compose.onNodeWithText(testName).performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("文件夹简介").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("文件夹简介").performClick()
+            compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(hasSetTextAction()).performTextReplacement("")
+            compose.onNodeWithText("保存").performClick()
+            compose.waitUntil(10_000) { DeviceDirectoryStore(preferences).description(grant.path).isEmpty() }
+            compose.waitForIdle()
+            compose.onNodeWithText(testName).performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("允许写入").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithContentDescription("允许写入").performClick()
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithText("只读").fetchSemanticsNodes().isNotEmpty() &&
+                    !GrantedFolderFiles(context, DeviceDirectoryStore(preferences)).grants().single { it.path == grant.path }.writable
+            }
+            compose.waitForIdle()
+            expectError("folder_access_denied") { folders.write("${grant.path}/readonly.md", "x".toByteArray(), null, false) }
+            compose.onNodeWithContentDescription("允许写入").performClick()
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithText("可读写").fetchSemanticsNodes().isNotEmpty() &&
+                    GrantedFolderFiles(context, DeviceDirectoryStore(preferences)).grants().single { it.path == grant.path }.writable
+            }
+            compose.waitForIdle()
+            Espresso.pressBack()
+            compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("允许写入").fetchSemanticsNodes().isEmpty() }
+            // Nested/Download paths are invalid roots: reject them before touching the persisted write setting.
+            expectError("invalid_folder") { folders.setWriteEnabled("${grant.path}/nested", false) }
+            expectError("invalid_folder") { folders.setWriteEnabled(FolderFiles.DOWNLOAD, true) }
+            assertTrue(GrantedFolderFiles(context, DeviceDirectoryStore(preferences)).grants().single { it.path == grant.path }.writable)
             val screen = Proxy.newProxyInstance(ScreenPort::class.java.classLoader, arrayOf(ScreenPort::class.java)) { _, m, _ ->
                 when (m.name) {
                     "getAppAccess" -> com.wangzan101.mika.core.device.access.AppAccessPolicy.ALLOW
@@ -94,7 +133,7 @@ class GrantedFolderFilesDeviceTest {
             val imports = DeviceWorkspaceImports(dirs, sb::freeBytes, history, WorkspaceKey::parse, { workspace.id })
             val spec = RunSpec(RunId("folder-test"), "folder-test", "folder-test", provenance = RunProvenance(RunOrigin.Ui, Attendance.Present))
             val tools = toolDispatcher(screen, sandbox = sb, workspace = { workspace.wire }, runSpec = spec,
-                folderFileImporter = FolderFileImporter { path, key -> imports.fromFolder(path, key, folders::openForImport) })
+                deviceFiles = AndroidDeviceFiles(PhoneServices.of(context).hub, store, imports, folders))
             suspend fun tool(name: String, args: JsonObject) = tools.runAction(Part.ToolCall("folder", name, args.toString())).content
             val path = "${grant.path}/五十音学习.md"
             val text = "# 五十音学习\n每天练十个假名，配单词朗读。\n"
@@ -184,7 +223,7 @@ class GrantedFolderFilesDeviceTest {
             compose.waitUntil(10_000) { compose.onAllNodesWithText(testName).fetchSemanticsNodes().isEmpty() }
             expectError("folder_access_denied") { folders.read(path) }
             expectError("folder_access_denied") { folders.openForImport(binaryPath) }
-            expectError("folder_access_denied") { folders.search(binarySearch) }
+            assertEquals("folder_access_denied", folders.search(binarySearch).failed[grant.path])
             assertEquals(JsonPrimitive("folder_access_denied"), tool("copy_device_file", buildJsonObject { put("path", binaryPath) })["error"])
             expectError("folder_access_denied") { folders.write(path, "拒绝".toByteArray(), updated["sha256"]!!.jsonPrimitive.content, false) }
             val revoked = tool("write_file", buildJsonObject { put("path", path); put("content", "拒绝") })

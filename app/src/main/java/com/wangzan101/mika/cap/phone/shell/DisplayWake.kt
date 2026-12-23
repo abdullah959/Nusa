@@ -1,6 +1,6 @@
 package com.wangzan101.mika.cap.phone.shell
 
-import android.util.Log
+import com.wangzan101.mika.diag.MikaLog
 import java.lang.reflect.Method
 
 /**
@@ -55,7 +55,7 @@ internal object DisplayWake {
             method.invoke(power, now, WAKE_REASON_APPLICATION, "mika:wake", opPackageName, displayId)
             true
         } catch (t: Throwable) {
-            Log.w(TAG, "wakeUpWithDisplayId($displayId) failed", t)
+            MikaLog.w(TAG, "wakeUpWithDisplayId($displayId) failed", t)
             false
         }
     }

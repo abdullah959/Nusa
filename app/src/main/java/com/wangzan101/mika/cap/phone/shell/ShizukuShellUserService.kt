@@ -195,29 +195,16 @@ class ShizukuShellUserService : IMikaShell.Stub {
 
     override fun callAudioStats(owner: IBinder): Bundle = delegate.callAudioStats(owner)
 
-    override fun listFiles(path: String?, afterName: String?, limit: Int): Bundle =
-        delegate.listFiles(path, afterName, limit)
+    override fun listFiles(afterName: String?, limit: Int): Bundle = delegate.listFiles(afterName, limit)
 
-    override fun openFile(path: String?): Bundle = delegate.openFile(path)
+    override fun openFile(name: String?): Bundle = delegate.openFile(name)
 
-    override fun searchFiles(
-        path: String?,
-        name: String?,
-        extension: String?,
-        modifiedAfter: Long,
-        modifiedBefore: Long,
-        maxDepth: Int,
-        maxEntries: Int,
-        timeoutMs: Int,
-    ): Bundle = delegate.searchFiles(path, name, extension, modifiedAfter, modifiedBefore, maxDepth, maxEntries, timeoutMs)
+    override fun searchFiles(name: String?, extension: String?, modifiedAfter: Long, modifiedBefore: Long,
+        maxResults: Int, maxEntries: Int, timeoutMs: Int,
+    ): Bundle = delegate.searchFiles(name, extension, modifiedAfter, modifiedBefore, maxResults, maxEntries, timeoutMs)
 
-    override fun setDeviceFilePolicy(
-        protocol: Int,
-        session: String?,
-        revision: Long,
-        roots: Array<out String>?,
-        recursive: BooleanArray?,
-    ): Bundle = delegate.setDeviceFilePolicy(protocol, session, revision, roots, recursive)
+    override fun setDeviceFilePolicy(protocol: Int, session: String?, revision: Long, enabled: Boolean): Bundle =
+        delegate.setDeviceFilePolicy(protocol, session, revision, enabled)
 
     override fun startShareFile(displayId: Int, packageName: String, uri: String, mime: String, text: String): Int =
         delegate.startShareFile(displayId, packageName, uri, mime, text)

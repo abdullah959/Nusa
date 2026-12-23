@@ -3,7 +3,7 @@ package com.wangzan101.mika.export
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wangzan101.mika.chat.ConversationStore
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.export.ExportContent
 import com.wangzan101.mika.core.export.ExportDocumentBuilder

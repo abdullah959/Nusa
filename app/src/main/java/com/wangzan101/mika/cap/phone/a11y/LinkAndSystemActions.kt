@@ -11,7 +11,6 @@ import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.Companion.ALARM_WAIT_MS
 import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.Companion.IN_USE_BY_OTHER
 import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.Companion.LAUNCH_WAIT_MS
 import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.Companion.POLL_MS
-import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.Companion.SETTLE_CAP_MS
 import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.Companion.SYSTEM_ACTION_REQUEST
 import com.wangzan101.mika.cap.phone.a11y.AndroidScreen.TargetApp
 import com.wangzan101.mika.cap.phone.shell.ShellService
@@ -47,6 +46,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             // 事先知道由谁打开的(指定了 App、设置页、只有一个 App 接的链接):启动前先静上
             val early = expected ?: linkHandler(action, uri)
             early?.let { beforeOpen(it, null) }
+            markEventClock()
             val code = shell.startView(id, action, uri, pinned)
             if (code != ShellService.START_OK) early?.let { notOpened(it, null) }
             when (code) {
@@ -65,7 +65,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             }
             val deadline = SystemClock.uptimeMillis() + LAUNCH_WAIT_MS
             while (!landed() && SystemClock.uptimeMillis() < deadline) delay(POLL_MS)
-            waitStable(SETTLE_CAP_MS)
+            settleOpened()
             val top = ScreenReader.topPackage(windows())
             val changed = top != before || treeHash() != beforeTree
             if (changed) awaitFrameAfter(startedAt) else frameGuardSince = null
@@ -116,6 +116,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
             val asMika = PendingIntent.getActivity(a11y, SYSTEM_ACTION_REQUEST, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             // 悄悄设好的(闹钟、计时器)不开界面,不去静它:时钟到点要响
             if (!action.silent) beforeOpen(pkg, null)
+            markEventClock()
             val code = runCatching { shell.startSystemAction(id, intent, asMika) }.getOrDefault(ShellService.START_ERROR)
             if (code != ShellService.START_OK && !action.silent) notOpened(pkg, null)
             when (code) {
@@ -140,7 +141,7 @@ internal class LinkAndSystemActions(private val screen: AndroidScreen) {
                 val deadline = SystemClock.uptimeMillis() + LAUNCH_WAIT_MS
                 while (top() != pkg && SystemClock.uptimeMillis() < deadline) delay(POLL_MS)
             }
-            waitStable(SETTLE_CAP_MS)
+            settleOpened()
             val landed = top() == pkg
             // 本该悄悄设好的,屏上却多了那个 App 的界面
             val showing = action.silent && landed && topBefore != pkg

@@ -1,8 +1,7 @@
 package com.wangzan101.mika.cap.phone.setup
 
-import android.util.Log
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.cap.phone.shell.HelperHub
-import com.wangzan101.mika.capsule.CapsuleMode
 import com.wangzan101.mika.core.device.shell.A11yObservation
 import com.wangzan101.mika.core.device.shell.RecoveryCapability
 import com.wangzan101.mika.core.device.shell.RecoveryConsent
@@ -28,7 +27,8 @@ import kotlinx.coroutines.launch
  */
 class RestoreWishSync(
     private val hub: HelperHub,
-    private val capsuleMode: Flow<CapsuleMode>,
+    /** 胶囊设成了一直显示。 */
+    private val capsuleAlways: Flow<Boolean>,
     private val taskRunning: Flow<Boolean>,
     private val consent: Flow<RecoveryConsent>,
     private val accessibility: Flow<A11yObservation>,
@@ -36,7 +36,7 @@ class RestoreWishSync(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val sender = RestoreWishSender<IMikaShell> { shell, wish ->
         runCatching { shell.setRestoreWish(wish.flags) }
-            .onFailure { Log.w(TAG, "cannot hand the restore wish to the helper", it) }
+            .onFailure { MikaLog.w(TAG, "cannot hand the restore wish to the helper", it) }
             .isSuccess
     }
 
@@ -50,8 +50,8 @@ class RestoreWishSync(
             lastOn = on
             on
         }
-        val wishes = combine(capsuleMode, taskRunning, consent, accessibilityOn) { mode, busy, c, on ->
-            RestoreWish.of(mode == CapsuleMode.Always, busy, c.wants(RecoveryCapability.Accessibility), on)
+        val wishes = combine(capsuleAlways, taskRunning, consent, accessibilityOn) { always, busy, c, on ->
+            RestoreWish.of(always, busy, c.wants(RecoveryCapability.Accessibility), on)
         }.distinctUntilChanged()
         scope.launch { combine(hub.shell, wishes, ::Pair).collect { (shell, wish) -> sender.update(shell, wish) } }
     }

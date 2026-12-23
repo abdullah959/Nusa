@@ -37,10 +37,10 @@ internal object PageDownloads {
 
     /**
      * 保存时用的名字:响应头里的名字在前,页面给的名字(`<a download>`)其次,都没有用 download;
-     * 没有扩展名时按类型补一个。名字是网页给的,清洗规则与 Agent 下载相同(见 [WebDownloads.fileName])。
+     * 没有扩展名时按类型补一个。名字是网页给的,清洗规则与 Agent 下载相同(见 [WebDownloads.cleanName])。
      */
     fun name(contentDisposition: String?, pageName: String?, mime: String?): String =
-        DownloadNames.sanitize(WebDownloads.fileName(contentDisposition, "", mime, suggested = pageName))
+        WebDownloads.fileName(contentDisposition, "", mime, suggested = pageName)
 
     /** 交给系统下载库的类型:去掉参数,只留 `type/subtype` 这种形状;网页给的不像类型时为 null。 */
     fun mimeOf(raw: String?): String? =

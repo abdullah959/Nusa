@@ -1,10 +1,9 @@
 package com.wangzan101.mika.cap.sandbox
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.net.ConnectivityManager
-import android.util.Log
 import com.wangzan101.mika.cap.OutputCollector
-import com.wangzan101.mika.chat.SharedFile
 import com.wangzan101.mika.core.cap.sandbox.CommandResult
 import com.wangzan101.mika.core.workspace.GatedFile
 import com.wangzan101.mika.core.workspace.WorkspaceFileGate
@@ -21,7 +20,6 @@ import com.wangzan101.mika.core.learn.knowledge.ScriptEntry
 import com.wangzan101.mika.core.learn.knowledge.ScriptManifest
 import com.wangzan101.mika.core.cap.sandbox.ShareRules
 import com.wangzan101.mika.core.workspace.WorkspacePathCheck
-import com.wangzan101.mika.settings.FeatureFlags
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
@@ -55,6 +53,8 @@ import kotlin.concurrent.thread
 private const val EXIT_TIMEOUT = 124
 private const val EXIT_LAUNCHER_ERROR = 125
 private const val EXIT_SIGKILL = 128 + 9
+/** PRoot 没能把命令跑起来(加载器/exec 失败)时留给启动器的退出码:命令自己的 255 与它区分不开,只能结合「无输出」判断。 */
+private const val EXIT_START_FAILED = 255
 /** 启动器自己有时限;Kotlin 侧多等这么久仍没结束就强杀。 */
 private const val FALLBACK_GRACE_MS = 10_000L
 private const val DESTROY_GRACE_MS = 3_000L
@@ -110,6 +110,8 @@ class AndroidSandbox internal constructor(
     private val version: String = "",
     /** 存到「下载/Mika」:(已过关口核实的文件, 保存名) → 导出的文件;为空时不能导出。 */
     private val exporter: (suspend (GatedFile, String) -> SharedFile)? = null,
+    /** 放进对话:(已过关口核实的文件, 保存名) → 对话里的文件;为空(没有对话)时交文件一律存到「下载/Mika」。 */
+    private val keeper: (suspend (GatedFile, String) -> SharedFile)? = null,
     /** 导出成功后告诉任务(文件卡片)。 */
     private val onShared: (SharedFile) -> Unit = {},
     /** 每次运行前做的准备(把技能目录核对成打包的那份)。 */
@@ -132,14 +134,20 @@ class AndroidSandbox internal constructor(
 ) : SandboxPort {
     override val tree get() = dirs.tree
 
-    constructor(context: Context, state: SandboxState, onShared: (SharedFile) -> Unit = {}) : this(
+    /** [keeper] 把交给用户的文件放进任务所在的对话;不给时存到「下载/Mika」。 */
+    constructor(
+        context: Context, state: SandboxState,
+        keeper: (suspend (GatedFile, String) -> SharedFile)? = null,
+        onShared: (SharedFile) -> Unit = {},
+    ) : this(
         SandboxDirs(context), { state.status.value }, { dns(context) }, bridges = true, version = versionOf(context),
-        exporter = ShareExporter(context)::export, onShared = onShared, sync = { SkillsSync.sync(SandboxDirs(context)) { state.status.value is SandboxStatus.Ready } },
+        exporter = ShareExporter(context)::export,
+        keeper = keeper,
+        onShared = onShared, sync = { SkillsSync.sync(SandboxDirs(context)) { state.status.value is SandboxStatus.Ready } },
         skillFiles = { SkillsSync.bundled },
         startPreparing = { RuntimePreparer.ensure(context, retryFailed = true) },
         allowNetwork = { state.networkAllowed },
         proxy = { NetProxyStore.get(context).get() },
-        workspaceMax = { FeatureFlags.get(context).workspaceMaxBytes() },
         clientScript = { context.assets.open("sandbox/mika").use { it.readBytes() } },
         folderFiles = GrantedFolderFiles(context.applicationContext),
         workspaceEnv = { ws -> (context.applicationContext as? com.wangzan101.mika.MikaApp)?.workspaceEnv(ws).orEmpty() },
@@ -216,6 +224,10 @@ class AndroidSandbox internal constructor(
                 throw SandboxError("sandbox_network_isolation_unavailable",
                     "The sandbox cannot cut off the network on this device, so commands are refused while network access is off. ($reason)")
             }
+        }
+        if (launcherFailedToStart(o.exitCode, text)) {
+            throw SandboxError("sandbox_launcher_failed",
+                "The Linux environment cannot start commands on this device (the launcher exited with code 255 and no output, so the command never ran). File tools still work. Do the task without run_command, and tell the user this device cannot run sandbox commands.")
         }
         val timedOut = o.timedOut || launcherTimedOut(o.exitCode, o.durationMs, timeoutSec)
         return CommandResult(
@@ -455,8 +467,9 @@ class AndroidSandbox internal constructor(
      * [file] 已由 ShareRules 按工作区检查过;导出时经关口打开一次(根目录是它所在的那个工作区),额度按句柄上的大小算,
      * 复制也从这个句柄读。意外的错误只记在 Mika 这边,交出去的只有错误码和一句话,不带 Mika 的私有路径。
      */
-    override suspend fun share(file: File, name: String): String {
-        val export = exporter ?: throw SandboxError("share_unavailable", "Saving files to Downloads is not available in this version.")
+    override suspend fun share(file: File, name: String, download: Boolean): String {
+        val keep = keeper.takeIf { !download }
+        val export = keep ?: exporter ?: throw SandboxError("share_unavailable", "Saving files to Downloads is not available in this version.")
         val (within, rel) = withContext(Dispatchers.IO) { workspaceOf(file) }
             ?: throw SandboxError("path_outside_workspace", "Only files inside /workspace can be shared.", recoverable = true)
         val opened = withContext(Dispatchers.IO) { files.openRead(within, rel) }
@@ -471,7 +484,7 @@ class AndroidSandbox internal constructor(
             }
             quota.settle(reserved, shared.size)
             onShared(shared)
-            shared.savedAs
+            if (keep != null) shared.name else shared.savedAs
         }
     }
 
@@ -479,7 +492,7 @@ class AndroidSandbox internal constructor(
         is CancellationException, is SandboxError -> e
         is FileTooLarge -> SandboxError("file_too_large", "At most ${ShareRules.MAX_BYTES shr 20} MB can be shared.", recoverable = true)
         is Exception -> {
-            Log.w(TAG, "export to Downloads failed", e)
+            MikaLog.w(TAG, "export to Downloads failed", e)
             SandboxError("share_failed", "Saving to Downloads failed.", recoverable = true)
         }
         else -> e
@@ -540,7 +553,7 @@ class AndroidSandbox internal constructor(
     }
 
     override suspend fun prepare() {
-        try { sync() } catch (e: CancellationException) { throw e } catch (e: Exception) { Log.w(TAG, "skill sync failed", e) }
+        try { sync() } catch (e: CancellationException) { throw e } catch (e: Exception) { MikaLog.w(TAG, "skill sync failed", e) }
     }
 
     private val bundledClient: ByteArray? by lazy(clientScript)
@@ -569,7 +582,8 @@ class AndroidSandbox internal constructor(
         onProgress = onProgress,
         onShare = { path, name ->
             val (f, n) = withContext(Dispatchers.IO) { ShareRules.check(this@AndroidSandbox, workspace, path, name) }
-            share(f, n)
+            // `mika share` 照旧存到「下载/Mika」(脚本和技能按这个写的)
+            share(f, n, download = true)
         },
         info = {
             buildJsonObject { put("version", version); put("network", network); put("workspace", SandboxPaths.WORKSPACE) }
@@ -584,6 +598,14 @@ class AndroidSandbox internal constructor(
      */
     internal fun launcherTimedOut(exitCode: Int, durationMs: Long, timeoutSec: Int): Boolean =
         exitCode == EXIT_TIMEOUT && durationMs >= timeoutSec * 1000L - TIMEOUT_SLACK_MS
+
+    /**
+     * 启动器原样转达 PRoot 的 255 且一行输出都没有:PRoot 没能把命令跑起来(加载器/exec 失败)就退了,
+     * 不是命令自己 exit 255(那种会有输出、或至少能跑出 `echo` 之类的简单命令)。命令真的 exit 255 且无输出时
+     * 也会被当成启动失败,但那比把启动失败报成「命令退出码 255」更接近真相,也更好补救。
+     */
+    internal fun launcherFailedToStart(exitCode: Int, output: String): Boolean =
+        exitCode == EXIT_START_FAILED && output.isBlank()
 
     private fun standIns(): List<String> = dirs.procStandIns.list()?.sorted().orEmpty()
 

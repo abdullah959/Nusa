@@ -69,15 +69,15 @@ class ChatDeleteAndSelectTest {
 
     private val actions = object : TaskActions {
         override fun start(goal: String, conversationId: String) { started += goal }
-        override fun cancel() {}
-        override fun resume() {}
-        override fun takeOver() {}
-        override fun handBack() {}
-        override fun finishedMyself() {}
-        override fun skip() {}
-        override fun answer(text: String) {}
-        override fun approve(key: Int) {}
-        override fun decline(key: Int) {}
+        override fun cancelIn(conversationId: String) {}
+        override fun resumeIn(conversationId: String) {}
+        override fun takeOverIn(conversationId: String) {}
+        override fun handBackIn(conversationId: String) {}
+        override fun finishedMyselfIn(conversationId: String) {}
+        override fun skipIn(conversationId: String) {}
+        override fun answerIn(conversationId: String, text: String) {}
+        override fun approveIn(conversationId: String, key: Int) {}
+        override fun declineIn(conversationId: String, key: Int) {}
     }
 
     private fun vm(impact: DeleteImpact = DeleteImpact(runningTask = false, schedules = 0), attachments: Boolean = false) = ChatViewModel(
@@ -102,6 +102,24 @@ class ChatDeleteAndSelectTest {
             }
         }
         compose.waitForIdle()
+    }
+
+    @Test fun pendingReminderShowsOnlyItsReceiptUntilDeliveryIsConfirmed() {
+        val id = "reminder:plan:100"
+        store.append("a", Turn("提醒", "定时任务结果待确认\n喝水", "unverified", runId = id))
+        val vm = vm()
+        compose.runOnUiThread { vm.openConversation("a") }
+        show(vm, drawerOpen = false)
+        compose.onNodeWithText("定时任务结果待确认", substring = true).assertExists()
+        compose.onAllNodesWithText("办好了", substring = true).assertCountEquals(0)
+        compose.onAllNodesWithText("办完了", substring = true).assertCountEquals(0)
+        compose.onAllNodesWithText("查看过程", substring = true).assertCountEquals(0)
+
+        store.updateTurn("a", id) { it.copy(status = "succeeded", outcome = "喝水") }
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText("定时任务结果待确认", substring = true).fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithText("喝水").assertExists()
     }
 
     @Test fun typingNewDraftKeepsFocusAndBothDraftsCanBeReopenedFromTheDrawer() {
@@ -338,6 +356,19 @@ class ChatDeleteAndSelectTest {
         assertEquals(null, store.pinnedAt("a"))
     }
 
+    @Test fun fixedReminderHasNoTimelineButARealRunStillDoes() {
+        store.append("reminder", Turn("午间提醒", "喝水", "succeeded", runId = "reminder:plan:100"))
+        store.append("task", Turn("查天气", "晴", "succeeded", runId = "run-1"))
+        val vm = vm()
+        compose.runOnUiThread { vm.openConversation("reminder") }
+        show(vm, drawerOpen = false)
+        compose.onNodeWithText("喝水", substring = true).assertExists()
+        compose.onAllNodesWithText("查看过程", substring = true).assertCountEquals(0)
+
+        compose.runOnIdle { vm.openConversation("task") }
+        compose.onNodeWithText("查看过程", substring = true).assertExists()
+    }
+
     // 长按消息弹出菜单;选「选择文字」后那条换回系统的长按选中,侧栏不跟着打开
     @Test fun answerAndUserTextAreSelectableFromTheMenu() {
         store.append("s", Turn("今天天气怎么样", "上海今天**晴**,详见 [天气](https://example.com)", "succeeded"))
@@ -374,19 +405,19 @@ class ChatDeleteAndSelectTest {
         compose.onNodeWithTag("message-menu-quote").assert(hasText("引用")).performClick()
         compose.waitForIdle()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("message-menu").fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithTag("quote-chip").assertExists()
+        compose.onNodeWithTag("quote-item-0").assertExists()
 
         compose.onNodeWithTag("composer-field").performTextReplacement("那明天呢")
         compose.onNodeWithContentDescription("发送").performClick()
         compose.waitForIdle()
         assertEquals(listOf("> [Quoting your earlier reply]\n> 上海今天晴\n\n那明天呢"), started)
-        compose.onNodeWithTag("quote-chip").assertDoesNotExist()
+        compose.onNodeWithTag("quote-item-0").assertDoesNotExist()
         compose.onNodeWithTag("sent-quote").assertExists()
 
         // × 去掉引用
         compose.runOnUiThread { vm.quote(QuoteMessage.From.You, "今天天气怎么样") }
         compose.onNodeWithContentDescription("去掉引用").performClick()
-        compose.onNodeWithTag("quote-chip").assertDoesNotExist()
+        compose.onNodeWithTag("quote-item-0").assertDoesNotExist()
     }
 
     // 长按一条答完的回答「从这里分支」:复制到这一轮(含),切到新对话,标题带后缀,原对话不变

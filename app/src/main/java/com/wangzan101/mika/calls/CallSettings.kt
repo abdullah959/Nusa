@@ -58,6 +58,7 @@ class CallSettings(
             .putBoolean("enabled", next.enabled)
             .putBoolean("summary_enabled", next.summaryEnabled)
             .putBoolean("record_audio", next.recordAudio)
+            .putBoolean("audio_check_failed", next.audioCheckFailed)
             .putBoolean("auto_answer", next.autoAnswer)
             .putBoolean(BACKGROUND_AUTHORIZED, next.backgroundStandbyAuthorized)
             .putInt("auto_answer_delay_seconds", next.autoAnswerDelaySeconds)
@@ -157,11 +158,13 @@ class CallSettings(
                 .take(CallPolicy.MAX_ALLOWED_NUMBERS).toSet(),
             autoAnswerPausedUntilMs = prefs.getLong("auto_answer_paused_until_ms", 0L)
                 .takeIf { it > System.currentTimeMillis() },
-            maxCallSeconds = CallPolicy.clampCallSeconds(prefs.getInt("max_seconds", CallPolicy.DEFAULT_SECONDS)),
+            // AI 最长通话时长由 Mika 定(不放出来);以前设过别的值的也按默认
+            maxCallSeconds = CallPolicy.DEFAULT_SECONDS,
             audioMode = prefs.getString("audio_mode", null)?.let(CallAudioMode::valueOf) ?: defaults.audioMode,
             credentialsConfigured = runCatching { readLegacyCredentials() }.getOrNull() != null,
             summaryEnabled = prefs.getBoolean("summary_enabled", true),
             recordAudio = prefs.getBoolean("record_audio", false),
+            audioCheckFailed = prefs.getBoolean("audio_check_failed", false),
             greeting = CallPolicy.migrateDefaultGreeting(prefs.getString("greeting", defaults.greeting).orEmpty())
                 .take(CallPolicy.MAX_GREETING_CHARS),
             systemPrompt = prefs.getString("prompt", "").orEmpty().take(CallPolicy.MAX_PROMPT_CHARS),

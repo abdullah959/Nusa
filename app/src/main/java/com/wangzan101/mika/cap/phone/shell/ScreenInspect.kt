@@ -181,13 +181,14 @@ private class UiAutomationAccess(
     private val disconnect: java.lang.reflect.Method?,
 ) {
     fun create(looper: Looper): UiAutomation {
+        // app_process 没有默认主 Looper。Android 16 的无障碍客户端在连接回调里也要用它,
+        // 即使用的是 Looper 构造器也要先准备好。回调本身仍在传入的 HandlerThread 上跑。
+        @Suppress("DEPRECATION")
+        if (Looper.getMainLooper() == null) Looper.prepareMainLooper()
         val instance = connection.getConstructor().newInstance()
         runCatching { UiAutomation::class.java.getConstructor(Looper::class.java, connectionInterface) }.getOrNull()
             ?.let { return it.newInstance(looper, instance) as UiAutomation }
         val byContext = UiAutomation::class.java.getConstructor(Context::class.java, connectionInterface)
-        // ShellContext 自建 ActivityThread 时要有主线程 Looper;这里在 main 线程上
-        @Suppress("DEPRECATION")
-        if (Looper.getMainLooper() == null) Looper.prepareMainLooper()
         val context = object : ContextWrapper(ShellContext.create()) {
             override fun getMainLooper(): Looper = looper
         }

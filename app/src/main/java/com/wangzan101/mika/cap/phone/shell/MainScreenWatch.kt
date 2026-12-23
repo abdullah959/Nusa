@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.shell
 
+import com.wangzan101.mika.diag.MikaLog
 import android.annotation.SuppressLint
 import android.os.Binder
 import android.os.Bundle
@@ -69,7 +70,7 @@ internal class MainScreenWatch(
     }
 
     private fun scanLocked(now: Long, record: Boolean) {
-        val list = try { tasks() } catch (t: Throwable) { Log.w(TAG, "cannot list tasks", t); return }
+        val list = try { tasks() } catch (t: Throwable) { MikaLog.w(TAG, "cannot list tasks", t); return }
         log.scan(list, now, record)
     }
 
@@ -101,7 +102,7 @@ internal class MainScreenWatch(
         Log.i(TAG, "task stack listener registered")
         true
     } catch (t: Throwable) {
-        Log.w(TAG, "task stack listener unavailable, polling instead", t)
+        MikaLog.w(TAG, "task stack listener unavailable, polling instead", t)
         false
     }
 

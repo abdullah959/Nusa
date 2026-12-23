@@ -1,10 +1,10 @@
 package com.wangzan101.mika.cap.phone.shell
 
+import com.wangzan101.mika.diag.MikaLog
 import android.annotation.SuppressLint
 import android.content.pm.ActivityInfo
 import android.os.Build
 import android.os.SystemClock
-import android.util.Log
 import android.view.Surface
 import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.TAG
 import com.wangzan101.mika.cap.phone.shell.ShellService.Companion.TASK_INFO
@@ -22,6 +22,7 @@ internal fun ShellService.createVirtualDisplay(surface: Surface, width: Int, hei
     ensureOrientationWatch()
     setImePolicy(id)
     if (DisplayAwake.needed(flags, FLAG_OWN_DISPLAY_GROUP, displayGroup(id))) awake.start(id)
+    if (trusted) screenOffFocus?.add(id)
     return id
 }
 
@@ -31,7 +32,7 @@ internal fun ShellService.pokeDisplay(displayId: Int): Boolean {
         method.invoke(power, displayId, SystemClock.uptimeMillis(), DisplayAwake.EVENT_TOUCH, 0)
         true
     } catch (t: Throwable) {
-        Log.w(TAG, "userActivity failed, display keep-awake off", t)
+        MikaLog.w(TAG, "userActivity failed, display keep-awake off", t)
         false
     }
 }
@@ -62,7 +63,7 @@ internal fun ShellService.ensureOrientationWatch() {
             onTaskRemoved = { taskId -> requestedOrientations.remove(taskId) },
             sync = ::syncDisplayOrientations,
         )
-    }.onFailure { Log.w(TAG, "display orientation watcher unavailable", it) }.getOrNull() ?: return
+    }.onFailure { MikaLog.w(TAG, "display orientation watcher unavailable", it) }.getOrNull() ?: return
     val spare = synchronized(displays) {
         if (orientationWatch == null && displays.isNotEmpty()) { orientationWatch = watch; null } else watch
     }
@@ -101,7 +102,7 @@ internal fun ShellService.syncDisplayOrientations() {
             if (method.parameterTypes.size == 3) method.invoke(wm, id, rotation, "mika") else method.invoke(wm, id, rotation)
         }.isSuccess
         if (!ok) exec("wm", "user-rotation", "-d", "$id", "lock", "$rotation")
-    }.onFailure { Log.w(TAG, "orientation sync failed on display $id", it) }
+    }.onFailure { MikaLog.w(TAG, "orientation sync failed on display $id", it) }
 }
 
 /**
@@ -116,9 +117,9 @@ internal fun ShellService.setFullscreenWindowingMode(displayId: Int) {
         // WindowConfiguration.WINDOWING_MODE_FULLSCREEN = 1 (隐藏常量)
         wm.javaClass.getMethod("setWindowingMode", Int::class.java, Int::class.java).invoke(wm, displayId, 1)
     }.onFailure {
-        Log.w(TAG, "setWindowingMode failed, falling back to wm", it)
+        MikaLog.w(TAG, "setWindowingMode failed, falling back to wm", it)
         if (exec("wm", "set-display-windowing-mode", "-d", "$displayId", "1") != 0) {
-            Log.w(TAG, "could not set fullscreen windowing mode on display $displayId")
+            MikaLog.w(TAG, "could not set fullscreen windowing mode on display $displayId")
         }
     }
 }
@@ -129,5 +130,5 @@ internal fun ShellService.setImePolicy(displayId: Int) {
     runCatching {
         val wm = Class.forName("android.view.WindowManagerGlobal").getMethod("getWindowManagerService").invoke(null)!!
         wm.javaClass.getMethod("setDisplayImePolicy", Int::class.java, Int::class.java).invoke(wm, displayId, IME_POLICY)
-    }.onFailure { Log.w(TAG, "setDisplayImePolicy failed", it) }
+    }.onFailure { MikaLog.w(TAG, "setDisplayImePolicy failed", it) }
 }

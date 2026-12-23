@@ -34,9 +34,13 @@ internal suspend fun CallRuntime.probeAudio(): Boolean {
     val ready = probe?.getBoolean("ready") == true
     if (epoch == probeEpoch) {
         audioReady = ready
-        audioDetail = CallText.raw(if (ready) app.getString(R.string.calls_audio_probe_ready)
-            else probe?.getString("reason")?.take(160)?.takeIf { it.isNotBlank() }
-                ?: app.getString(R.string.calls_audio_probe_unavailable))
+        // root 助手做不了通话音讯:给用户指路,别只留「Call audio must run as Android shell」这句英文。
+        audioDetail = CallText.raw(when {
+            ready -> app.getString(R.string.calls_audio_probe_ready)
+            probe?.getBoolean("needsShell") == true -> app.getString(R.string.calls_audio_needs_shell)
+            else -> probe?.getString("reason")?.take(160)?.takeIf { it.isNotBlank() }
+                ?: app.getString(R.string.calls_audio_probe_unavailable)
+        })
         publish()
     }
     return ready

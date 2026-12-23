@@ -1,10 +1,10 @@
 package com.wangzan101.mika.cap.sandbox
 
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import android.content.Context
 import android.os.Build
-import android.util.Log
 import com.wangzan101.mika.settings.NetProxyStore
 import com.wangzan101.mika.core.cap.sandbox.RootfsExtractor
 import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
@@ -164,9 +164,6 @@ class RootfsInstaller(
         }
     }
 
-    /** 删除所有对话的工作区。 */
-    suspend fun clearWorkspaces() = dirs.exclusiveWrite { deleteReachable(dirs.work) }
-
     private suspend fun run(s: InstallStep) {
         when (s) {
             InstallStep.Check -> check()
@@ -248,7 +245,7 @@ class RootfsInstaller(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "reinstalling user packages failed", e)
+            MikaLog.w(TAG, "reinstalling user packages failed", e)
         }
     }
 
@@ -260,24 +257,24 @@ class RootfsInstaller(
     private suspend fun restore(apk: suspend (List<String>) -> Pair<Int, String>, packages: List<String>): List<String> {
         val (updated, updateOut) = apk(listOf("update", "-q"))
         if (updated != 0) {
-            Log.w(TAG, "package index unreachable ($updated), keeping $packages for later: ${updateOut.takeLast(2000)}")
+            MikaLog.w(TAG, "package index unreachable ($updated), keeping $packages for later: ${updateOut.takeLast(2000)}")
             return packages
         }
         val (code, out) = apk(listOf("add", "-q") + packages)
         if (code == 0) return emptyList()
         if (isTransientApkFailure(out)) {
-            Log.w(TAG, "package download failed ($code), keeping $packages for later: ${out.takeLast(2000)}")
+            MikaLog.w(TAG, "package download failed ($code), keeping $packages for later: ${out.takeLast(2000)}")
             return packages
         }
         if (packages.size == 1) {
-            Log.w(TAG, "dropping user package $packages ($code): ${out.takeLast(2000)}")
+            MikaLog.w(TAG, "dropping user package $packages ($code): ${out.takeLast(2000)}")
             return emptyList()
         }
         return packages.filter { name ->
             val (c, o) = apk(listOf("add", "-q", name))
             if (c == 0) return@filter false
             val keep = isTransientApkFailure(o)
-            Log.w(TAG, if (keep) "keeping $name for later ($c): ${o.takeLast(2000)}" else "dropping user package $name ($c): ${o.takeLast(2000)}")
+            MikaLog.w(TAG, if (keep) "keeping $name for later ($c): ${o.takeLast(2000)}" else "dropping user package $name ($c): ${o.takeLast(2000)}")
             keep
         }
     }

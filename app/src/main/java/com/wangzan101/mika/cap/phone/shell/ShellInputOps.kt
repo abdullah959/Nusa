@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.shell
 
+import com.wangzan101.mika.diag.MikaLog
 import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.os.Build
@@ -40,7 +41,7 @@ internal fun ShellService.inject(event: InputEvent, displayId: Int, waitForFinis
         .invoke(manager, event, injectMode(event is KeyEvent, waitForFinish)) as Boolean)
         .also { if (it) keyInjected(event) }
 } catch (t: Throwable) {
-    Log.w(TAG, "injectInputEvent failed", t)
+    MikaLog.w(TAG, "injectInputEvent failed", t)
     keyRefused(event, t)
     false
 }
@@ -69,7 +70,7 @@ internal fun ShellService.injectTo(event: InputEvent, displayId: Int, targetUid:
         .invoke(manager, event, INJECT_MODE_WAIT_FOR_FINISH, targetUid) as Boolean)
         .also { if (it) keyInjected(event) }
 } catch (t: Throwable) {
-    Log.w(TAG, "targeted injectInputEvent failed: ${(t.cause ?: t).javaClass.simpleName}")
+    MikaLog.w(TAG, "targeted injectInputEvent failed: ${(t.cause ?: t).javaClass.simpleName}")
     keyRefused(event, t)
     false
 }
@@ -83,7 +84,7 @@ internal fun ShellService.inputManager(): Any = runCatching {
 internal fun ShellService.sendKey(displayId: Int, keyCode: Int): Boolean {
     // 与 press_key 同一张白名单:即便调用方出错,也不从这里发出音量、电源、Home 之类的整机按键
     if (!PressKeys.isAllowed(keyCode)) {
-        Log.w(TAG, "refused key $keyCode")
+        MikaLog.w(TAG, "refused key $keyCode")
         return false
     }
     val now = SystemClock.uptimeMillis()
@@ -129,7 +130,7 @@ internal fun ShellService.inputKeyevent(displayId: Int, keyCode: Int): Boolean {
 internal fun ShellService.sendCtrlKey(displayId: Int, keyCode: Int): Int {
     if (!ownDisplay(displayId)) return AsciiTextKeys.NOT_SENT
     if (keyCode != KeyEvent.KEYCODE_A && keyCode != KeyEvent.KEYCODE_V) {
-        Log.w(TAG, "refused ctrl key $keyCode")
+        MikaLog.w(TAG, "refused ctrl key $keyCode")
         return AsciiTextKeys.NOT_SENT
     }
     val now = SystemClock.uptimeMillis()
@@ -149,7 +150,7 @@ internal fun ShellService.sendCtrlKey(displayId: Int, keyCode: Int): Int {
         if (modifierDown) {
             val up = event(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.ACTION_UP, 0)
             if (ownDisplay(displayId) && !inject(up, displayId) && !inject(up, displayId)) {
-                Log.w(TAG, "could not release Ctrl on display $displayId")
+                MikaLog.w(TAG, "could not release Ctrl on display $displayId")
             }
         }
     }
@@ -197,7 +198,10 @@ internal fun ShellService.sendTap(displayId: Int, x: Int, y: Int): Boolean {
     return try {
         down.source = InputDevice.SOURCE_TOUCHSCREEN
         up.source = InputDevice.SOURCE_TOUCHSCREEN
-        injectPair(down, up, displayId) { exec("input", "-d", "$displayId", "tap", "$x", "$y") == 0 }
+        if (!inject(down, displayId)) return exec("input", "-d", "$displayId", "tap", "$x", "$y") == 0
+        // Boolean 接口只有按下前的拒收能报 false。按下后丢了抬起,交给调用方按结果未知处理。
+        check(inject(up, displayId) || inject(up, displayId)) { "Tap release unconfirmed" }
+        true
     } finally {
         down.recycle()
         up.recycle()
@@ -224,7 +228,8 @@ internal fun ShellService.sendStroke(displayId: Int, xs: IntArray, ys: IntArray,
     }
     if (!send(0, MotionEvent.ACTION_DOWN)) return false
     for (i in 1 until n) send(i, MotionEvent.ACTION_MOVE)
-    return send(n - 1, MotionEvent.ACTION_UP) || send(n - 1, MotionEvent.ACTION_UP)
+    check(send(n - 1, MotionEvent.ACTION_UP) || send(n - 1, MotionEvent.ACTION_UP)) { "Stroke release unconfirmed" }
+    return true
 }
 
 private const val TOUCH_MAX_POINTERS = 10

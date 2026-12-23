@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.setup
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -7,7 +8,6 @@ import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.IBinder
-import android.util.Log
 import com.wangzan101.mika.BuildConfig
 import com.wangzan101.mika.cap.phone.shell.HelperHub
 import com.wangzan101.mika.cap.phone.shell.ShizukuShellUserService
@@ -15,13 +15,9 @@ import com.wangzan101.mika.core.device.shell.BuiltinShellFailure
 import com.wangzan101.mika.core.device.shell.ShizukuPlatformState
 import com.wangzan101.mika.shell.IMikaShell
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import rikka.shizuku.Shizuku
 
 /**
@@ -29,20 +25,16 @@ import rikka.shizuku.Shizuku
  * Never uses reflection into private Shizuku internals and never attempts to start Shizuku itself.
  */
 class ShizukuController internal constructor(
-    private val scope: CoroutineScope,
     private val bridge: Bridge,
     private val attach: (IBinder) -> IMikaShell?,
     private val detach: (IMikaShell?) -> Unit,
     private val onChanged: () -> Unit,
-    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     constructor(
         context: Context,
         hub: HelperHub,
-        scope: CoroutineScope,
         onChanged: () -> Unit,
     ) : this(
-        scope = scope,
         bridge = AndroidBridge(context.applicationContext),
         attach = hub::attachShizuku,
         detach = hub::detachShizuku,
@@ -147,7 +139,7 @@ class ShizukuController internal constructor(
             bridge.addBinderDeadListener(binderDeadListener)
             bridge.addRequestPermissionResultListener(permissionResultListener)
         }.onFailure {
-            runCatching { Log.w(TAG, "failed to register Shizuku listeners", it) }
+            runCatching { MikaLog.w(TAG, "failed to register Shizuku listeners", it) }
         }
     }
 
@@ -179,7 +171,7 @@ class ShizukuController internal constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            runCatching { Log.w(TAG, "Shizuku bindUserService failed", e) }
+            runCatching { MikaLog.w(TAG, "Shizuku bindUserService failed", e) }
             synchronized(lock) {
                 if (bindGeneration == generation) {
                     bindRequested = false
@@ -218,12 +210,6 @@ class ShizukuController internal constructor(
     fun stopHelper() {
         if (prepareStop()) {
             unbindService()
-        }
-    }
-
-    fun stopHelperAsync() {
-        if (prepareStop()) {
-            scope.launch(io) { unbindService() }
         }
     }
 

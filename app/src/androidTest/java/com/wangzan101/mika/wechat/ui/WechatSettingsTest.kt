@@ -2,8 +2,6 @@ package com.wangzan101.mika.wechat.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -18,7 +16,8 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.wechat.WechatRuntime
 import com.wangzan101.mika.wechat.WechatStore
 import org.junit.After
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -51,18 +50,12 @@ class WechatSettingsTest {
         } }
     }
 
-    @Test fun unlockPermissionIsExplicitAndRebindingUpdatesTheOpenPage() {
+    @Test fun pageHasNoPerChannelUnlockSwitch() {
         store.saveAccount(account)
         page()
-        compose.onNodeWithTag("wechat-allow-unlock").performScrollTo().assertIsOff().performClick()
-        compose.waitUntil(5_000) { store.unlockAllowed() }
-        compose.onNodeWithTag("wechat-allow-unlock").assertIsOn()
-        assertFalse(store.enabled())
-        assertTrue(WechatStore(dir, cipher).unlockAllowed())
-
-        // 重绑并不一定改变连接状态；已打开的页面仍必须观察到授权被清除。
-        compose.runOnIdle { store.saveAccount(account.copy(token = "new-test-token")) }
-        compose.onNodeWithTag("wechat-allow-unlock").assertIsOff()
+        // 锁屏解锁只在「手机操作」统一管，微信页不再单独开关
+        compose.onNodeWithTag("wechat-enabled", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("wechat-allow-unlock").assertDoesNotExist()
     }
 
     @Test fun capabilitiesAndPrivacyNoteStayBehindDetails() {
@@ -74,31 +67,30 @@ class WechatSettingsTest {
         compose.onNodeWithText(footer, substring = true).performScrollTo().assertIsDisplayed()
     }
 
-    @Test fun unbindingRemovesTheUnlockControlAndRevokesPermission() {
+    @Test fun unbindingRemovesTheConnectionControls() {
         store.saveAccount(account)
-        store.setUnlockAllowed(true)
         page()
-        compose.onNodeWithTag("wechat-allow-unlock").performScrollTo().assertIsOn()
+        compose.onNodeWithTag("wechat-enabled", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("解除绑定").performScrollTo().performClick()
         compose.clickInDialog("解除绑定")
         compose.waitUntil(5_000) { store.account() == null }
-        compose.onNodeWithTag("wechat-allow-unlock").assertDoesNotExist()
-        assertFalse(store.unlockAllowed())
-        assertFalse(WechatStore(dir, cipher).unlockAllowed())
+        compose.onNodeWithTag("wechat-enabled", useUnmergedTree = true).assertDoesNotExist()
+        assertNull(WechatStore(dir, cipher).account())
     }
 
-    @Test fun failedSaveShowsAnErrorWithoutGrantingUnlock() {
+    @Test fun failedSaveShowsAnErrorAndKeepsTheSavedState() {
         store.saveAccount(account)
+        val before = store.enabled()
         page()
-        // 模拟授权文件写入失败，核对页面没有显示尚未保存的授权。
-        assertTrue(File(dir, "unlock.json.tmp").mkdir())
-        compose.onNodeWithTag("wechat-allow-unlock").performScrollTo().performClick()
+        // 模拟状态文件写入失败，核对页面没有显示尚未保存的开关状态。
+        assertTrue(File(dir, "state.json.tmp").mkdir())
+        compose.onNodeWithTag("wechat-enabled", useUnmergedTree = true).performScrollTo().performClick()
         compose.waitUntil(5_000) {
             compose.onAllNodesWithText("设置未能保存，请重试。").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("设置未能保存，请重试。").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("wechat-allow-unlock").performScrollTo().assertIsOff().assertIsEnabled()
-        assertFalse(store.unlockAllowed())
-        assertFalse(WechatStore(dir, cipher).unlockAllowed())
+        compose.onNodeWithTag("wechat-enabled", useUnmergedTree = true).performScrollTo().assertIsEnabled()
+        assertEquals(before, store.enabled())
+        assertEquals(before, WechatStore(dir, cipher).enabled())
     }
 }

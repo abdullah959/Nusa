@@ -1,8 +1,9 @@
 package com.wangzan101.mika.calls
 
+import com.wangzan101.mika.diag.MikaLog
+import com.wangzan101.mika.core.model.Pcm16
 import android.content.Context
 import android.os.SystemClock
-import android.util.Log
 import com.wangzan101.mika.settings.KeyCipher
 import com.wangzan101.mika.settings.KeystoreKeyCipher
 import kotlinx.coroutines.CancellationException
@@ -60,7 +61,7 @@ internal class CallRecorder(private val recordings: CallRecordings, private val 
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "call recording not saved", e)
+            MikaLog.w(TAG, "call recording not saved", e)
         } finally {
             queue.cancel()
             callerRaw.delete()
@@ -270,14 +271,7 @@ internal class CallRecordings(val dir: File, private val cipher: KeyCipher) {
             dir.listFiles { f -> f.name.endsWith(".tmp") }?.forEach { it.delete() }
         }
 
-        internal fun wavHeader(frames: Long): ByteArray {
-            val data = frames * 4
-            val b = java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-            b.put("RIFF".toByteArray()).putInt((36 + data).toInt()).put("WAVE".toByteArray())
-            b.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(2).putInt(OUT_RATE).putInt(OUT_RATE * 4)
-                .putShort(4).putShort(16)
-            b.put("data".toByteArray()).putInt(data.toInt())
-            return b.array()
-        }
+        /** 双声道 16 位 [OUT_RATE] 的 WAV 头,[frames] 帧(每帧 4 字节)。 */
+        internal fun wavHeader(frames: Long): ByteArray = Pcm16.wavHeader((frames * 4).toInt(), OUT_RATE, 2)
     }
 }

@@ -1,9 +1,6 @@
 package com.wangzan101.mika.settings.ui.models
 
 import android.content.Context
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -14,11 +11,17 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.wangzan101.mika.ChineseUi
+import com.wangzan101.mika.settings.Ability
 import com.wangzan101.mika.settings.AesGcmKeyCipher
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.ImageModelSettings
+import com.wangzan101.mika.settings.ImageProtocol
+import com.wangzan101.mika.settings.ImageService
+import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.settings.VideoSettings
+import com.wangzan101.mika.settings.connect
+import com.wangzan101.mika.core.model.ListedModel
 import com.wangzan101.mika.ui.theme.MikaTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -28,8 +31,13 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import javax.crypto.KeyGenerator
 
-/** 图片、视频模型页:添加一个自己的服务 → 自动选中 → 填模型 → 删掉。测完把两页的设置还原。 */
+/**
+ * 图片、视频模型页:已接服务商的模型直接单选,选中的那一行右边是「试画 / 试生成」;
+ * 一家能做的都没接时列「能做、还没接」;以前单独加的服务列成一组、能删;可灵在视频页有自己的填 Key 页。
+ * 测完把两页的设置还原。
+ */
 @RunWith(AndroidJUnit4::class)
 class MediaServiceScreenTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -50,48 +58,65 @@ class MediaServiceScreenTest {
         prefs.edit().apply { keys.forEach { k -> saved[k]?.let { putString(k, it) } ?: remove(k) } }.commit()
     }
 
-    private fun store() = ProviderStore(tmp.root, AesGcmKeyCipher { error("Fixture has no API key") })
+    private fun store(): ProviderStore {
+        val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        return ProviderStore(tmp.root, AesGcmKeyCipher { key })
+    }
 
-    @Test fun addingAnImageServiceSelectsItAndDeletingItGoesBackToNone() {
-        compose.setContent { MikaTheme { ImageModelScreen(store(), onBack = {}) } }
+    @Test fun withNoImageProviderItListsVendorsAndAddProviderOpensTheFilteredDirectory() {
+        val asked = mutableListOf<VendorDirectoryRequest.Ask>()
+        compose.setContent { MikaTheme { ImageModelScreen(store(), onBack = {}, onAsk = { asked += it }) } }
         compose.onNodeWithTag("image-none").assertIsSelected()
-        compose.onNodeWithTag("image-add-service").performClick()
-        compose.onNodeWithTag("image-service-save").assertIsNotEnabled()
-        compose.onNodeWithTag("image-service-url").performTextInput("https://relay.example.com/v1")
-        compose.onNodeWithTag("image-service-key").performTextInput("sk-test")
-        compose.onNodeWithTag("image-service-save").assertIsEnabled().performClick()
+        compose.onNodeWithTag("unconnected-zhipu").performScrollTo()
+        compose.onNodeWithTag("media-add-provider").performScrollTo().performClick()
+        assertEquals(listOf(VendorDirectoryRequest.Ask(Ability.Image)), asked)
+    }
 
-        compose.onNodeWithText("relay.example.com").assertIsDisplayed()
-        compose.onNodeWithTag("image-model").performTextInput("flux")
-        val settings = ImageModelSettings.get(context)
-        val choice = settings.state.value.choice!!
-        assertEquals("flux", choice.model)
-        assertEquals("sk-test", settings.serviceKey(choice.providerId))
+    @Test fun aConnectedProvidersImageModelsArePickedDirectly() {
+        val s = store()
+        s.connect("智谱", ProviderConfig.Kind.OpenAiCompat, "https://open.bigmodel.cn/api/paas/v4", "key", emptyList<ListedModel>())
+        compose.setContent { MikaTheme { ImageModelScreen(s, onBack = {}) } }
+        compose.onNodeWithTag("unconnected-bailian").assertDoesNotExist()
+        compose.onNodeWithTag("media-try").assertDoesNotExist()
+        compose.onNodeWithTag("media-model-cogview-4-250304").performScrollTo().performClick()
+        val choice = ImageModelSettings.get(context).state.value.choice!!
+        assertEquals("cogview-4-250304", choice.model)
+        assertEquals(ImageProtocol.Zhipu, choice.protocol)
+        compose.onNodeWithTag("media-try").assertExists()
+        compose.onNodeWithText("试画").assertExists()
+    }
 
-        compose.onNodeWithTag("image-service-delete").performScrollTo().performClick()
+    @Test fun anOldImageServiceIsAGroupThatTakesATypedModelAndCanBeDeleted() {
+        val service = ImageService("image-service-1", "relay.example.com", "https://relay.example.com/v1", ImageProtocol.OpenAiImages)
+        prefs.edit().putString("image_settings",
+            """{"services":[{"id":"${service.id}","name":"${service.name}","baseUrl":"${service.baseUrl}","protocol":"${service.protocol.wire}"}]}""",
+        ).commit()
+        compose.setContent { MikaTheme { ImageModelScreen(store(), onBack = {}) } }
+        compose.onNodeWithText("relay.example.com").assertExists()
+        compose.onNodeWithTag("media-manual-${service.id}").performScrollTo().performTextInput("flux")
+        compose.onNodeWithTag("media-manual-use-${service.id}").performClick()
+        assertEquals("flux", ImageModelSettings.get(context).state.value.choice!!.model)
+        compose.onNodeWithTag("media-model-flux").assertIsSelected()
+
+        compose.onNodeWithText("删除这个图片服务").performScrollTo().performClick()
         compose.onNodeWithTag("image-none").assertIsSelected()
         assertNull(ImageModelSettings.get(context).state.value.choice)
     }
 
-    @Test fun addingAVideoServiceSelectsItAndDeletingItGoesBackToNone() {
+    @Test fun klingHasItsOwnKeyPageAndItsFirstModelIsSelected() {
         compose.setContent { MikaTheme { VideoModelScreen(store(), onBack = {}) } }
         compose.onNodeWithTag("video-none").assertIsSelected()
-        compose.onNodeWithTag("video-add-service").performClick()
-        compose.onNodeWithTag("video-service-url").performTextInput("https://relay.example.com/v1")
-        compose.onNodeWithTag("video-service-save").assertIsNotEnabled()
-        compose.onNodeWithTag("video-service-key").performTextInput("sk-test")
-        compose.onNodeWithTag("video-service-save").assertIsEnabled().performClick()
+        compose.onNodeWithTag("unconnected-kling").performScrollTo().performClick()
+        compose.onNodeWithTag("video-vendor-key").performTextInput("kling-key")
+        compose.onNodeWithTag("video-vendor-save").performClick()
 
-        compose.onNodeWithText("relay.example.com").assertIsDisplayed()
-        compose.onNodeWithTag("video-test").assertIsNotEnabled()
-        compose.onNodeWithTag("video-model").performTextInput("seedance")
-        compose.onNodeWithTag("video-test").assertIsEnabled()
         val settings = VideoSettings.get(context)
-        assertEquals("seedance", settings.state.value.choice!!.model)
-        assertEquals("sk-test", settings.serviceKey(settings.state.value.choice!!.providerId))
-
-        compose.onNodeWithTag("video-service-delete").performScrollTo().performClick()
-        compose.onNodeWithTag("video-none").assertIsSelected()
-        assertNull(VideoSettings.get(context).state.value.choice)
+        val choice = settings.state.value.choice!!
+        assertEquals("kling-4.0", choice.model)
+        assertEquals("kling", choice.backendId)
+        assertEquals("kling-key", settings.serviceKey(choice.providerId))
+        compose.onNodeWithTag("media-model-kling-4.0").assertIsSelected()
+        compose.onNodeWithText("试生成").assertExists()
+        compose.onNodeWithTag("unconnected-kling").assertDoesNotExist()
     }
 }

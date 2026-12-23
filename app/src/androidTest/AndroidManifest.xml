@@ -19,6 +19,8 @@
         <activity android:name="com.wangzan101.mika.cap.phone.a11y.PlainTestActivity" android:exported="true" />
         <!-- 只能长按的列表行:读屏给编号、元素表里也留一行 -->
         <activity android:name="com.wangzan101.mika.cap.phone.a11y.LongClickableRowActivity" android:exported="true" />
+        <!-- 自己画字、只用事件报文字的控件 -->
+        <activity android:name="com.wangzan101.mika.cap.phone.a11y.EventOnlyTextActivity" android:exported="true" />
         <activity android:name="com.wangzan101.mika.cap.phone.a11y.GestureTapTestActivity" android:exported="true" />
         <activity android:name="com.wangzan101.mika.a11y.WebEditorTestActivity" android:exported="true" />
         <activity android:name="com.wangzan101.mika.cap.phone.a11y.FieldsTestActivity" android:exported="true" />

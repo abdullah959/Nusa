@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import com.wangzan101.mika.cap.phone.PhoneServices
-import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 
 /**
  * Mika 是不是安卓的默认数字助理(系统里的「助理」角色),和去哪里设。这个角色普通 App 不能自己申请,
@@ -23,9 +22,6 @@ object AssistantRole {
     fun settingsIntent(context: Context): Intent = listOf(Settings.ACTION_VOICE_INPUT_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Settings.ACTION_SETTINGS)
         .map { Intent(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
         .first { it.resolveActivity(context.packageManager) != null || it.action == Settings.ACTION_SETTINGS }
-
-    /** 内置助手此刻连着,可以替用户设。 */
-    fun shellReady(context: Context): Boolean = PhoneServices.of(context).shellControl.status.value == BuiltinShellStatus.Running
 
     fun command(packageName: String) = "cmd role add-role-holder ${RoleManager.ROLE_ASSISTANT} $packageName"
 

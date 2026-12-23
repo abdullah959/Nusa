@@ -405,7 +405,6 @@ class ChatAttachmentsTest {
                     onDeviceFiles = null,
                     onPaste = {},
                     onTeach = {},
-                    onChecklists = {},
                     tasks = emptyList(),
                     onPickTask = {},
                     onPickSkill = {},
@@ -416,12 +415,11 @@ class ChatAttachmentsTest {
         listOf("plus-camera", "plus-album", "plus-files", "plus-clipboard", "plus-teach", "plus-skills")
             .forEach { compose.onNodeWithTag(it).assertExists() }
         compose.onNodeWithText("常用任务").assertExists()
-        // 浏览器、清单不直接列在面板上
+        // 浏览器不直接列在面板上
         compose.onAllNodesWithText("浏览器").assertCountEquals(0)
-        compose.onAllNodesWithText("已存清单").assertCountEquals(0)
-        // 「常用任务」里先是常用任务,最下面是已存清单;没有流程
+        // 「常用任务」里只有常用任务,没有已存清单和流程
         compose.onNodeWithText("常用任务").performClick()
-        compose.onNodeWithText("已存清单").assertExists()
+        compose.onAllNodesWithText("已存清单").assertCountEquals(0)
         compose.onAllNodesWithText("流程").assertCountEquals(0)
     }
 
@@ -435,7 +433,7 @@ class ChatAttachmentsTest {
                     mainModel = MainModelUi(available = true, label = "DeepSeek V3"),
                     onMainModel = { opened++ },
                     onDismiss = {}, onPicked = {}, onToggle = { false }, onFull = {}, onDeviceFiles = null, onPaste = {},
-                    onTeach = {}, onChecklists = {}, tasks = emptyList(), onPickTask = {}, onPickSkill = {},
+                    onTeach = {}, tasks = emptyList(), onPickTask = {}, onPickSkill = {},
                 )
             }
         }

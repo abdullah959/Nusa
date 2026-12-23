@@ -98,16 +98,16 @@ internal suspend fun CallRuntime.runWork(w: Work) {
         // 标准通话:所属任务的状态每轮作为尾随附注给电话前台,系统提示保持字节不变
         val languageTag = callLanguageTag()
         val ownerBackground = w.ownerTask?.let { PhoneDesk.background(it, languageTag = languageTag) }
-        // 通话人设(电话设置 › 通话人设):只用于中文电话,读不出时当没开。外拨带任务的标准通话再按开关预备台词、选句
+        // 通话人设(AI 电话 › 通话人设):只用于中文电话,读不出或选了「不用人设」时不用。外拨带任务的标准通话预备台词、选句,只接对 Mika 说的话
         val persona = if (CallPolicy.isChineseLanguage(languageTag)) withContext(Dispatchers.IO) { personas.snapshot() }?.takeIf { it.enabled } else null
-        val planner = if (standard && persona != null && persona.scripted && w.direction == CallDirection.OUTGOING) {
+        val planner = if (standard && persona != null && w.direction == CallDirection.OUTGOING) {
             w.task?.let { withContext(Dispatchers.IO) { PersonaCalls.planner(app, persona, it) } }
         } else null
         w.planner = planner
         planner?.start()
         val provider = if (standard) CascadeCallProvider(cascade, CallUse.Phone, background = ownerBackground,
             meter = w.ownerConversationId?.let(app.conversations::meter), planner = planner,
-            ignoreMarks = if (persona?.focus == true) PersonaPrompt.IGNORE_MARKS else emptyList()) else if (migrated) {
+            ignoreMarks = if (persona != null) PersonaPrompt.IGNORE_MARKS else emptyList()) else if (migrated) {
             try {
                 realtimeController.callProvider()
             } catch (e: VoiceModelError) {
@@ -122,7 +122,7 @@ internal suspend fun CallRuntime.runWork(w: Work) {
         }
         val credentials = if (standard) VolcRealtimeCredentials() else if (migrated) {
             try {
-                realtimeController.credentials()
+                realtimeController.callCredentials()
             } catch (e: VoiceModelError) {
                 throw CallProblem(CallMsg.VOICE_CREDENTIALS_UNAVAILABLE())
             }

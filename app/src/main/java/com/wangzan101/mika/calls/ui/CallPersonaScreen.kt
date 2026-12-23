@@ -7,8 +7,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.wangzan101.mika.R
@@ -42,10 +42,9 @@ import com.wangzan101.mika.ui.components.MikaTextField
 import com.wangzan101.mika.ui.components.NoticeBanner
 import com.wangzan101.mika.ui.components.PageIntro
 import com.wangzan101.mika.ui.components.PageScaffold
-import com.wangzan101.mika.ui.components.PillTone
+import com.wangzan101.mika.ui.components.RadioRow
 import com.wangzan101.mika.ui.components.RowChevron
 import com.wangzan101.mika.ui.components.SheetAction
-import com.wangzan101.mika.ui.components.StatusPill
 import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
@@ -58,10 +57,10 @@ import kotlinx.coroutines.withContext
  * 人设和资料只用于中文电话;卡和资料项的内容是给模型的中文提示词材料,界面文字走字符串资源。
  */
 
-/** 电话设置里入口行的摘要:关着为「已关闭」,开着为在用的卡名。 */
+/** AI 电话接听页入口行的摘要:没用人设时写「不用人设」,用着时写在用的卡名。 */
 @Composable
 internal fun personaSummary(cfg: CallPersonaConfig): String =
-    if (cfg.enabled) cfg.card.name else stringResource(R.string.call_persona_off)
+    if (cfg.enabled) cfg.card.name else stringResource(R.string.call_persona_none)
 
 @Composable
 internal fun CallPersonaScreen(store: CallPersonaStore, onBack: () -> Unit) {
@@ -105,16 +104,6 @@ internal fun CallPersonaScreen(store: CallPersonaStore, onBack: () -> Unit) {
             error?.let { NoticeBanner(it, Modifier.padding(bottom = 12.dp)) }
         }
 
-        GroupCard(note = stringResource(R.string.call_persona_honest)) {
-            SwitchRow(stringResource(R.string.call_persona_enable), null, cfg.enabled, editable, "call-persona-enabled", first = true) { on ->
-                run { store.update { it.copy(enabled = on) } }
-            }
-            SwitchRow(stringResource(R.string.call_persona_scripted), stringResource(R.string.call_persona_scripted_sub),
-                cfg.scripted, editable && cfg.enabled, "call-persona-scripted") { on -> run { store.update { it.copy(scripted = on) } } }
-            SwitchRow(stringResource(R.string.call_persona_focus), stringResource(R.string.call_persona_focus_sub),
-                cfg.focus, editable && cfg.enabled, "call-persona-focus") { on -> run { store.update { it.copy(focus = on) } } }
-        }
-
         GroupCard {
             ListRow(MikaIcons.Person, stringResource(R.string.call_persona_owner_name), first = true,
                 detail = cfg.ownerName.ifBlank { stringResource(R.string.call_persona_owner_name_empty) },
@@ -122,14 +111,23 @@ internal fun CallPersonaScreen(store: CallPersonaStore, onBack: () -> Unit) {
                 modifier = Modifier.testTag("call-persona-owner-name")) { RowChevron() }
         }
 
+        // 选一张就是用它;第一张「不用人设」就是不按人设说话。改、删卡在每行右边
         GroupLabel(stringResource(R.string.call_persona_cards))
-        GroupCard(Modifier.testTag("call-persona-cards")) {
-            cfg.personas.forEachIndexed { i, card ->
+        GroupCard(Modifier.testTag("call-persona-cards"), note = stringResource(R.string.call_persona_honest)) {
+            RadioRow(stringResource(R.string.call_persona_none), selected = !cfg.enabled, first = true, enabled = editable,
+                subtitle = stringResource(R.string.call_persona_none_sub),
+                onClick = { if (cfg.enabled) run { store.update { it.copy(enabled = false) } } },
+                modifier = Modifier.testTag("call-persona-none"))
+            cfg.personas.forEach { card ->
                 key(card.id) {
-                    ListRow(null, card.name, card.who.replace('\n', ' '), first = i == 0, titleMaxLines = 1,
-                        onClick = if (editable) ({ error = null; cardActions = card }) else null,
+                    val who = card.who.replace('\n', ' ').let { if (it.length > 32) it.take(32) + "…" else it }
+                    RadioRow(card.name, selected = cfg.enabled && card.id == cfg.card.id, enabled = editable, subtitle = who,
+                        onClick = { run { store.update { it.copy(enabled = true, activeId = card.id) } } },
                         modifier = Modifier.testTag("call-persona-card-${card.id}")) {
-                        if (card.id == cfg.card.id) StatusPill(stringResource(R.string.call_persona_in_use), PillTone.Accent)
+                        IconButton(onClick = { error = null; cardActions = card }, enabled = editable,
+                            modifier = Modifier.testTag("call-persona-card-edit-${card.id}")) {
+                            Icon(MikaIcons.Edit, stringResource(R.string.call_persona_card_edit), tint = MikaTheme.colors.ink3)
+                        }
                     }
                 }
             }
@@ -157,10 +155,6 @@ internal fun CallPersonaScreen(store: CallPersonaStore, onBack: () -> Unit) {
 
     cardActions?.let { card ->
         val actions = buildList {
-            if (card.id != cfg.card.id) add(SheetAction(stringResource(R.string.call_persona_use), MikaIcons.Check) {
-                cardActions = null
-                run { store.update { it.copy(activeId = card.id) } }
-            })
             add(SheetAction(stringResource(R.string.call_persona_card_edit), MikaIcons.Edit) { cardActions = null; editingCard = card })
             if (cfg.personas.size > 1) add(SheetAction(stringResource(R.string.call_persona_card_delete), MikaIcons.Trash, destructive = true) {
                 cardActions = null
@@ -182,17 +176,6 @@ internal fun CallPersonaScreen(store: CallPersonaStore, onBack: () -> Unit) {
     if (editingName) {
         OwnerNameEditor(cfg.ownerName, saving, error, onChange = { error = null }, onDismiss = { if (!saving) editingName = false },
             onSave = { name -> run({ editingName = false }) { store.update { it.copy(ownerName = name) } } })
-    }
-}
-
-@Composable
-private fun SwitchRow(
-    title: String, subtitle: String?, checked: Boolean, enabled: Boolean, tag: String, first: Boolean = false,
-    onChange: (Boolean) -> Unit,
-) {
-    ListRow(null, title, subtitle, first = first,
-        modifier = Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)) {
-        MikaSwitch(checked, null, modifier = Modifier.testTag(tag), enabled = enabled)
     }
 }
 

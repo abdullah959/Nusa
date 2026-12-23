@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.sandbox
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.content.Intent
 import android.util.Log
@@ -45,7 +46,7 @@ object RuntimePreparer {
                 throw e
             } catch (e: Exception) {
                 failed = true
-                Log.w(TAG, "runtime preparation failed", e)
+                MikaLog.w(TAG, "runtime preparation failed", e)
             }
         }
         job = j

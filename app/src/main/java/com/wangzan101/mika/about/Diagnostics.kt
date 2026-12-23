@@ -159,7 +159,7 @@ object Diagnostics {
 
         section("Device")
         val d = s.device
-        line("model", if (d.model.startsWith(d.manufacturer, ignoreCase = true)) d.model else "${d.manufacturer} ${d.model}")
+        line("model", com.wangzan101.mika.core.device.DeviceIdentity.modelName(d.manufacturer, d.model))
         line("android", "${d.androidRelease} (SDK ${d.sdk})")
         d.rom?.let { line("rom", it) }
         line("abi", d.abis.joinToString(", ").ifEmpty { "unknown" })

@@ -92,6 +92,7 @@ fun AboutScreen(
     issueUrl: String,
     onCheck: () -> Unit,
     onOpenUrl: (String) -> Unit,
+    onOpenRepo: () -> Unit = { onOpenUrl(MikaLinks.REPO) },
     onSaveQr: () -> Boolean,
     onOpenLicense: () -> Unit,
     onBack: () -> Unit,
@@ -160,7 +161,7 @@ fun AboutScreen(
             ListRow(MikaIcons.Bug, AboutCopy.FEEDBACK, first = true, onClick = { sheet = AboutSheet.Feedback }) { RowChevron() }
             ListRow(MikaIcons.Chats, AboutCopy.GROUP, AboutCopy.GROUP_SUB, onClick = { sheet = AboutSheet.Group }) { RowChevron() }
             ListRow(MikaIcons.XMark, AboutCopy.FOLLOW, MikaLinks.X_HANDLE, onClick = { onOpenUrl(MikaLinks.X) }) { RowChevron() }
-            ListRow(MikaIcons.Code, AboutCopy.REPO, onClick = { onOpenUrl(MikaLinks.REPO) }) { RowChevron() }
+            ListRow(MikaIcons.Code, AboutCopy.REPO, onClick = onOpenRepo) { RowChevron() }
             ListRow(MikaIcons.Book, AboutCopy.GUIDE, onClick = { onOpenUrl(MikaLinks.README) }) { RowChevron() }
         }
 

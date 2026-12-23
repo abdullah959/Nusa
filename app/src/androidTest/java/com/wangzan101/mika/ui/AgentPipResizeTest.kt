@@ -24,7 +24,7 @@ class AgentPipResizeTest {
         val frame = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888)
         var expanded by mutableStateOf(true)
         compose.setContent {
-            AgentPip(PipUi(visible = true, expanded = expanded), frame, webContent = false, pipInput = null, operateEnabled = true,
+            AgentPip(PipUi(visible = true, expanded = expanded), frame, webContent = false, pipInput = null,
                 reduceMotion = false, topInset = 0f, bottomInset = 80f,
                 onExpand = { expanded = true }, onCollapse = { expanded = false }, onAttention = {})
         }
@@ -47,7 +47,7 @@ class AgentPipResizeTest {
         val frame = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888)
         var attention = 0
         compose.setContent {
-            AgentPip(PipUi(visible = true, expanded = true, mode = PipMode.NeedsYou), frame, webContent = false, pipInput = null, operateEnabled = true,
+            AgentPip(PipUi(visible = true, expanded = true, mode = PipMode.NeedsYou), frame, webContent = false, pipInput = null,
                 reduceMotion = false, topInset = 0f, bottomInset = 80f,
                 onExpand = {}, onCollapse = {}, onAttention = { attention++ })
         }

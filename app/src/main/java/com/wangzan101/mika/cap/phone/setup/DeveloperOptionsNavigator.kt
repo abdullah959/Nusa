@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.setup
 
+import com.wangzan101.mika.device.SystemPackages
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -11,6 +12,7 @@ import android.view.Display
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
+import com.wangzan101.mika.cap.phone.a11y.injectClick
 import com.wangzan101.mika.cap.phone.a11y.breadthFirst
 import com.wangzan101.mika.cap.phone.a11y.selfAndAncestors
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +37,7 @@ internal object DeveloperOptionsNavigator {
     )
     private val developerTitles = setOf("Developer options", "开发者选项", "开发人员选项", "開發人員選項", "開發者選項")
     private val usbDebuggingTitles = setOf("USB debugging", "USB 调试", "USB 偵錯", "USB 除錯", "USB 調試")
-    private val systemPromptPackages = setOf("android", "com.android.systemui")
+    private val systemPromptPackages = setOf("android", SystemPackages.SYSTEM_UI)
     private val modalIds = setOf("alertTitle", "button1", "button2", "password_entry", "pinEntry", "lockPattern", "lockPatternView", "lock_password")
 
     /** Package-pin the given intent to the system Settings app. Keep the wizard's manual fallback when resolution fails. */
@@ -304,5 +306,8 @@ internal object DeveloperOptionsNavigator {
 
     private fun CharSequence?.matches(labels: Set<String>): Boolean = this != null && labels.any { it.equals(trim().toString(), ignoreCase = true) }
 
-    private fun AccessibilityNodeInfo.runAction(action: Int): Boolean = runCatching { performAction(action) }.getOrDefault(false)
+    private fun AccessibilityNodeInfo.runAction(action: Int): Boolean = runCatching {
+        if (action == AccessibilityNodeInfo.ACTION_CLICK) injectClick(Display.DEFAULT_DISPLAY)
+        else performAction(action)
+    }.getOrDefault(false)
 }

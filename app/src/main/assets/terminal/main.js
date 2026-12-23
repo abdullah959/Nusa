@@ -46,8 +46,53 @@
     return a;
   }
 
+  let composing = false;
+  let compositionPending = false;
+  let compositionClearTimer = 0;
+  let pasting = false;
+  let nonDirectInput = false;
+
+  const ta = term.textarea;
+  if (ta) {
+    ta.setAttribute('autocomplete', 'off');
+    ta.addEventListener('compositionstart', () => {
+      composing = true;
+      compositionPending = false;
+      if (compositionClearTimer) { clearTimeout(compositionClearTimer); compositionClearTimer = 0; }
+    }, true);
+    ta.addEventListener('compositionend', () => {
+      composing = false;
+      compositionPending = true;
+    }, true);
+    // 冒泡阶段在 xterm.js 的 compositionend 之后注册，清标记的定时排在 xterm.js 发出数据之后。
+    ta.addEventListener('compositionend', () => {
+      if (compositionClearTimer) clearTimeout(compositionClearTimer);
+      compositionClearTimer = setTimeout(() => {
+        compositionClearTimer = 0;
+        compositionPending = false;
+      }, 0);
+    }, false);
+    ta.addEventListener('keydown', e => {
+      if (composing && e.keyCode !== 229 && e.keyCode !== 16 && e.keyCode !== 17 && e.keyCode !== 18) {
+        composing = false;
+      }
+    }, false);
+    ta.addEventListener('paste', () => {
+      pasting = true;
+      setTimeout(() => { pasting = false; }, 0);
+    }, true);
+    ta.addEventListener('beforeinput', e => {
+      const t = e.inputType || '';
+      if (t === 'insertFromPaste' || t === 'insertFromDrop' || t === 'insertReplacementText') {
+        nonDirectInput = true;
+        setTimeout(() => { nonDirectInput = false; }, 0);
+      }
+    }, true);
+  }
+
   term.onData(d => {
-    try { Bridge.write(toB64(enc.encode(d))); } catch (e) {}
+    const allowModifiers = !(composing || compositionPending || pasting || nonDirectInput);
+    try { Bridge.write(toB64(enc.encode(d)), allowModifiers); } catch (e) {}
   });
   term.onResize(({ cols, rows }) => {
     try { Bridge.resize(cols, rows); } catch (e) {}

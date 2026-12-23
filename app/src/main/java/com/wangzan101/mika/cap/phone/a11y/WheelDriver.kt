@@ -49,10 +49,19 @@ internal class WheelDriver(
      * 要转的那一列:从 [root] 往下读,只认横向落在 [left]..[right] 里的项;[mid] 是选中那一格的中线;
      * [rowHeight] 是一格多高估不出来时的退路(给的是一项时就是它自己的高度)。
      */
-    private class Column(val root: AccessibilityNodeInfo, val box: Rect, val left: Int, val right: Int, val mid: Int, val rowHeight: Int)
+    private class Column(
+        val root: AccessibilityNodeInfo, val box: Rect, private val left0: Int, private val right0: Int, private val mid0: Int, val rowHeight: Int,
+    ) {
+        // 页面会整块挪动(弹出输入法把内容顶上去):量的时候记下 root 的位置,之后跟着它走
+        private val x0 = box.left
+        private val y0 = box.top
+        val left get() = left0 + box.left - x0
+        val right get() = right0 + box.left - x0
+        val mid get() = mid0 + box.top - y0
+    }
 
     suspend fun set(start: AccessibilityNodeInfo, value: String): WheelOutcome {
-        val startBox = Rect().also(start::getBoundsInScreen)
+        val startBox = settledBox(start)
         if (startBox.isEmpty) return outcome(false, null, null, "none", "not_a_wheel")
         val wheel = scrollableWheel(start, startBox)
         val col = columnOf(start, startBox, wheel)
@@ -66,9 +75,16 @@ internal class WheelDriver(
 
         // 1. 直接输入
         editableOf(wheel ?: start)?.let { field ->
-            if (typeInto(field, value)) {
+            val before = now
+            if (typeInto(field, value, needFocus = wheel != null && canStep(wheel))) {
                 now = settled(col)
-                if (WheelMath.matches(now.current, value)) return outcome(true, now.current, from, "text")
+                if (WheelMath.adopted(before.texts, before.selected, now.texts, now.selected)) {
+                    if (WheelMath.matches(now.current, value)) return outcome(true, now.current, from, "text")
+                } else {
+                    // 字进了输入框,滚轮却没采用:把原来的字放回去,免得下面读到的是假的
+                    from?.let { write(field, it) }
+                    now = settled(col)
+                }
             }
         }
 
@@ -89,7 +105,10 @@ internal class WheelDriver(
                     is WheelSteps.Step.Act -> {
                         val action = if (s.forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
                         var done = 0
-                        repeat(s.count) { if (wheel.performAction(action)) done++ }
+                        repeat(s.count) { i ->
+                            if (i > 0) delay(STEP_GAP_MS)
+                            if (wheel.performAction(action)) done++
+                        }
                         attempts += s.count
                         quiet(STEP_QUIET_MS, STEP_CAP_MS)
                         wheel.refresh()
@@ -155,11 +174,12 @@ internal class WheelDriver(
     }
 
     /** 往滚轮里的输入框写值并确认(失去焦点时原版滚轮按写进去的值定下来);因此弹出的输入法收起来。 */
-    private suspend fun typeInto(field: AccessibilityNodeInfo, value: String): Boolean {
+    private suspend fun typeInto(field: AccessibilityNodeInfo, value: String, needFocus: Boolean): Boolean {
         val imeBefore = imeShown()
-        field.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
-        val args = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value) }
-        val set = field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+        // 滚轮靠输入框失去焦点来采用写进去的字:拿不到焦点的写了也不算数,还会留下一个假的值。能一格一格滚的就不写,直接滚
+        val focused = field.performAction(AccessibilityNodeInfo.ACTION_FOCUS) || (field.refresh() && field.isFocused)
+        if (!focused && needFocus) return false
+        val set = write(field, value)
         attempts++
         field.performAction(AccessibilityNodeInfo.ACTION_CLEAR_FOCUS)
         quiet(STEP_QUIET_MS, STEP_CAP_MS)
@@ -170,7 +190,30 @@ internal class WheelDriver(
         return set
     }
 
+    private fun write(field: AccessibilityNodeInfo, text: String): Boolean =
+        field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+        })
+
     // ---------- 读 ----------
+
+    /**
+     * [n] 停下来以后的位置:页面刚打开、弹窗正在升起时它还在动,这时量的中线会差出半格多,把旁边一格当成选中的。
+     * 隔 [STILL_MS] 量一次,连着两次没动才算停;一直在动也只等 [MAX_STILL_READS] 次。
+     */
+    private suspend fun settledBox(n: AccessibilityNodeInfo): Rect {
+        var last = Rect().also(n::getBoundsInScreen)
+        var same = 0
+        repeat(MAX_STILL_READS) {
+            delay(STILL_MS)
+            n.refresh()
+            val now = Rect().also(n::getBoundsInScreen)
+            same = if (now == last) same + 1 else 0
+            last = now
+            if (same >= 2) return last
+        }
+        return last
+    }
 
     /**
      * 停稳后的读数:滚动、拖动之后滚轮还会转一会儿、吸附到最近的一格(原版数字滚轮一格的动画约 0.3 秒),
@@ -331,7 +374,12 @@ internal class WheelDriver(
         /** 判停稳:隔这么久连读两次值相同;至多读几次;读到目标后停稳了却不对,至多再接着转几次。 */
         const val SETTLE_MS = 350L
         const val MAX_SETTLE_READS = 5
+        /** 等控件停下来:隔这么久量一次,至多量几次(约 1 秒)。 */
+        const val STILL_MS = 60L
+        const val MAX_STILL_READS = 16
         const val MAX_RECHECKS = 2
+        /** 连着滚几下时每下隔多久:挨得太近,后一下会顶掉前一下(荣耀 Android 14 上 20 毫秒往回滚 5 下只走 1 格,50 毫秒不丢)。 */
+        const val STEP_GAP_MS = 60L
         const val STEP_QUIET_MS = 150L
         const val STEP_CAP_MS = 700L
         const val DRAG_QUIET_MS = 300L

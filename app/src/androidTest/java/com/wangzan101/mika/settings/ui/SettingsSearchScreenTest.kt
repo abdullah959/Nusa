@@ -96,7 +96,7 @@ class SettingsSearchScreenTest {
     fun clearAndBackReturnToTheHomePage() {
         home()
         compose.onNodeWithTag("settings-search-input").performTextInput("通知")
-        compose.onNodeWithTag("settings-search-notifications").assertIsDisplayed()
+        compose.onNodeWithTag("settings-search-perm_notifications").assertIsDisplayed()
         compose.onNodeWithTag("settings-search-clear").performClick()
         compose.onNodeWithText("语言与外观").assertExists()
         assertEquals("", query)
@@ -118,24 +118,11 @@ class SettingsSearchScreenTest {
 
         query = ""
         compose.waitForIdle()
-        compose.onNodeWithTag("settings-search-input").performTextInput("Token 预算")
-        compose.onNodeWithTag("settings-search-${SettingsFocusKey.TOKEN_BUDGET}").performClick()
-        assertEquals(
-            listOf(
-                SettingsDestination.Proxy,
-                SettingsDestination.Page(SettingsPage.DuringWork, SettingsFocusKey.TOKEN_BUDGET),
-            ),
-            opened,
-        )
-
-        query = ""
-        compose.waitForIdle()
         compose.onNodeWithTag("settings-search-input").performTextInput("深色")
         compose.onNodeWithTag("settings-search-${SettingsFocusKey.APPEARANCE}").performClick()
         assertEquals(
             listOf(
                 SettingsDestination.Proxy,
-                SettingsDestination.Page(SettingsPage.DuringWork, SettingsFocusKey.TOKEN_BUDGET),
                 SettingsDestination.Page(SettingsPage.Language, SettingsFocusKey.APPEARANCE),
             ),
             opened,

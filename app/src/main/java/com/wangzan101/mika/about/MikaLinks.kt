@@ -32,10 +32,9 @@ object MikaLinks {
 
     /** 预先填进问题模板的字段(键是模板里的字段 id):Mika 版本、机型、安卓版本。 */
     fun issueFields(d: Device): Map<String, String> {
-        val model = if (d.model.startsWith(d.manufacturer, ignoreCase = true)) d.model else "${d.manufacturer} ${d.model}"
         return linkedMapOf(
             "mika-version" to "${d.versionName} (${d.build})",
-            "model" to model.trim(),
+            "model" to com.wangzan101.mika.core.device.DeviceIdentity.modelName(d.manufacturer, d.model),
             "system" to "${d.androidRelease} (SDK ${d.sdk})",
         )
     }

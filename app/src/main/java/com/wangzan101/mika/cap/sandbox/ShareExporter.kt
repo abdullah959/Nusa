@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
 import android.webkit.MimeTypeMap
-import com.wangzan101.mika.chat.SharedFile
 import com.wangzan101.mika.core.workspace.GatedFile
 import com.wangzan101.mika.core.workspace.SandboxError
 import com.wangzan101.mika.core.cap.sandbox.ShareRules
@@ -33,6 +32,13 @@ class ShareExporter(private val context: Context) {
         val name = ShareRules.fitName(requestedName)
         if (file.size > ShareRules.MAX_BYTES) throw FileTooLarge(file.size)
         copyOut(file.input(), name)
+    }
+
+    /** 用户点「存到手机」:把 Mika 里的一个文件(对话里放着的)复制进「下载/Mika」。 */
+    suspend fun exportUri(uri: Uri, requestedName: String): SharedFile = withContext(Dispatchers.IO) {
+        val name = ShareRules.fitName(requestedName.takeIf(ShareRules::plainName) ?: "file")
+        val input = context.contentResolver.openInputStream(uri) ?: throw IllegalStateException("cannot open $uri")
+        input.use { copyOut(it, name) }
     }
 
     private suspend fun copyOut(input: InputStream, name: String): SharedFile {

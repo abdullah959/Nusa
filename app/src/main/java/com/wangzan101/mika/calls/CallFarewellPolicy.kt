@@ -26,7 +26,8 @@ internal object CallFarewellPolicy {
             "obrigad[oa]|muito\\s+obrigad[oa]|grazie(?:\\s+mille)?|спасибо|большое\\s+спасибо|" +
             "ありがとう(?:ございま(?:す|した))?|감사합니다|고맙습니다|고마워요|" +
             "धन्यवाद|शुक्रिया|shukriya|dhanyavaad|terima\\s+kasih|teşekkür(?:ler|\\s+ederim)|" +
-            "cảm\\s+ơn|ขอบคุณ(?:ครับ|ค่ะ)?|dank\\s+je|bedankt|dziękuję|شكرا(?:\\s+جزيلا)?"
+            "cảm\\s+ơn|ขอบคุณ(?:ครับ|ค่ะ)?|dank\\s+je|bedankt|dziękuję|شكرا(?:\\s+جزيلا)?|" +
+            "(?:كۆپ\\s+)?رەھمەت(?:\\s+سىزگە)?|(?:köp\\s+)?rehmet(?:\\s+sizge)?"
 
     private const val MULTI_COURTESY =
         "ok(?:ay)?|alright|all\\s+right|sure|got\\s+it|sounds\\s+good|perfect|great|wonderful|" +
@@ -34,6 +35,7 @@ internal object CallFarewellPolicy {
             "vale|de\\s+acuerdo|está\\s+bien|d'accord|très\\s+bien|alles\\s+klar|gut|in\\s+ordnung|" +
             "tudo\\s+bem|certo|va\\s+bene|perfetto|хорошо|ладно|понятно|" +
             "はい|わかりました|了解(?:です)?|네|알겠습니다|좋아요|ठीक\\s+है|अच्छा|जी|" +
+            "بولىدۇ|ماقۇل|بوپتۇ|bolidu|maqul|boptu|" +
             "baik|tamam|vâng|được\\s+rồi|ครับ|ค่ะ|โอเค|goed|dobrze|حسنا|تمام|" +
             "$MULTI_THANKS"
 
@@ -62,6 +64,7 @@ internal object CallFarewellPolicy {
             "अलविदा|बाय(?:\\s+बाय)?|फिर\\s+मिलेंगे|ख़ुदा\\s+हाफ़िज़|अल्लाह\\s+हाफ़िज़|alvida|khuda\\s+hafiz|allah\\s+hafiz|phir\\s+milenge|" +
             "مع\\s+السلامة|وداعا|إلى\\s+اللقاء|باي|خداحافظ|بدرود|" +
             "sampai\\s+jumpa|dadah|selamat\\s+tinggal|" +
+            "خەير\\s*خوش|كۆرۈشكىچە|كېيىن\\s+كۆرۈشەيلى|ئامان\\s+بولۇڭ|xeyr\\s*xosh|körüshkiche|këyin\\s+körüsheyli|aman\\s+bolung|" +
             "hoşça\\s+kal(?:ın)?|görüşürüz|güle\\s+güle|" +
             "tạm\\s+biệt|chào\\s+tạm\\s+biệt|hẹn\\s+gặp\\s+lại|" +
             "ลาก่อน|บ๊ายบาย|tot\\s+ziens|doei|do\\s+widzenia"
@@ -81,6 +84,7 @@ internal object CallFarewellPolicy {
             "(?:전화\\s*)?끊(?:을게요|어도\\s*돼요|어)|" +
             "(?:फ़ोन|कॉल)\\s*(?:रखो|रख\\s+दो|काटो|काट\\s+दो)|(?:phone|call)\\s+(?:rakho|kaat\\s+do)|" +
             "أغلق\\s+المكالمة|يمكنك\\s+إنهاء\\s+المكالمة|" +
+            "تېلېفوننى\\s+(?:قويۇۋېتەي|قويۇۋەتسىڭىز\\s+بولىدۇ|قويۇۋېتىڭ)|tëlëfonni\\s+(?:qoyuwëtey|qoyuwetsingiz\\s+bolidu|qoyuwëting)|" +
             "tutup\\s+telepon|telefonu\\s+kapat|cúp\\s+máy|วางสายได้เลย|(?:je\\s+kunt|u\\s+kunt)\\s+ophangen|ik\\s+hang\\s+op|rozłącz\\s+się"
 
     private val spaces = Regex("[ \\t\\r\\n　]+")
@@ -123,7 +127,8 @@ internal object CallFarewellPolicy {
             "\\bno,?\\s*(?:wait|hold|don't|stop)\\b|" +
             "no\\s+cuelgues|espera|un\\s+momento|ne\\s+raccroche\\s+pas|attends|attendez|" +
             "nicht\\s+auflegen|warte|warten|не\\s+клади|подожди|подождите|" +
-            "待って|切らないで|잠깐|끊지\\s*마|मत\\s+काटो|रुको|रुकिए|لا\\s+تغلق|انتظر",
+            "待って|切らないで|잠깐|끊지\\s*마|मत\\s+काटो|रुको|रुकिए|لا\\s+تغلق|انتظر|" +
+            "قويۇۋەتمە|توختاپ\\s+تۇر|ساقلاپ\\s+تۇر|qoyuwetme|toxtap\\s+tur|saqlap\\s+tur",
         RegexOption.IGNORE_CASE,
     )
 

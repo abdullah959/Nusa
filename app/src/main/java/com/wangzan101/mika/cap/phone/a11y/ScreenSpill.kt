@@ -1,5 +1,7 @@
 package com.wangzan101.mika.cap.phone.a11y
 
+import com.wangzan101.mika.device.SystemPackages
+import com.wangzan101.mika.diag.MikaLog
 import android.accounts.AccountManager
 import android.content.ComponentName
 import android.content.Intent
@@ -75,7 +77,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     internal val notSpills: Set<String> by lazy { homeApps + screen.a11y.packageName }
 
     /** 用户自己打开 App 的系统入口:桌面、系统界面(通知栏、最近任务)。 */
-    internal val launchSurfaces: Set<String> by lazy { homeApps + "com.android.systemui" }
+    internal val launchSurfaces: Set<String> by lazy { homeApps + SystemPackages.SYSTEM_UI }
 
     /** 系统记的最后一次启动是不是用户从系统入口打开 [pkg]([MainScreenSpill.userLaunched]);读不到算不是。 */
     internal fun userLaunched(pkg: String): Boolean {
@@ -245,8 +247,9 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
 
     /** 把开到主屏上的任务挪到 Mika 的屏(只挪,不替它重新打开),等它到最上面;挪不动为 null。 */
     internal suspend fun pullBack(a: MainScreenSpill.Arrival, pkg: String, byUser: Boolean = false): Spill? {
+        screen.markEventClock()
         if (!runCatching { screen.shell.moveTask(a.taskId, screen.displayId) }.getOrDefault(false)) {
-            Log.w(AndroidScreen.TAG, "could not move task ${a.taskId} ($pkg) from the main screen")
+            MikaLog.w(AndroidScreen.TAG, "could not move task ${a.taskId} ($pkg) from the main screen")
             return null
         }
         adopted += a.taskId
@@ -254,7 +257,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         if (screen.checkOtherTasks) screen.reserve(pkg)
         val deadline = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS
         while (runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1) != a.taskId && SystemClock.uptimeMillis() < deadline) delay(AndroidScreen.POLL_MS)
-        screen.waitStable(AndroidScreen.SETTLE_CAP_MS)
+        screen.settleOpened()
         val profile = if (screen.isSystemPackage(pkg)) null else inProfileOf(pkg, a.userId)
         return Spill(OpenedElsewhere(pkg, screen.appLabel(pkg), pulledBack = true, inProfile = profile, byUser = byUser), null)
     }
@@ -304,7 +307,8 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
                 val top = runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)
                 if (top >= 0 && top != p.agentTop && top !in adopted) {
                     adopted += top
-                    screen.waitStable(AndroidScreen.SETTLE_CAP_MS)
+                    screen.markEventClock()
+                    screen.settleOpened()
                     val pkg = runCatching { screen.shell.packageOfTask(top) }.getOrNull() ?: p.packageName
                     val profile = inProfileOf(pkg, runCatching { screen.shell.userOfTask(top) }.getOrDefault(-1))
                     pendingReport = Spill(OpenedElsewhere(pkg, screen.appLabel(pkg), pulledBack = true, inProfile = profile), null)

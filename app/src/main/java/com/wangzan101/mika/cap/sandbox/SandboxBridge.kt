@@ -1,10 +1,10 @@
 package com.wangzan101.mika.cap.sandbox
 
+import com.wangzan101.mika.diag.MikaLog
 import android.net.LocalServerSocket
 import android.net.LocalSocket
 import android.net.LocalSocketAddress
 import android.os.Process
-import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -88,7 +88,7 @@ class SandboxBridge(
                         BridgeProtocol.Line.End -> break
                         BridgeProtocol.Line.TooLarge -> BridgeReply("""{"ok":false,"error":"too_large"}""", close = true)
                         is BridgeProtocol.Line.Text -> runBlocking {
-                            BridgeProtocol.handle(line.text, token, ::progress, ::share, info, ::phone) { Log.w(TAG, "bridge request failed", it) }
+                            BridgeProtocol.handle(line.text, token, ::progress, ::share, info, ::phone) { MikaLog.w(TAG, "bridge request failed", it) }
                         }
                     }
                     output.write((reply.json + "\n").toByteArray(Charsets.UTF_8))

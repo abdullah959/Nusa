@@ -21,7 +21,7 @@ import com.wangzan101.mika.settings.choose
 import com.wangzan101.mika.settings.connect
 import com.wangzan101.mika.settings.ensureConfig
 import com.wangzan101.mika.settings.removeProvider
-import com.wangzan101.mika.settings.setMainFallback
+import com.wangzan101.mika.settings.setFallback
 import com.wangzan101.mika.settings.writeConfig
 import java.util.Collections
 import java.util.UUID
@@ -107,14 +107,14 @@ class TaskModelSnapshotExecutionTest {
         val primaryCalled = firstPrimaryRequest.await(45, TimeUnit.SECONDS)
         assertTrue("the scheduled Agent did not call the conversation primary; states=${DeviceTaskState.runs.value.map { it.state.value }}; snapshots=${DeviceTaskState.runs.value.map { it.modelSnapshot != null }}; kits=${DeviceTaskState.runs.value.map { it.kit != null }}; requests=$requests",
             primaryCalled)
-        val run = pollUntil(5_000) { DeviceTaskState.runs.value.firstOrNull { it.conversationId == id } }
+        val run = pollUntil(5_000) { DeviceTaskState.run(id) }
         assertNotNull(run)
         conversations.setSettings(id, ConversationSettings())
         providers.removeProvider(fixture.selectedProvider.id)
         releasePrimaryRequest.countDown()
 
         val end = pollUntil(20_000) {
-            DeviceTaskState.runs.value.firstOrNull { it.conversationId == id }?.state?.value as? TaskState.Failed
+            DeviceTaskState.run(id)?.state?.value as? TaskState.Failed
         }
         assertNotNull("scheduled run did not fail locally", end)
         assertTrue("retest hint did not retain the run-start provider: ${end!!.reason}",
@@ -162,11 +162,11 @@ class TaskModelSnapshotExecutionTest {
         val selected = providers.connect("Snapshot Primary $suffix", ProviderConfig.Kind.OpenAiCompat, base, "local",
             emptyList(), untested = true).also { createdProviders += it.id }
         val selectedId = providers.ensureConfig(selected.id, "selected-$suffix", caps())!!
-        assertTrue(providers.setMainFallback(0, selectedId))
+        assertTrue(providers.setFallback(ModelRole.Main, 0, selectedId))
         val fallback = providers.connect("Snapshot Fallback $suffix", ProviderConfig.Kind.OpenAiCompat, base, "local",
             listOf(ListedModel("fallback-$suffix"))).also { createdProviders += it.id }
         val fallbackId = providers.ensureConfig(fallback.id, "fallback-$suffix", caps())!!
-        assertTrue(providers.setMainFallback(1, fallbackId))
+        assertTrue(providers.setFallback(ModelRole.Main, 1, fallbackId))
         return Fixture(old, selectedId, selected, "selected-$suffix", "fallback-$suffix", "global-$suffix")
     }
 
@@ -175,7 +175,7 @@ class TaskModelSnapshotExecutionTest {
 
     private fun awaitIdle(id: String) {
         val end = pollUntil(20_000) {
-            DeviceTaskState.runs.value.firstOrNull { it.conversationId == id }?.state?.value?.takeIf {
+            DeviceTaskState.run(id)?.state?.value?.takeIf {
                 it is TaskState.Succeeded || it is TaskState.Failed || it is TaskState.Cancelled
             }
         }

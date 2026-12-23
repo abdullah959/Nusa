@@ -35,6 +35,19 @@ internal object ClickFallback {
     )
     private val ID_SPLIT = Regex("(?=[A-Z])|[/_\\-.:]+")
 
+    /** 点落在输入法窗口 [ime]([l, t, r, b] 像素,没有输入法为 null)里:触摸会打到键盘的键上。 */
+    fun underKeyboard(ime: List<Int>?, x: Int, y: Int): Boolean =
+        ime != null && x >= ime[0] && x < ime[2] && y >= ime[1] && y < ime[3]
+
+    /** 控件的框 [box] 去掉输入法 [ime] 盖住的部分,留最大的一块;整个被盖住时为 null。都是 [l, t, r, b] 像素。 */
+    fun clearOfKeyboard(ime: List<Int>?, box: List<Int>): List<Int>? {
+        val (l, t, r, b) = box
+        if (ime == null || l >= ime[2] || ime[0] >= r || t >= ime[3] || ime[1] >= b) return box
+        return listOf(listOf(l, t, r, ime[1]), listOf(l, ime[3], r, b), listOf(l, t, ime[0], b), listOf(ime[2], t, r, b))
+            .filter { it[2] > it[0] && it[3] > it[1] }
+            .maxByOrNull { (it[2] - it[0]).toLong() * (it[3] - it[1]) }
+    }
+
     /** 包含一点的可点候选:[item] 调用方对象,[left]/[top]/[right]/[bottom] 为裁剪到屏幕内的像素边界。 */
     data class Candidate<T>(
         val item: T,

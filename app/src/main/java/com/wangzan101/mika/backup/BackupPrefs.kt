@@ -1,6 +1,14 @@
 package com.wangzan101.mika.backup
 
+import com.wangzan101.mika.settings.FeatureFlags
+import com.wangzan101.mika.settings.ImageModelSettings
 import com.wangzan101.mika.settings.KeyCipher
+import com.wangzan101.mika.settings.VideoSettings
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 import java.io.ByteArrayInputStream
@@ -23,33 +31,39 @@ import javax.xml.transform.stream.StreamResult
  *
  * Values are base64 of [KeyCipher] output (12-byte IV + ciphertext + GCM tag), written with
  * either java.util.Base64 or android.util.Base64.NO_WRAP, which share the same alphabet.
+ *
+ * 这是 shared_prefs 里密文键的唯一登记表：真正的秘密写在 [SECRET_KEYS]，改成明文存的那几项从 [PlainData.PREFS] 派生。
+ * 新增一个用 cipher 写 prefs 的存储却没登记，BackupAliasRegistryTest 会失败。
  */
 object BackupPrefs {
+    /** 值的形状：整个值是一段密文，或是一个 JSON 对象、其中每个值是一段密文（如「服务 id → Key」）。 */
+    enum class Shape { WHOLE, JSON_MAP }
+
     sealed interface EncryptedPrefKey {
         val alias: String
+        val shape: Shape
         fun matches(key: String): Boolean
 
-        data class Exact(val key: String, override val alias: String) : EncryptedPrefKey {
+        data class Exact(val key: String, override val alias: String, override val shape: Shape = Shape.WHOLE) : EncryptedPrefKey {
             override fun matches(key: String): Boolean = key == this.key
         }
 
-        data class Prefix(val prefix: String, override val alias: String) : EncryptedPrefKey {
+        data class Prefix(val prefix: String, override val alias: String, override val shape: Shape = Shape.WHOLE) : EncryptedPrefKey {
             override fun matches(key: String): Boolean = key.startsWith(prefix)
         }
     }
 
-    /** prefs file name -> encrypted string keys in it. */
-    val encryptedKeys: Map<String, List<EncryptedPrefKey>> = mapOf(
-        "feature_flags.xml" to listOf(
+    /** 用密钥库密钥加密的秘密：prefs 文件名 -> 其中的密文键。 */
+    private val SECRET_KEYS: Map<String, List<EncryptedPrefKey>> = mapOf(
+        "${FeatureFlags.PREFS}.xml" to listOf(
             EncryptedPrefKey.Exact("speech_doubao_credentials_encrypted", "mika-speech-keys"),
             EncryptedPrefKey.Prefix("speech_bailian_key_encrypted_", "mika-speech-keys"),
+            EncryptedPrefKey.Exact(ImageModelSettings.KEYS_KEY, BackupEngine.PROVIDER_KEYS_ALIAS, Shape.JSON_MAP),
+            EncryptedPrefKey.Exact(VideoSettings.KEYS_KEY, BackupEngine.PROVIDER_KEYS_ALIAS, Shape.JSON_MAP),
         ),
         "web_search.xml" to listOf(
             EncryptedPrefKey.Prefix("api_key_encrypted_", "mika-web-search-key"),
             EncryptedPrefKey.Exact("api_key_encrypted", "mika-web-search-key"),
-        ),
-        "web_fetch.xml" to listOf(
-            EncryptedPrefKey.Prefix("api_key_encrypted_", "mika-web-fetch-key"),
         ),
         "mika_call_settings.xml" to listOf(
             EncryptedPrefKey.Exact("volc_credentials_v1", "mika-volc-realtime-calls"),
@@ -60,25 +74,33 @@ object BackupPrefs {
         "mika_call_voice_profiles.xml" to listOf(
             EncryptedPrefKey.Exact("encrypted_profiles_v1", "mika-call-voice-profiles"),
         ),
-        "mika_call_instructions.xml" to listOf(
-            EncryptedPrefKey.Exact("encrypted_rules_v1", "mika-call-instructions"),
-        ),
-        "mika_call_templates.xml" to listOf(
-            EncryptedPrefKey.Exact("encrypted_templates_v1", "mika-call-templates"),
-        ),
-        "mika_call_persona.xml" to listOf(
-            EncryptedPrefKey.Exact("encrypted_persona_v1", "mika-call-persona"),
-        ),
-        "mika_call_history.xml" to listOf(
-            EncryptedPrefKey.Exact("encrypted_calls_v1", "mika-call-history"),
-        ),
         "task_recovery.xml" to listOf(
             EncryptedPrefKey.Exact("clip_backup", "mika-clip-backup"),
         ),
     )
 
-    private fun aliasFor(fileName: String, key: String): String? =
-        encryptedKeys[fileName]?.firstOrNull { it.matches(key) }?.alias
+    /** prefs file name -> encrypted string keys in it. */
+    val encryptedKeys: Map<String, List<EncryptedPrefKey>> =
+        (SECRET_KEYS.entries.map { it.key to it.value } +
+            PlainData.PREFS.map { (name, entry) -> "$name.xml" to listOf<EncryptedPrefKey>(EncryptedPrefKey.Exact(entry.first, entry.second)) })
+            .groupBy({ it.first }, { it.second }).mapValues { it.value.flatten() }
+
+    private fun entryFor(fileName: String, key: String): EncryptedPrefKey? =
+        encryptedKeys[fileName]?.firstOrNull { it.matches(key) }
+
+    private val mapJson = Json
+
+    /** [Shape.JSON_MAP] 的值：逐项换算；换算不了的项（解不开的旧密文）去掉，记进 [dropped]。整段不是 JSON 对象时为 null。 */
+    private fun mapValues(value: String, dropped: MutableList<String>, convert: (String) -> String?): String? {
+        val obj = runCatching { mapJson.parseToJsonElement(value).jsonObject }.getOrNull() ?: return null
+        val out = buildMap {
+            obj.forEach { (id, v) ->
+                val converted = runCatching { v.jsonPrimitive.content }.getOrNull()?.let(convert)
+                if (converted == null) dropped += id else put(id, JsonPrimitive(converted))
+            }
+        }
+        return JsonObject(out).toString()
+    }
 
     /**
      * Export: decrypt every encrypted string value in [xml] (a SharedPreferences file).
@@ -94,10 +116,20 @@ object BackupPrefs {
         val transformed = mutableMapOf<String, String>()
         val skipped = mutableListOf<String>()
         val out = transform(xml) { key, value ->
-            val alias = aliasFor(fileName, key) ?: return@transform value
-            val plain = runCatching {
-                String(cipherFor(alias).decrypt(Base64.getDecoder().decode(value)), Charsets.UTF_8)
-            }.getOrNull()
+            val entry = entryFor(fileName, key) ?: return@transform value
+            val alias = entry.alias
+            val decrypt = { cipherText: String ->
+                runCatching {
+                    String(cipherFor(alias).decrypt(Base64.getDecoder().decode(cipherText)), Charsets.UTF_8)
+                }.getOrNull()
+            }
+            val plain = when (entry.shape) {
+                Shape.WHOLE -> decrypt(value)
+                Shape.JSON_MAP -> {
+                    val dropped = mutableListOf<String>()
+                    mapValues(value, dropped, decrypt).also { skipped += dropped.map { id -> "$key/$id" } }
+                }
+            }
             if (plain == null) {
                 skipped += key
                 null // drop the entry: its ciphertext is useless on a new install
@@ -120,7 +152,14 @@ object BackupPrefs {
         cipherFor: (String) -> KeyCipher,
     ): ByteArray = transform(xml) { key, value ->
         val alias = aliases[key] ?: return@transform value
-        Base64.getEncoder().encodeToString(cipherFor(alias).encrypt(value.toByteArray(Charsets.UTF_8)))
+        val encrypt = { plain: String ->
+            Base64.getEncoder().encodeToString(cipherFor(alias).encrypt(plain.toByteArray(Charsets.UTF_8)))
+        }
+        when (entryFor(fileName, key)?.shape ?: Shape.WHOLE) {
+            Shape.WHOLE -> encrypt(value)
+            Shape.JSON_MAP -> mapValues(value, mutableListOf(), encrypt)
+                ?: throw BackupException("$fileName: $key is not a JSON object")
+        }
     }
 
     internal fun validateXml(xml: ByteArray) {

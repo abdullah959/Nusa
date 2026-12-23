@@ -98,10 +98,10 @@ class ScreenAccuracyTest {
     @Test
     fun typingIntoAButtonDoesNotTapIt() = runBlocking<Unit> {
         val s = openFields()
-        assertEquals(
-            ActionResult.Failed("not_editable", "If this is a visible input box, give its point instead."),
-            screen.typeText(s.named("7").ref, s.snapshotId, "咖啡"),
-        )
+        val r = screen.typeText(s.named("7").ref, s.snapshotId, "咖啡") as ActionResult.Failed
+        assertEquals("not_editable", r.reason)
+        // 告诉模型下一步能怎么做;前半句怎么说不管
+        assertTrue("${r.hint}", r.hint?.endsWith("If this is a visible input box, give its point instead.") == true)
         // 没有点下去:结果仍是 0
         assertTrue(screen.snapshot().elements.any { it.name == "0" })
     }

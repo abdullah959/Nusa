@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.setup
 
+import com.wangzan101.mika.diag.MikaLog
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -15,8 +16,7 @@ import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 import com.wangzan101.mika.core.device.shell.PairingChannelHealth
 import com.wangzan101.mika.core.device.shell.PairingDiscovery
 import com.wangzan101.mika.core.device.shell.PhoneSetupFlow
-import com.wangzan101.mika.ui.MainActivity
-import com.wangzan101.mika.settings.ui.PhoneSetupCopy
+import com.wangzan101.mika.cap.phone.shell.SystemIntents
 import com.wangzan101.mika.setup.PairingCodeReceiver
 
 /** 配对通知此刻该显示什么。 */
@@ -169,7 +169,7 @@ object PairingNotifier {
         val nm = context.getSystemService(NotificationManager::class.java)
         val channel = ensureChannel(context).id
         val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            context, 0, Intent().setClassName(context, SystemIntents.MAIN_PAGE_CLASS).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val b = Notification.Builder(context, channel)
@@ -211,9 +211,9 @@ object PairingNotifier {
         // 静静备好的那个:放进通知栏,不响不弹(高优先级频道上也是,minSdk 29 没有 setSilent)
         if (notice is PairingNotice.EnterCode && notice.quiet) b.setOnlyAlertOnce(true).setGroup(QUIET_GROUP).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
         // 没允许通知时系统会丢掉它;引导页在配对这一步先请用户允许
-        runCatching { nm.notify(ID, b.build()) }.onFailure { Log.w(TAG, "pairing notification not posted", it) }
+        runCatching { nm.notify(ID, b.build()) }.onFailure { MikaLog.w(TAG, "pairing notification not posted", it) }
         // 发出去了也可能不弹:总开关、频道的重要程度都记一句(厂商另外的「悬浮通知」开关读不到)
-        if (!nm.areNotificationsEnabled()) Log.w(TAG, "notifications are off for Nusa; the pairing notice is dropped")
+        if (!nm.areNotificationsEnabled()) MikaLog.w(TAG, "notifications are off for Nusa; the pairing notice is dropped")
         else nm.getNotificationChannel(channel)?.let { if (it.importance < NotificationManager.IMPORTANCE_HIGH) Log.i(TAG, "pairing channel importance ${it.importance}; it won't pop up") }
     }
 

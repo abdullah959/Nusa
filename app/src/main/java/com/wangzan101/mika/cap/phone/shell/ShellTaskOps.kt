@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.shell
 
+import com.wangzan101.mika.diag.MikaLog
 import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.media.AudioManager
@@ -100,7 +101,7 @@ internal fun ShellService.sortAndMove(displayId: Int, keep: Array<String>?, clos
             closed += AppsAfterTask.closedEntry(f)
         }
     } catch (t: Throwable) {
-        Log.e(TAG, "finishDisplay: cannot inspect tasks, closing the rest with the display", t)
+        MikaLog.e(TAG, "finishDisplay: cannot inspect tasks, closing the rest with the display", t)
         notes += "error ${t.javaClass.simpleName}"
     }
     return Sorting(moved, closed, notes, hidden)
@@ -119,7 +120,7 @@ internal fun ShellService.closeOut(displayId: Int, sorting: Sorting, settled: Se
         val ids = moved.mapTo(LinkedHashSet()) { it.task.id }
         val final = SettleBehind.closeOut(ids, settled.fallback, seenOnMain(ids))
         for (f in moved.filter { it.task.id in final.fallback }) {
-            Log.w(TAG, "task ${f.task.id} is still in front on the main screen, closing it with display $displayId")
+            MikaLog.w(TAG, "task ${f.task.id} is still in front on the main screen, closing it with display $displayId")
             sendBackToClose(f.task.id, displayId)
             closed += AppsAfterTask.closedEntry(f.copy(keep = false, why = AppsAfterTask.Why.StillInFront))
         }
@@ -127,7 +128,7 @@ internal fun ShellService.closeOut(displayId: Int, sorting: Sorting, settled: Se
         if (final.gone.isNotEmpty()) Log.i(TAG, "tasks ${final.gone} left the main screen while settling; not keeping them")
         moved.removeAll { it.task.id !in final.kept }
     } catch (t: Throwable) {
-        Log.e(TAG, "finishDisplay: cannot recheck the main screen", t)
+        MikaLog.e(TAG, "finishDisplay: cannot recheck the main screen", t)
         notes += "error ${t.javaClass.simpleName}"
     }
     // 取消隐藏没做成的:留在主屏但最近任务里看不见,下次打开同一份时 resumeKept 挪回来补上取消隐藏
@@ -184,7 +185,7 @@ internal fun ShellService.playingUids(): Map<Int, Set<String>>? {
         val rows = configs.map { (uidOf.invoke(it) as Int) to (stateOf.invoke(it) as Int) }
         if (rows.any { it.first < 0 }) null
         else rows.filter { it.second == AppsAfterTask.PLAYER_STATE_STARTED }.map { it.first }.toSet()
-    }.onFailure { Log.w(TAG, "playback configurations unavailable", it) }.getOrNull()
+    }.onFailure { MikaLog.w(TAG, "playback configurations unavailable", it) }.getOrNull()
         ?: sh("dumpsys", "audio").takeIf { it.first == 0 }?.second?.let(AppsAfterTask::playingUids)
         ?: return null
     return uids.associateWith { uid ->
@@ -212,7 +213,7 @@ internal fun ShellService.keepBehind(row: Any): Behind {
     if (placed) return Behind.OK
     // 别把它留在隐藏状态;取消隐藏后在上面的,交给 settleBehind 再排到后面。
     if (transact { wct -> wctCall(wct, "setHidden", token, false) }) return Behind.OK
-    Log.w(TAG, "task $id is still hidden on the main screen; resumeKept will unhide it")
+    MikaLog.w(TAG, "task $id is still hidden on the main screen; resumeKept will unhide it")
     return Behind.HIDDEN
 }
 
@@ -252,10 +253,10 @@ internal fun ShellService.settleBehind(moved: Set<Int>): SettleBehind.Plan.Done?
             }
         }
     }
-    if (done.fallback.isNotEmpty()) Log.w(TAG, "moved tasks ${done.fallback} are still visible on the main screen after ${SettleBehind.TIMEOUT_MS}ms")
+    if (done.fallback.isNotEmpty()) MikaLog.w(TAG, "moved tasks ${done.fallback} are still visible on the main screen after ${SettleBehind.TIMEOUT_MS}ms")
     done
 } catch (t: Throwable) {
-    Log.e(TAG, "cannot watch moved tasks settle on the main screen", t)
+    MikaLog.e(TAG, "cannot watch moved tasks settle on the main screen", t)
     null
 }
 
@@ -265,7 +266,7 @@ internal fun ShellService.sendToBack(ids: Set<Int>) {
     for (row in tasksOn(Display.DEFAULT_DISPLAY)) {
         val id = idField.getInt(row)
         if (id !in ids) continue
-        Log.w(TAG, "moved task $id is still visible on the main screen, sending it back")
+        MikaLog.w(TAG, "moved task $id is still visible on the main screen, sending it back")
         val token = runCatching { TASK_INFO.getField("token").get(row) }.getOrNull() ?: continue
         transact { wct -> wctCall(wct, "reorder", token, false) }
     }
@@ -278,7 +279,7 @@ internal fun ShellService.moveRoot(taskId: Int, displayId: Int): Boolean = moveT
 internal fun ShellService.removeTask(taskId: Int): Boolean = try {
     taskManager.javaClass.getMethod("removeTask", Int::class.java).invoke(taskManager, taskId) as Boolean
 } catch (t: Throwable) {
-    Log.w(TAG, "removeTask unavailable, falling back to am", t)
+    MikaLog.w(TAG, "removeTask unavailable, falling back to am", t)
     exec("am", "stack", "remove", "$taskId") == 0
 }
 
@@ -291,7 +292,7 @@ internal fun ShellService.transact(build: (Any) -> Unit): Boolean = try {
     controller.javaClass.methods.first { it.name == "applyTransaction" && it.parameterTypes.size == 1 }.invoke(controller, wct)
     true
 } catch (t: Throwable) {
-    Log.w(TAG, "window container transaction failed", t)
+    MikaLog.w(TAG, "window container transaction failed", t)
     false
 }
 
@@ -332,7 +333,7 @@ internal fun ShellService.resumeKept(displayId: Int, packageName: String, userId
     // 收尾时没来得及取消隐藏的,挪回来补一次。
     val token = runCatching { TASK_INFO.getField("token").get(row) }.getOrNull()
     if (token != null && !transact { wct -> wctCall(wct, "setHidden", token, false) }) {
-        Log.w(TAG, "task $id is still hidden after moving it back to display $displayId")
+        MikaLog.w(TAG, "task $id is still hidden after moving it back to display $displayId")
     }
     synchronized(kept) { kept.remove(id) }
     return true
@@ -377,6 +378,6 @@ internal fun ShellService.topTaskUid(displayId: Int): Int? = try {
             .invoke(pm, pkg, 0, user) as Int
     }
 } catch (t: Throwable) {
-    Log.w(TAG, "resolve top task uid on display $displayId failed", t)
+    MikaLog.w(TAG, "resolve top task uid on display $displayId failed", t)
     null
 }

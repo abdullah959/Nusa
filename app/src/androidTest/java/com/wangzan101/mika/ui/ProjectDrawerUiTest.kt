@@ -24,7 +24,10 @@ import com.wangzan101.mika.ChineseUi
 import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.chat.DeleteImpact
 import com.wangzan101.mika.chat.ProjectDeleteImpact
+import com.wangzan101.mika.chat.ProjectEnvStore
 import com.wangzan101.mika.chat.ProjectStore
+import com.wangzan101.mika.chat.ui.ProjectEnvDialog
+import com.wangzan101.mika.settings.KeyCipher
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.settings.Prerequisites
@@ -68,15 +71,15 @@ class ProjectDrawerUiTest {
 
     private val actions = object : TaskActions {
         override fun start(goal: String, conversationId: String) {}
-        override fun cancel() {}
-        override fun resume() {}
-        override fun takeOver() {}
-        override fun handBack() {}
-        override fun finishedMyself() {}
-        override fun skip() {}
-        override fun answer(text: String) {}
-        override fun approve(key: Int) {}
-        override fun decline(key: Int) {}
+        override fun cancelIn(conversationId: String) {}
+        override fun resumeIn(conversationId: String) {}
+        override fun takeOverIn(conversationId: String) {}
+        override fun handBackIn(conversationId: String) {}
+        override fun finishedMyselfIn(conversationId: String) {}
+        override fun skipIn(conversationId: String) {}
+        override fun answerIn(conversationId: String, text: String) {}
+        override fun approveIn(conversationId: String, key: Int) {}
+        override fun declineIn(conversationId: String, key: Int) {}
     }
 
     private fun vm(
@@ -122,6 +125,45 @@ class ProjectDrawerUiTest {
         context.getSharedPreferences("drawer_nav", android.content.Context.MODE_PRIVATE).edit().clear().commit()
     }
 
+    @Test fun projectEnvClearCanRetryAfterDirectoryBecomesWritable() {
+        val dir = File(context.cacheDir, "project-env-" + UUID.randomUUID())
+        val project = projects.create("Demo").getOrThrow()
+        val cipher = object : KeyCipher {
+            override fun encrypt(plain: ByteArray) = plain
+            override fun decrypt(data: ByteArray) = data
+        }
+        val env = ProjectEnvStore(dir, cipher)
+        val original = mapOf("REGION" to "north")
+        var dismissed = false
+        try {
+            env.set(project.id, original).getOrThrow()
+            compose.setContent { ProjectEnvDialog(project, env) { dismissed = true } }
+            val field = compose.onNodeWithTag("project-env-field")
+            val save = compose.onNodeWithTag("confirm-project-env")
+            field.performTextReplacement("invalid")
+            save.performClick()
+            compose.onNodeWithText(context.getString(R.string.drawer_project_env_invalid, "1")).assertExists()
+
+            field.performTextReplacement("")
+            assertTrue(dir.setWritable(false, false))
+            save.performClick()
+            compose.onNodeWithText(context.getString(R.string.device_access_save_failed)).assertExists()
+            assertTrue(!dismissed)
+            assertEquals(original, env.get(project.id))
+            assertEquals(original, ProjectEnvStore(dir, cipher).get(project.id))
+
+            assertTrue(dir.setWritable(true))
+            save.performClick()
+            compose.waitForIdle()
+            assertTrue(dismissed)
+            assertTrue(env.get(project.id).isEmpty())
+            assertTrue(ProjectEnvStore(dir, cipher).get(project.id).isEmpty())
+        } finally {
+            dir.setWritable(true)
+            dir.deleteRecursively()
+        }
+    }
+
     @Test fun createProjectShowsPillAndSupportsQuickNewChatFromHeader() {
         val vm = vm()
         show(vm, drawerOpen = true)
@@ -144,6 +186,9 @@ class ProjectDrawerUiTest {
 
         compose.onNodeWithContentDescription("菜单").performClick()
         compose.onNode(hasTestTag("project-header") and hasText("Nusa 研发")).assertExists()
+        // 有了项目,「更多」里不再有新建项目,入口是「项目」标题旁的「+」
+        compose.onNodeWithTag("drawer-new-project").assertDoesNotExist()
+        compose.onNodeWithTag("drawer-projects-new").assertExists()
         compose.onNode(hasTestTag("project-new-chat") and hasAnyAncestor(hasTestTag("drawer"))).performClick()
         compose.waitForIdle()
 
@@ -169,10 +214,10 @@ class ProjectDrawerUiTest {
         fun bounds(node: androidx.compose.ui.test.SemanticsMatcher) = compose.onAllNodes(node, useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
         val drawer = bounds(hasTestTag("drawer"))
         fun fromLeft(node: androidx.compose.ui.test.SemanticsMatcher) = (bounds(node).left - drawer.left).value
-        val navText = context.getString(R.string.file_library_title)
+        val navText = context.getString(R.string.recommendations_title)
         val second = fromLeft(hasTestTag("project-name"))
         assertEquals(60f, second, 0.5f)
-        assertEquals(second, fromLeft(hasText(navText) and hasAnyAncestor(hasTestTag("drawer-files"))), 0.5f)
+        assertEquals(second, fromLeft(hasText(navText) and hasAnyAncestor(hasTestTag("drawer-saved-tasks"))), 0.5f)
         assertEquals(second, fromLeft(hasText("成员聊天") and hasAnyAncestor(hasTestTag("conversation-row"))), 0.5f)
         assertEquals(24f, fromLeft(hasText("独立对话") and hasAnyAncestor(hasTestTag("conversation-row"))), 0.5f)
         compose.onAllNodes(hasTestTag("conversation-time"), useUnmergedTree = true).fetchSemanticsNodes().forEach {

@@ -59,10 +59,13 @@ internal class AppOpening(private val screen: AndroidScreen) {
         // 画面新鲜度从这次启动开始算:之后的截图、认字只认这之后到的帧(见 FrameFreshness)
         val startedAt = System.nanoTime()
         screen.beforeOpen(packageName, user)
-        fun launch() = when {
-            user != null -> screen.shell.startAppInUser(id, packageName, user, cold)
-            cold -> screen.shell.restartApp(id, packageName)
-            else -> screen.shell.startApp(id, packageName)
+        fun launch(): Int {
+            screen.markEventClock()
+            return when {
+                user != null -> screen.shell.startAppInUser(id, packageName, user, cold)
+                cold -> screen.shell.restartApp(id, packageName)
+                else -> screen.shell.startApp(id, packageName)
+            }
         }
         var code = launch()
         val retryUntil = SystemClock.uptimeMillis() + AndroidScreen.IN_USE_RETRY_MS
@@ -99,6 +102,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
         val id = screen.display.get().displayId
         val startedAt = System.nanoTime()
         screen.beforeOpen(packageName, null)
+        screen.markEventClock()
         val code = runCatching { screen.shell.startShare(id, packageName, text) }.getOrDefault(ShellService.START_ERROR)
         if (code != ShellService.START_OK) screen.notOpened(packageName, null)
         when (code) {
@@ -144,6 +148,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
         val id = screen.display.get().displayId
         val startedAt = System.nanoTime()
         screen.beforeOpen(packageName, null)
+        screen.markEventClock()
         val code = runCatching { screen.shell.startShareFile(id, packageName, share.uri.toString(), share.mime, text.orEmpty()) }
             .getOrDefault(ShellService.START_ERROR)
         if (code != ShellService.START_OK) screen.notOpened(packageName, null)
@@ -166,6 +171,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
         val before = if (screen.hasDisplay) screen.topWindowPackage().takeIf { it != screen.chooserPackage } else null
         val id = screen.display.get().displayId
         val startedAt = System.nanoTime()
+        screen.markEventClock()
         when (runCatching { screen.shell.startSystemAction(id, intent, null) }.getOrDefault(ShellService.START_ERROR)) {
             ShellService.START_OK -> Unit
             ShellService.START_INVALID_LINK -> return@withContext ActionResult.Failed("own_page_not_allowed")
@@ -200,7 +206,7 @@ internal class AppOpening(private val screen: AndroidScreen) {
         val deadline = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS
         // 系统先问打开哪一个时 App 不会自己到前台:看到选择框就不再干等
         while (!launched() && screen.chooserOf(packageName, before) == null && picker() == null && SystemClock.uptimeMillis() < deadline) delay(AndroidScreen.POLL_MS)
-        screen.waitStable(AndroidScreen.SETTLE_CAP_MS)
+        screen.settleOpened()
         val onTop = launched()
         val task = if (onTop) screen.shell.topTaskId(screen.displayId) else -1
         screen._target.value = AndroidScreen.TargetApp(packageName, task, if (task >= 0) screen.userOf(task) else user ?: -1)
@@ -262,16 +268,17 @@ internal class AppOpening(private val screen: AndroidScreen) {
             val targets = chooserTargets(packageName, before) ?: break
             if (tried >= targets.size) break
             val (x, y) = targets[tried++]
+            screen.markEventClock()
             if (!runCatching { screen.shell.injectTap(screen.displayId, x, y) }.getOrDefault(false)) break
             val deadline = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS
             while (screen.foregroundTaskPackage() != packageName && SystemClock.uptimeMillis() < deadline) delay(AndroidScreen.POLL_MS)
-            screen.waitStable(AndroidScreen.SETTLE_CAP_MS)
+            screen.settleOpened()
             if (screen.foregroundTaskPackage() != packageName) break
             opened()?.let { return it }
             shown = screen.userOf(topTask())
             Log.i(AndroidScreen.TAG, "chooser option $tried opened user $shown, not the requested $user")
             screen.injectKey(KeyEvent.KEYCODE_BACK)
-            screen.waitStable(AndroidScreen.SETTLE_CAP_MS)
+            screen.settleOpened()
             if (tried >= targets.size) break
             if (runCatching { screen.shell.startAppInUser(screen.displayId, packageName, user, false) }.getOrDefault(ShellService.START_ERROR) != ShellService.START_OK) break
             val until = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS

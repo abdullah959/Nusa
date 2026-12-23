@@ -156,7 +156,7 @@ internal fun CallVoiceScreen(runtime: CallRuntime, onBack: () -> Unit, onOpenSer
                 val speak = s.callTts ?: s.tts
                 GroupLabel(stringResource(R.string.call_mode_speak))
                 VoiceOptionList(
-                    voiceOptions(VoiceCapability.TTS, snapshot, providers).filter { it.ref != TtsSelectionController.SYSTEM_TTS_REF },
+                    voiceOptions(VoiceCapability.TTS, snapshot, providers, s.callTts).filter { it.ref != TtsSelectionController.SYSTEM_TTS_REF },
                     speak, stringResource(R.string.voice_try_tts), viewModel,
                     onPick = { option -> run { runtime.selectPhoneVoice(CallEngine.Standard, s.callStt, viewModel.ensureInCatalog(option), "") } },
                     onTest = { option -> viewModel.tryChoice(option, sample) },
@@ -214,7 +214,7 @@ private fun RealtimeForCalls(
     val effective = own ?: s.realtime
     GroupLabel(stringResource(R.string.call_mode_realtime_model))
     VoiceOptionList(
-        voiceOptions(VoiceCapability.REALTIME, snapshot, providers), effective, stringResource(R.string.voice_try_realtime), viewModel,
+        voiceOptions(VoiceCapability.REALTIME, snapshot, providers, own), effective, stringResource(R.string.voice_try_realtime), viewModel,
         onPick = { option -> run { runtime.selectCallVoice(viewModel.ensureInCatalog(option)) } },
         onTest = { option -> viewModel.tryChoice(option, "") },
         pickable = { !busy },
@@ -288,9 +288,3 @@ internal fun CallAudioScreen(
         }
     }
 }
-
-/** The route shown on the audio row. */
-@Composable
-internal fun callAudioSummary(config: CallConfig): String = stringResource(
-    if (config.audioMode == CallAudioMode.DIRECT) R.string.calls_audio_direct else R.string.calls_audio_redirect,
-)

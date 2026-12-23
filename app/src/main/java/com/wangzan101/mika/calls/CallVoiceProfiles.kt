@@ -18,11 +18,12 @@ import java.util.UUID
 enum class CallVoiceProtocol {
     VOLC_DUPLEX,
     OPENAI_REALTIME,
+    GEMINI_LIVE,
     ;
 
-    /** The in-app call needs a bidirectional realtime dialogue with tool calls; both protocols carry one. */
+    /** The in-app call needs a bidirectional realtime dialogue with tool calls; tool calls ride on VOLC_DUPLEX and OPENAI_REALTIME only. */
     val supportsInAppCall: Boolean get() = when (this) {
-        VOLC_DUPLEX, OPENAI_REALTIME -> true
+        VOLC_DUPLEX, OPENAI_REALTIME, GEMINI_LIVE -> true
     }
 }
 

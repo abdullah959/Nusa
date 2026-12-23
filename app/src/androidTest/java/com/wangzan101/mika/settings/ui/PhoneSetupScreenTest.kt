@@ -1,5 +1,6 @@
 package com.wangzan101.mika.settings.ui
 
+import com.wangzan101.mika.cap.phone.setup.PhoneSetupCopy
 import com.wangzan101.mika.core.device.shell.HelperRestart
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +49,10 @@ class PhoneSetupScreenTest {
         assistDeveloperOptions: Boolean = false,
         assistAccessibility: Boolean = false,
         assistFailed: Boolean = false,
+        screen: SetupScreen = SetupScreen.Checklist,
+        progress: AutoProgress = AutoProgress(),
+        retry: Boolean = false,
+        usbCommand: String? = null,
     ) = compose.setContent {
         PhoneSetupContent(
             view = PhoneSetupFlow.view(inputs),
@@ -71,7 +76,72 @@ class PhoneSetupScreenTest {
             onManualDeveloperOptions = { calls += "manual developer" },
             assistAccessibility = assistAccessibility,
             assistFailed = assistFailed,
+            screen = screen,
+            progress = progress,
+            onStartAssist = { calls += "assist" },
+            onManual = { calls += "manual" },
+            onRetryAssist = if (retry) ({ calls += "retry" }) else null,
+            usbCommand = usbCommand,
+            onCopyUsbCommand = { calls += "copy" },
         )
+    }
+
+    private val a11yFirst = SetupInputs(false, false, BuiltinShellStatus.NotPaired, accessibility = false, accessibilityFirst = true, accessibilityConfirmationPending = true)
+
+    /** 开始:一句话,主按钮打开无障碍;「⋯」里能改成手动设置;「稍后再说」离开。 */
+    @Test
+    fun startScreenOpensAccessibilityAndOffersManualInMenu() {
+        show(a11yFirst, screen = SetupScreen.Start)
+        compose.onNodeWithTag("setup-start").assertIsDisplayed()
+        compose.onNodeWithText(PhoneSetupCopy.step(SetupStep.DeveloperOptions).title).assertDoesNotExist()
+        compose.onNodeWithTag("setup-action").performClick()
+        compose.onNodeWithTag("setup-more").performClick()
+        compose.onNodeWithText(InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.phone_manual)).performClick()
+        compose.onNodeWithTag("setup-later").performClick()
+        assertEquals(listOf("step Accessibility", "manual", "close"), calls)
+    }
+
+    /** 无障碍开好回来:点「开始自动设置」才开始替用户点。 */
+    @Test
+    fun readyScreenStartsAutomaticSetup() {
+        show(a11yFirst.copy(accessibility = true), screen = SetupScreen.Ready)
+        compose.onNodeWithTag("setup-ready").assertIsDisplayed()
+        compose.onNodeWithTag("setup-start-assist").performClick()
+        assertEquals(listOf("assist"), calls)
+    }
+
+    /** 自动设置中:列出几项进度,没有无线调试时最后一项是用电脑启动;「停下」改成手动。 */
+    @Test
+    fun runningScreenShowsProgressAndCanStop() {
+        show(a11yFirst.copy(accessibility = true), screen = SetupScreen.Running, progress = AutoProgress(developerOptions = true, computer = true))
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        compose.onNodeWithTag("setup-run-list").assertIsDisplayed()
+        compose.onNodeWithText(ctx.getString(R.string.phone_run_computer)).assertIsDisplayed()
+        compose.onNodeWithText(ctx.getString(R.string.phone_run_wireless)).assertDoesNotExist()
+        compose.onNodeWithTag("setup-stop-assist").performClick()
+        assertEquals(listOf("manual"), calls)
+    }
+
+    /** 没有无线调试:一屏写清用电脑运行一次,命令能复制,底部在等电脑。 */
+    @Test
+    fun computerScreenGivesTheCommand() {
+        show(
+            SetupInputs(true, null, BuiltinShellStatus.NotPaired, wirelessMissing = true), screen = SetupScreen.Computer,
+            usbCommand = "adb shell sh /sdcard/usb-start.sh",
+        )
+        compose.onNodeWithTag("setup-computer").assertIsDisplayed()
+        compose.onNodeWithTag("setup-waiting").assertIsDisplayed()
+        compose.onNodeWithTag("setup-usb-copy").performScrollTo().performClick()
+        assertEquals(listOf("copy"), calls)
+    }
+
+    /** 自动没成转手动:上面一句说明,底部「再试一次自动设置」。 */
+    @Test
+    fun manualChecklistOffersRetry() {
+        show(SetupInputs(false, false, BuiltinShellStatus.NotPaired), assistFailed = true, retry = true)
+        compose.onNodeWithTag("setup-assist-failed").assertIsDisplayed()
+        compose.onNodeWithTag("setup-retry-assist").performClick()
+        assertEquals(listOf("retry"), calls)
     }
 
     /** 连不上:「稍后再说」还在,能照着「无线调试」页面填端口;填错当场提示,不去连。 */
@@ -326,10 +396,10 @@ class PhoneSetupScreenTest {
     }
 
     @Test
-    fun successKeepsChecklistAndWaitsForTheDoneButton() {
+    fun successShowsOneScreenAndWaitsForTheDoneButton() {
         show(SetupInputs(true, true, BuiltinShellStatus.Running))
         compose.onNodeWithText(PhoneSetupCopy.SUCCESS_LINE).assertIsDisplayed()
-        compose.onNodeWithText(PhoneSetupCopy.step(SetupStep.DeveloperOptions).title).assertIsDisplayed()
+        compose.onNodeWithText(PhoneSetupCopy.step(SetupStep.DeveloperOptions).title).assertDoesNotExist()
         compose.onNodeWithText(PhoneSetupCopy.successNote(HelperRestart.None)).assertIsDisplayed()
         compose.onNodeWithText(PhoneSetupCopy.SUCCESS_DONE).assertIsDisplayed()
         assertEquals(emptyList<String>(), calls)

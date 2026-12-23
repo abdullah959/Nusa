@@ -7,14 +7,18 @@ import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
 import com.wangzan101.mika.core.device.shell.BuiltinShellFix
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 import com.wangzan101.mika.core.device.shell.PhoneSetupFlow
-import com.wangzan101.mika.ui.MainActivity
+import com.wangzan101.mika.cap.phone.shell.SystemIntents
 
-/** 自动协助的结果:[Done] 做完或不用做;[Stopped] 用户离开了设置或无障碍断了,没去点;[Failed] 点到一半没找到要点的地方。 */
-internal enum class AssistOutcome { Done, Stopped, Failed }
+/**
+ * 自动协助的结果:[Done] 做完或不用做;[Stopped] 用户离开了设置或无障碍断了,没去点;[Failed] 点到一半没找到要点的地方;
+ * [NeedsComputer] 系统里没有无线调试:开发者选项和 USB 调试已经打开,剩下的要用电脑运行一次启动命令。
+ */
+internal enum class AssistOutcome { Done, Stopped, Failed, NeedsComputer }
 
 /**
  * 用户点了一次自动协助:替用户点开开发者选项、USB 调试和配对窗口,系统弹出的确认仍由用户自己点。
- * 中途没成([AssistOutcome.Failed])时,如果还停在系统设置里,就把 Mika 叫回前台,引导页退回手动步骤。
+ * 系统里没有无线调试时开完 USB 调试就停([AssistOutcome.NeedsComputer]),引导页换成用电脑启动。
+ * 中途没成([AssistOutcome.Failed])或要用电脑时,如果还停在系统设置里,就把 Mika 叫回前台。
  */
 internal suspend fun runAssistedDeveloperSetup(
     phone: PhoneServices,
@@ -23,8 +27,8 @@ internal suspend fun runAssistedDeveloperSetup(
     profile: DeveloperOptionsProfile,
 ): AssistOutcome {
     val outcome = assist(phone, source, service, profile)
-    if (outcome == AssistOutcome.Failed && DeveloperOptionsNavigator.hasForegroundSettings(service)) {
-        runCatching { service.startActivity(Intent(service, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    if ((outcome == AssistOutcome.Failed || outcome == AssistOutcome.NeedsComputer) && DeveloperOptionsNavigator.hasForegroundSettings(service)) {
+        runCatching { service.startActivity(Intent().setClassName(service, SystemIntents.MAIN_PAGE_CLASS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
     return outcome
 }
@@ -67,6 +71,8 @@ private suspend fun assist(
             from = service
         }
         if (!needsPairing()) return AssistOutcome.Done
+        // 没有无线调试的系统:配对这条路走不通,剩下的交给电脑
+        if (DeveloperSettings.wirelessDebuggingMissing(resolver)) return AssistOutcome.NeedsComputer
         if (!canContinue(from)) return AssistOutcome.Stopped
         if (!openSetupSettings(from, DeveloperSettings.wirelessDebuggingPage())) return AssistOutcome.Failed
         phone.pairing.begin()

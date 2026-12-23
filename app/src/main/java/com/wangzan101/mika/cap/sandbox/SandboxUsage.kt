@@ -1,7 +1,5 @@
 package com.wangzan101.mika.cap.sandbox
 
-import com.wangzan101.mika.chat.ConversationSummary
-import com.wangzan101.mika.chat.Project
 import java.nio.file.Files
 
 /**
@@ -17,6 +15,12 @@ data class WorkspaceUsage(
     val projectId: String? = null,
 )
 
+/** 工作区所属的对话:编号、标题、所属项目(独立对话为 null)。 */
+data class WorkspaceConversation(val id: String, val title: String, val projectId: String? = null)
+
+/** 工作区所属的项目:编号和名字。 */
+data class WorkspaceProject(val id: String, val name: String)
+
 /** 文件与计算环境占的空间:运行环境、技能、各工作区(大的在前)。 */
 data class SandboxUsage(val runtime: Long, val skills: Long, val workspaces: List<WorkspaceUsage>) {
     val workspacesTotal: Long get() = workspaces.sumOf { it.bytes }
@@ -31,11 +35,11 @@ data class SandboxUsage(val runtime: Long, val skills: Long, val workspaces: Lis
 class SandboxUsageReader(
     private val dirs: SandboxDirs,
     /** 存着的对话(编号、标题和所属项目)。 */
-    private val conversations: () -> List<ConversationSummary>,
+    private val conversations: () -> List<WorkspaceConversation>,
     /** 有任务在跑或排队的对话。 */
     private val active: () -> Collection<String>,
     /** 存着的项目列表(编号和名字)。 */
-    private val projects: () -> List<Project> = { emptyList() },
+    private val projects: () -> List<WorkspaceProject> = { emptyList() },
     private val resolveWorkspace: ((String) -> WorkspaceKey)? = null,
 ) {
     /** 读一遍磁盘;工作区可能有很多文件,要在后台线程调。 */
@@ -81,7 +85,7 @@ class SandboxUsageReader(
     }
 
     private fun busyDirs(
-        convList: List<ConversationSummary> = conversations(),
+        convList: List<WorkspaceConversation> = conversations(),
         projIds: Set<String> = projects().map { it.id }.toSet(),
     ): Set<String> {
         val resolver = resolveWorkspace

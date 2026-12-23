@@ -136,7 +136,7 @@ class VoiceCallPageTest {
         private var count = 0
         val cancelled = mutableListOf<String>()
         @Synchronized
-        override fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome =
+        override fun dispatch(words: String, note: String, parentConversation: String, resultOf: String?): DispatchOutcome =
             DispatchOutcome.Started("t${++count}")
         override fun state(taskId: String): StateFlow<TaskState>? = flows[taskId]
         override fun queuePosition(taskId: String): Int? = null
@@ -191,7 +191,7 @@ class VoiceCallPageTest {
                     scope.launch {
                         typedDeskResult(bridge.dispatchTyped(text)).let {
                             transcript.onAssistant(it)
-                            feed.onAssistant(it, isFinal = true)
+                            feed.onAssistant(it)
                         }
                         session.onLocalReply()
                     }
@@ -201,7 +201,7 @@ class VoiceCallPageTest {
                     if (isFinal) transcript.onUser(text)
                 },
                 onAssistantTranscript = { text, isFinal ->
-                    feed.onAssistant(text, isFinal)
+                    feed.onAssistant(text)
                     if (isFinal) transcript.onAssistant(text)
                 },
                 onAssistantDraft = feed::onAssistantDraft,

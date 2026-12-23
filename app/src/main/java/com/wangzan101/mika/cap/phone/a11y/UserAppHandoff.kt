@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.a11y
 
+import com.wangzan101.mika.device.SystemPackages
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.SystemClock
@@ -28,13 +29,14 @@ internal class UserAppHandoff(private val screen: AndroidScreen) {
         val shell = screen.shell
         val task = runCatching { shell.topTaskId(Display.DEFAULT_DISPLAY) }.getOrDefault(-1)
         val pkg = if (task >= 0) runCatching { shell.packageOfTask(task) }.getOrNull() else null
-        if (pkg == null || pkg == screen.a11y.packageName || pkg in launchers() || pkg == "com.android.systemui") {
+        if (pkg == null || pkg == screen.a11y.packageName || pkg in launchers() || pkg == SystemPackages.SYSTEM_UI) {
             return@withContext ActionResult.Failed(NO_USER_APP,
                 "The user's screen shows no app right now (home screen, Nusa itself, or nothing readable). Ask which app they mean, then open it with phone_launch_app.")
         }
         if (screen.checkOtherTasks && !screen.reserve(pkg)) return@withContext AndroidScreen.IN_USE_BY_OTHER
         screen.ensureDisplay()
         val id = screen.display.get().displayId
+        screen.markEventClock()
         val moved = runCatching { shell.moveTask(task, id) }.getOrDefault(false)
         if (!moved) {
             // 挪不动(系统不让、任务刚没了):退回今天的做法,在 Mika 的屏上打开同一个 App
@@ -45,7 +47,7 @@ internal class UserAppHandoff(private val screen: AndroidScreen) {
         }
         val deadline = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS
         while (runCatching { shell.topTaskId(id) }.getOrDefault(-1) != task && SystemClock.uptimeMillis() < deadline) delay(AndroidScreen.POLL_MS)
-        screen.waitStable(AndroidScreen.SETTLE_CAP_MS)
+        screen.settleOpened()
         adopted = task
         screen.targetPackage = pkg
         screen._target.value = AndroidScreen.TargetApp(pkg, task, screen.userOf(task))

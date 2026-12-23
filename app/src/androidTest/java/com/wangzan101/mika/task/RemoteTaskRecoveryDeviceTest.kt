@@ -7,7 +7,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.core.agent.FailKind
 import com.wangzan101.mika.core.agent.TaskState
-import com.wangzan101.mika.core.mcp.McpTaskTools
 import com.wangzan101.mika.core.remote.RemoteSteer
 import com.wangzan101.mika.core.remote.RemoteOwnership
 import com.wangzan101.mika.core.remote.RemoteTask
@@ -17,9 +16,6 @@ import com.wangzan101.mika.mcp.McpServerState
 import com.wangzan101.mika.settings.McpUsbSettings
 import com.wangzan101.mika.ui.MainActivity
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -60,7 +56,7 @@ class RemoteTaskRecoveryDeviceTest {
     @Test fun versionOneReceiptsUpgradeWithoutLosingResultsOrSingleUseFileRequests() {
         val name = "receipts-migration-" + UUID.randomUUID()
         val now = System.currentTimeMillis()
-        val item = com.wangzan101.mika.chat.SharedFile("result.csv", 3, "Downloads/Nusa", "content://exports/7")
+        val item = com.wangzan101.mika.cap.sandbox.SharedFile("result.csv", 3, "Downloads/Nusa", "content://exports/7")
         val task = RemoteTask("files", "mcp-files", "original goal", now, null)
         try {
             app.openOrCreateDatabase(name, 0, null).use { db ->
@@ -196,10 +192,8 @@ class RemoteTaskRecoveryDeviceTest {
             val conversation = tasks.first().conversation
             chat = conversation
             assertTrue(tasks.all { it.id == id && it.conversation == conversation })
-            val mcp = runBlocking { McpTaskTools(service).call(McpTaskTools.RUN, buildJsonObject {
-                put("goal", goal); put("request_id", id)
-            }) }
-            assertEquals(id, mcp.getValue("task_id").jsonPrimitive.content)
+            // 晚到的重试(和 HTTP 接口同一个入口)拿到的还是这一件
+            assertEquals(id, service.start(goal, null, id).id)
             for ((otherGoal, thread) in listOf("other" to null, goal to conversation)) {
                 val error = runCatching { service.start(otherGoal, thread, id) }.exceptionOrNull() as RemoteTaskError
                 assertEquals(RemoteTaskError.Code.CONFLICT, error.code)

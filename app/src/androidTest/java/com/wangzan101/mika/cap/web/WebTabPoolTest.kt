@@ -278,7 +278,7 @@ class WebTabPoolTest {
     }
 
     @Test
-    fun visitsAreRegisteredAndSiteDataCleared() = runBlocking<Unit> {
+    fun visitsAreRegistered() = runBlocking<Unit> {
         val registry = SiteRegistry(java.io.File(ctx.cacheDir, "pool-sites-${System.nanoTime()}"))
         lateinit var p: WebTabPool
         instr.runOnMainSync {
@@ -290,12 +290,6 @@ class WebTabPoolTest {
             val s = WebScreen(p, "A", host, SystemClock::uptimeMillis)
             s.navigate(fixture("cookie.html"), newTab = false)
             assertEquals(listOf("appassets.androidplatform.net"), registry.list().map { it.host })
-            var cleared = 0
-            instr.runOnMainSync { cleared = p.clearSiteData("appassets.androidplatform.net") }
-            assertTrue("cleared=$cleared", cleared >= 1)
-            assertTrue(registry.list().isEmpty())
-            val left = js(p.current("A")!!, "document.cookie")
-            assertFalse(left, left.contains("mika_test"))
         } finally {
             instr.runOnMainSync { p.close() }
         }

@@ -1,11 +1,12 @@
 package com.wangzan101.mika.cap.phone.shell.adb
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.net.ssl.SSLSockets
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.util.Log
+import com.wangzan101.mika.BuildConfig
 import com.wangzan101.mika.core.device.adb.AdbIdentity
 import com.wangzan101.mika.core.device.adb.AdbIdentitySource
 import com.wangzan101.mika.core.device.adb.AdbKeyStore
@@ -17,6 +18,11 @@ import java.security.KeyStore
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.net.ssl.SSLException
+
+internal fun adbPairingName(applicationId: String, model: String): String {
+    val suffix = applicationId.substringAfter("com.wangzan101.mika.", "")
+    return if (suffix.isEmpty()) "mika@$model" else "mika-$suffix@$model"
+}
 
 /** Android 上的 adb 身份与 TLS:钥匙用 Keystore 里的 AES 密钥包装后放在 App 私有目录;导出密钥走平台 TLS。 */
 object AndroidAdb {
@@ -35,7 +41,9 @@ object AndroidAdb {
 
     /** 本进程唯一的一份身份来源:配对和连接都从这里拿,拿到的是同一把钥匙。 */
     fun identities(context: Context): AdbIdentitySource = source ?: synchronized(this) {
-        source ?: AdbIdentitySource(keyStore(context), { "mika@${Build.MODEL}" }) { msg, e -> Log.w(TAG, msg, e) }.also { source = it }
+        source ?: AdbIdentitySource(keyStore(context), { adbPairingName(BuildConfig.APPLICATION_ID, Build.MODEL) }) { msg, e ->
+            MikaLog.w(TAG, msg, e)
+        }.also { source = it }
     }
 
     /** 连接用的身份;存着的钥匙读不出时抛 [com.wangzan101.mika.core.device.adb.AdbKeyUnreadableException]。 */

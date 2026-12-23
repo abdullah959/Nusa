@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.setup
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.util.Log
 import android.view.Display
@@ -34,7 +35,7 @@ internal object PairingCodeReader {
 
     suspend fun run(context: Context, control: BuiltinShellControl, coordinator: PairingCoordinator) {
         val settings = SystemPickers.settingsPackage(context.packageManager) ?: run {
-            Log.w(TAG, "no system settings app found; not reading the code")
+            MikaLog.w(TAG, "no system settings app found; not reading the code")
             return
         }
         val tried = mutableSetOf<String>()

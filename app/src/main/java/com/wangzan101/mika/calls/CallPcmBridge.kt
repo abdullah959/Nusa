@@ -6,6 +6,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -22,6 +23,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.ConcurrentHashMap
 
 private const val PLAYBACK_PROGRESS_MS = 100L
 
@@ -58,14 +60,23 @@ internal class CallPcmBridge(
         val assistantText = StringBuilder()
         val farewell = CallFarewellPlayback()
         val finished = CompletableDeferred<Unit>()
-        var toolJob: Job? = null
+        val toolJobs = ConcurrentHashMap<String, Job>()
+        var dtmfToolJob: Job? = null
+        fun launchTool(callId: String, block: suspend () -> Unit): Job {
+            val job = launch(start = CoroutineStart.LAZY) { block() }
+            toolJobs[callId] = job
+            job.invokeOnCompletion { toolJobs.remove(callId, job) }
+            job.start()
+            return job
+        }
         // 最近一次清空以来交给播放的字节数和清空段号;清空时先归零字节数再换段号,进度轮询前后段号一致才采信
         val outputSent = AtomicLong()
         val outputEpoch = AtomicLong()
         var farewellWaiter: Job? = null
         fun cancelFarewellWaiter() { farewellWaiter?.cancel(); farewellWaiter = null }
         fun checkFarewell() {
-            if (toolJob?.isActive == true) return
+            // 只有拨号键要等它按完;前台工具不挡自然挂断,它做完不会再来查一次
+            if (dtmfToolJob != null) return
             val fence = farewell.takeFence() ?: return
             farewellWaiter = launch {
                 if (awaitFarewellDrain(fence) && commitDrainedFarewell(commitFarewell)) finished.complete(Unit)
@@ -203,6 +214,9 @@ internal class CallPcmBridge(
                                 flushAssistantText(completed = true)
                                 checkFarewell()
                             }
+                            is VolcRealtimeEvent.ToolCallCancellation -> {
+                                event.callIds.forEach { toolJobs[it]?.cancel() }
+                            }
                             is VolcRealtimeEvent.FunctionCall -> {
                                 // Tool execution must not block the microphone or incoming audio/events.
                                 // A function request invalidates any pending natural-hangup candidate.
@@ -210,12 +224,14 @@ internal class CallPcmBridge(
                                 farewell.cancelCandidate()
                                 if (callToolRoute(event.name) == CallToolRoute.Desk) {
                                     // 前台工具立刻返回(请示主人不等回复),也放在旁边跑,不挡音频
-                                    launch {
+                                    launchTool(event.callId) {
                                         val result = try {
                                             desk?.invoke(event.name, event.arguments) ?: buildJsonObject { put("status", "unsupported") }
                                         } catch (cancelled: CancellationException) { throw cancelled }
                                         catch (_: Exception) { buildJsonObject { put("status", "failed") } }
-                                        if (!session.sendToolResult(event.callId, result)) throw CallMediaFailure(CallMsg.DESK_RESULT_FAILED())
+                                        if (!session.sendToolResult(event.callId, result) && !session.isToolCallCancelled(event.callId)) {
+                                            throw CallMediaFailure(CallMsg.DESK_RESULT_FAILED())
+                                        }
                                     }
                                     return@collect
                                 }
@@ -227,21 +243,27 @@ internal class CallPcmBridge(
                                         put("requested_digits", result.requestedDigits)
                                         put("remote_confirmed", false)
                                         put("next", "Wait for the next phone prompt; never retry uncertain or partial input automatically.")
-                                    })) throw CallMediaFailure(CallMsg.DTMF_RESULT_FAILED())
+                                    }) && !session.isToolCallCancelled(event.callId)) {
+                                        throw CallMediaFailure(CallMsg.DTMF_RESULT_FAILED())
+                                    }
                                 }
                                 if (digits.isEmpty() || digits.length > 32 ||
                                     digits.any { it !in "0123456789*#" }) {
                                     reply(CallDtmfResult.rejected("invalid_digits"))
-                                } else if (toolJob?.isActive == true) {
+                                } else if (dtmfToolJob != null) { // 被取消的那次还没停下来也算在按
                                     reply(CallDtmfResult.rejected("busy", digits.length))
                                 } else {
-                                    toolJob = launch {
+                                    val job = launchTool(event.callId) {
                                         val result = try { sendDtmf(digits) }
                                         catch (cancelled: CancellationException) { throw cancelled }
                                         catch (_: Exception) { CallDtmfResult.rejected("execution_uncertain", digits.length) }
                                         // No raw entered identifiers are copied into transcripts or diagnostics.
                                         reply(result)
                                         farewell.cancelCandidate()
+                                    }
+                                    dtmfToolJob = job
+                                    job.invokeOnCompletion {
+                                        if (dtmfToolJob === job) dtmfToolJob = null
                                     }
                                 }
                             }
@@ -262,7 +284,8 @@ internal class CallPcmBridge(
                 eventReader.cancelAndJoin()
             } finally {
                 cancelFarewellWaiter()
-                toolJob?.cancel()
+                toolJobs.values.forEach { it.cancel() }
+                toolJobs.clear()
                 progress?.cancel()
                 eventReader.cancel()
             }

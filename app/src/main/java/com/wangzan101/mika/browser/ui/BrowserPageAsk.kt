@@ -1,10 +1,10 @@
 package com.wangzan101.mika.browser.ui
 
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.R
 import com.wangzan101.mika.i18n.tr
 import android.content.Context
 import android.graphics.Rect
-import android.util.Log
 import android.view.ActionMode
 import android.view.Menu
 import android.view.MenuItem
@@ -362,7 +362,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         override fun decline(runKey: String, requestKey: Int) = TaskService.decline(context, requestKey, runKey)
         override fun openMika(conversationId: String) {
             runCatching { context.startActivity(TaskService.openAppIntent(context, conversationId)) }
-                .onFailure { Log.w(TAG, "could not open the conversation", it) }
+                .onFailure { MikaLog.w(TAG, "could not open the conversation", it) }
         }
         override fun zoom(on: Boolean) = Unit
         override fun openInput() = Unit

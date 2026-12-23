@@ -18,6 +18,7 @@ import com.wangzan101.mika.ui.components.PlainListTheme
 import com.wangzan101.mika.ui.theme.MikaTheme
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +30,7 @@ class AppPaceScreenTest {
     @get:Rule val compose = createComposeRule()
 
     private val createdPrefs = mutableListOf<String>()
+    private val globalPicked = mutableListOf<OperatingPace>()
 
     private fun testFlags(initial: Map<String, OperatingPace> = emptyMap()): FeatureFlags {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -48,8 +50,18 @@ class AppPaceScreenTest {
 
     private fun show(flags: FeatureFlags, loadApps: suspend () -> List<Pair<String, String>>) {
         compose.setContent {
-            MikaTheme { PlainListTheme { AppPaceScreen(OperatingPace.FAST, flags, onBack = {}, loadApps = loadApps) } }
+            MikaTheme { PlainListTheme { AppPaceScreen(OperatingPace.FAST, onGlobal = { globalPicked += it }, flags, onBack = {}, loadApps = loadApps) } }
         }
+    }
+
+    /** 页顶是所有 App 的全局三档,点了回调新值;下面才是按应用设置。 */
+    @Test
+    fun globalPaceIsOneChoiceOfThreeOnTop() {
+        show(testFlags()) { emptyList() }
+        compose.onNodeWithText("所有 App").assertIsDisplayed()
+        compose.onNodeWithTag("pace-global-human").performClick()
+        compose.onNodeWithTag("pace-global-fast").performClick()
+        assertEquals(listOf(OperatingPace.HUMAN, OperatingPace.FAST), globalPicked)
     }
 
     /** 读到之前显示「正在读取」;读到后手机上装着的 App 全列出来,没装的(表里有)不列。 */

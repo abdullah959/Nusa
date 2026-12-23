@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.shell
 
+import com.wangzan101.mika.diag.MikaLog
 import android.app.AppOpsManager
 import android.content.ClipData
 import android.content.pm.PackageManager
@@ -48,7 +49,7 @@ internal fun ShellService.putClipText(text: String): Int = synchronized(clipLock
         // Android can silently decline the write. Never paste a clipboard we didn't set.
         if (nowState(text) == ShellClip.Now.Ours) CLIP_SET else CLIP_FAILED
     } catch (t: Throwable) {
-        Log.w(TAG, "setClipText failed", t)
+        MikaLog.w(TAG, "setClipText failed", t)
         CLIP_FAILED
     }
 }
@@ -93,7 +94,7 @@ internal fun ShellService.applyRestore(what: String, ours: String?, putBack: (()
     }
     val after = nowState(ours)
     after != ShellClip.Now.Ours && after != ShellClip.Now.Unreadable
-}.onFailure { Log.w(TAG, "$what failed", it) }.getOrDefault(false)
+}.onFailure { MikaLog.w(TAG, "$what failed", it) }.getOrDefault(false)
 
 /** 剪贴板此刻是不是 Mika 放进去的 [ours];读不到(有内容但取不到)时不当成空的。 */
 internal fun ShellService.nowState(ours: String?): ShellClip.Now {

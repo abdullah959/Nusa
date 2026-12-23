@@ -1,7 +1,7 @@
 package com.wangzan101.mika.cap.phone.shell
 
+import com.wangzan101.mika.diag.MikaLog
 import android.os.Bundle
-import android.util.Log
 import com.wangzan101.mika.cap.OutputCollector
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -44,7 +44,7 @@ internal fun ShellService.sh(vararg cmd: String): Pair<Int, String> {
     val p = try {
         ProcessBuilder(*cmd).redirectErrorStream(true).start()
     } catch (t: Throwable) {
-        Log.w(TAG, "exec ${cmd.joinToString(" ")} failed", t)
+        MikaLog.w(TAG, "exec ${cmd.joinToString(" ")} failed", t)
         return -1 to ""
     }
     val output = AtomicReference("")
@@ -52,7 +52,7 @@ internal fun ShellService.sh(vararg cmd: String): Pair<Int, String> {
         .apply { isDaemon = true; start() }
     if (!p.waitFor(CMD_TIMEOUT_S, TimeUnit.SECONDS)) {
         p.destroyForcibly()
-        Log.w(TAG, "exec ${cmd.joinToString(" ")} timed out")
+        MikaLog.w(TAG, "exec ${cmd.joinToString(" ")} timed out")
         return -1 to ""
     }
     reader.join(READER_JOIN_MS)

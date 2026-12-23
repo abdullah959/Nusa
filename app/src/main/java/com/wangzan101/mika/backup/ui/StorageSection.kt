@@ -20,8 +20,9 @@ import com.wangzan101.mika.backup.StorageUsage
 import com.wangzan101.mika.browser.UserBrowser
 import com.wangzan101.mika.cap.sandbox.SandboxDirs
 import com.wangzan101.mika.cap.sandbox.SandboxUsageReader
+import com.wangzan101.mika.cap.sandbox.WorkspaceConversation
+import com.wangzan101.mika.cap.sandbox.WorkspaceProject
 import com.wangzan101.mika.chat.WorkspaceResolver
-import com.wangzan101.mika.record.RunStore
 import com.wangzan101.mika.settings.ui.SandboxCopy
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
@@ -47,9 +48,9 @@ fun StorageSection() {
     val workspaces = remember {
         SandboxUsageReader(
             SandboxDirs(context),
-            { app.conversations.list(includeArchived = true) },
+            { app.conversations.list(includeArchived = true).map { WorkspaceConversation(it.id, it.title, it.projectId) } },
             { app.taskState.activeConversations.value },
-            { app.projects.projects.value },
+            { app.projects.projects.value.map { WorkspaceProject(it.id, it.name) } },
             WorkspaceResolver.resolver(context),
         )
     }
@@ -66,7 +67,7 @@ fun StorageSection() {
             runCatching {
                 when (item) {
                     StorageItem.WORKSPACES -> workspaces.clearAll()
-                    StorageItem.RUNS -> withContext(Dispatchers.IO) { RunStore(context).clearScreens() }
+                    StorageItem.RUNS -> withContext(Dispatchers.IO) { (context.applicationContext as com.wangzan101.mika.MikaApp).runRecords.clearScreens() }
                     StorageItem.WEBVIEW -> UserBrowser.of(context).clearBrowsingData(history = false, siteData = true, cache = true)
                     else -> Unit
                 }

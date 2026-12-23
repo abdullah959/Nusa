@@ -1,11 +1,11 @@
 package com.wangzan101.mika.assistant
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Bundle
 import android.service.voice.VoiceInteractionSession
-import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import android.widget.Toast
@@ -175,7 +175,7 @@ class AssistantSession(context: Context) : VoiceInteractionSession(context) {
         val bmp = screenshot
         building = scope.async {
             val shot = runCatching { AssistScreen.build(context, st, bmp) }
-                .onFailure { Log.w(TAG, "could not read the screen", it) }.getOrNull()
+                .onFailure { MikaLog.w(TAG, "could not read the screen", it) }.getOrNull()
             if (r != round) return@async
             ui.collecting = false
             shot ?: return@async

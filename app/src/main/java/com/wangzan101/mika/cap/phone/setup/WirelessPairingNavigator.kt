@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.phone.setup
 
+import com.wangzan101.mika.device.SystemPackages
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -13,6 +14,7 @@ import android.view.Display
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
+import com.wangzan101.mika.cap.phone.a11y.injectClick
 import com.wangzan101.mika.cap.phone.a11y.SystemPickers
 import com.wangzan101.mika.cap.phone.a11y.breadthFirst
 import com.wangzan101.mika.cap.phone.a11y.selfAndAncestors
@@ -38,7 +40,7 @@ internal object WirelessPairingNavigator {
     private val pairingTitles = setOf("Pair device with pairing code", "使用配对码配对设备", "输入配对码配对设备", "使用配對碼配對裝置")
     private val switchIds = setOf("android:id/switch_widget", "android:id/checkbox")
     private val dialogIds = setOf("alertTitle", "button1", "button2")
-    private val consentPackages = setOf("android", "com.android.systemui")
+    private val consentPackages = setOf("android", SystemPackages.SYSTEM_UI)
 
     suspend fun openPairing(
         context: Context,
@@ -274,5 +276,8 @@ internal object WirelessPairingNavigator {
     private fun AccessibilityNodeInfo.canScrollForward(): Boolean =
         actionList.any { it.id == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD }
 
-    private fun AccessibilityNodeInfo.runAction(action: Int): Boolean = runCatching { performAction(action) }.getOrDefault(false)
+    private fun AccessibilityNodeInfo.runAction(action: Int): Boolean = runCatching {
+        if (action == AccessibilityNodeInfo.ACTION_CLICK) injectClick(Display.DEFAULT_DISPLAY)
+        else performAction(action)
+    }.getOrDefault(false)
 }

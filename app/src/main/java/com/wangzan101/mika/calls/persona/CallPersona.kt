@@ -32,16 +32,13 @@ data class OwnerItem(val key: String, val value: String, val on: Boolean) {
 
 /**
  * 通话人设设置。只用于中文电话(提示词、人设卡都是中文);别的语言的电话照常,不受影响。
- * - [enabled]:按在用的人设卡和机主资料说话。
- * - [scripted]:外拨带任务的标准通话里,拨号时先让模型写好来意和对方可能的回应、先合成,对方说完由决策服务选句直接播;
- *   没配决策服务时不起作用。
- * - [focus]:标准通话里只接明显是对我们说、和这件事有关的话(对方那边嘈杂时不接旁人说话、电视声)。
+ * - [enabled]:按在用的人设卡和机主资料说话;关着即界面上选了「不用人设」。
+ * 用人设时外拨带任务的标准通话先预备台词(没配决策服务时不起作用),标准通话只接明显是对 Mika 说、和这件事有关的话;
+ * 这两样由 Mika 定,不放开关(旧数据里的 scripted / focus 不再读)。
  */
 @Serializable
 data class CallPersonaConfig(
     val enabled: Boolean = false,
-    val scripted: Boolean = true,
-    val focus: Boolean = true,
     /** 电话里怎么称呼机主,如「王先生」;空着时提示词里说「机主」。 */
     val ownerName: String = "",
     val personas: List<PersonaCard> = PersonaDefaults.cards,
@@ -53,7 +50,7 @@ data class CallPersonaConfig(
     /** 打开且填了的资料。 */
     val profile: List<OwnerItem> get() = owner.filter { it.effective }
 
-    override fun toString() = "CallPersonaConfig(enabled=$enabled, scripted=$scripted, focus=$focus, cards=${personas.size})"
+    override fun toString() = "CallPersonaConfig(enabled=$enabled, cards=${personas.size})"
 }
 
 /** 默认的三张人设卡和机主资料项。卡和资料项名都是中文:人设只用于中文电话。 */

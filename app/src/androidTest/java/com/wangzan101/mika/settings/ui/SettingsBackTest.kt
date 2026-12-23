@@ -58,15 +58,15 @@ class SettingsBackTest {
     }
 
     @Test
-    fun checklistsBackReturnsToRecommendations() {
-        // 常用任务在侧栏,点了直接打开设置里的常用任务页;已存清单在页底,没有流程
-        settings(openPage = SettingsPage.Recommendations)
-        compose.onNodeWithText("流程").assertDoesNotExist()
-
-        open("已存清单")
-        Espresso.pressBack()
-        compose.onNodeWithText("添加常用任务").assertIsDisplayed()
+    fun screenOffSettingsLiveInPhoneOpsOnly() {
+        // 熄屏和锁屏时(自动解锁、电池、精确闹钟)在手机操作里
+        settings(openPage = SettingsPage.PhoneOps)
+        compose.onNodeWithText("熄屏和锁屏时").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("亮屏和解锁").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("电池用量").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("精确闹钟").performScrollTo().assertIsDisplayed()
     }
+
 
     private class TrivialCipher : KeyCipher {
         override fun encrypt(plain: ByteArray) = plain

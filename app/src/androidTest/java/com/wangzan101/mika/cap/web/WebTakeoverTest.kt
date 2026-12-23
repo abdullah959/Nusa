@@ -145,7 +145,7 @@ class WebTakeoverTest {
     @Test
     fun handBackCarriesInputCount() = runBlocking<Unit> {
         openForm()
-        lateinit var counted: com.wangzan101.mika.takeover.HandoverActivity
+        lateinit var counted: com.wangzan101.mika.core.tool.HandoverActivity
         instr.runOnMainSync {
             WebHandover.show(ctx, tab, host, "login", null, waitKey = 1, taskId = "task", onAction = { a ->
                 actions += a

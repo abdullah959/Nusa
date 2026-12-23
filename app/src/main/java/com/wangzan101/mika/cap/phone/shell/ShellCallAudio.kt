@@ -36,44 +36,55 @@ internal class ShellCallAudio(private val context: Context) {
     private var lastStats: Bundle? = null
 
     /** Looks at platform contracts and routing topology without opening an audio stream. */
-    fun probe(mode: Int): Bundle = try {
-        check(Process.myUid() == ShellContext.SHELL_UID) { "Call audio must run as Android shell." }
-        require(mode in AUTO..REDIRECT) { "Unknown cellular audio mode." }
-        val rx = telephonyDevice(AudioManager.GET_DEVICES_INPUTS) != null
-        val tx = telephonyDevice(AudioManager.GET_DEVICES_OUTPUTS) != null
-        val canMute = granted("MODIFY_AUDIO_SETTINGS")
-        val directMissing = listOf("RECORD_AUDIO", "CAPTURE_AUDIO_OUTPUT", "MODIFY_PHONE_STATE")
-            .filterNot(::granted)
-        val direct = canMute && directMissing.isEmpty() && rx && tx
-        val redirectDetail = runCatching {
-            check(Build.VERSION.SDK_INT >= 33) { "PSTN redirection requires Android 13+." }
-            check(granted("CALL_AUDIO_INTERCEPTION")) { "Missing CALL_AUDIO_INTERCEPTION." }
-            RedirectApi() // Resolve the hidden methods without instantiating a builder or stream.
-            val available = AudioManager::class.java.getMethod("isPstnCallAudioInterceptable")
-                .invoke(manager) == true
-            check(available) { "Android audio policy does not expose PSTN interception." }
-        }.exceptionOrNull()?.let(::describe)
-        val redirect = canMute && redirectDetail == null
-        val ready = candidates(mode, direct, redirect).isNotEmpty()
-        Bundle().apply {
-            putBoolean("ready", ready)
-            putBoolean("verified", false)
-            putBoolean("direct", direct)
-            putBoolean("redirect", redirect)
-            putBoolean("telephonyRx", rx)
-            putBoolean("telephonyTx", tx)
-            putInt("uid", Process.myUid())
-            putInt("sdk", Build.VERSION.SDK_INT)
-            putString("reason", when {
-                ready -> ""
-                !canMute -> "Missing MODIFY_AUDIO_SETTINGS."
-                // 两种都给不出才算没准备好(见 candidates),两边的原因都写上
-                else -> "Direct: " + (if (directMissing.isEmpty()) "telephony RX/TX unavailable" else
-                    "missing ${directMissing.joinToString()}") + "; redirect: $redirectDetail"
-            })
+    fun probe(mode: Int): Bundle {
+        // 助手是 root(Shizuku 的 root 模式没降成 shell):通话音讯做不了,标出来让 App 端给用户指路,别只留一句英文。
+        if (Process.myUid() != ShellContext.SHELL_UID) {
+            return Bundle().apply {
+                putBoolean("ready", false)
+                putBoolean("verified", false)
+                putBoolean("active", false)
+                putString("reason", "Call audio must run as Android shell.")
+                putBoolean("needsShell", true)
+            }
         }
-    } catch (e: Exception) {
-        failure(describe(e))
+        return try {
+            require(mode in AUTO..REDIRECT) { "Unknown cellular audio mode." }
+            val rx = telephonyDevice(AudioManager.GET_DEVICES_INPUTS) != null
+            val tx = telephonyDevice(AudioManager.GET_DEVICES_OUTPUTS) != null
+            val canMute = granted("MODIFY_AUDIO_SETTINGS")
+            val directMissing = listOf("RECORD_AUDIO", "CAPTURE_AUDIO_OUTPUT", "MODIFY_PHONE_STATE")
+                .filterNot(::granted)
+            val direct = canMute && directMissing.isEmpty() && rx && tx
+            val redirectDetail = runCatching {
+                check(Build.VERSION.SDK_INT >= 33) { "PSTN redirection requires Android 13+." }
+                check(granted("CALL_AUDIO_INTERCEPTION")) { "Missing CALL_AUDIO_INTERCEPTION." }
+                RedirectApi() // Resolve the hidden methods without instantiating a builder or stream.
+                val available = AudioManager::class.java.getMethod("isPstnCallAudioInterceptable")
+                    .invoke(manager) == true
+                check(available) { "Android audio policy does not expose PSTN interception." }
+            }.exceptionOrNull()?.let(::describe)
+            val redirect = canMute && redirectDetail == null
+            val ready = candidates(mode, direct, redirect).isNotEmpty()
+            Bundle().apply {
+                putBoolean("ready", ready)
+                putBoolean("verified", false)
+                putBoolean("direct", direct)
+                putBoolean("redirect", redirect)
+                putBoolean("telephonyRx", rx)
+                putBoolean("telephonyTx", tx)
+                putInt("uid", Process.myUid())
+                putInt("sdk", Build.VERSION.SDK_INT)
+                putString("reason", when {
+                    ready -> ""
+                    !canMute -> "Missing MODIFY_AUDIO_SETTINGS."
+                    // 两种都给不出才算没准备好(见 candidates),两边的原因都写上
+                    else -> "Direct: " + (if (directMissing.isEmpty()) "telephony RX/TX unavailable" else
+                        "missing ${directMissing.joinToString()}") + "; redirect: $redirectDetail"
+                })
+            }
+        } catch (e: Exception) {
+            failure(describe(e))
+        }
     }
 
     @Synchronized
@@ -907,7 +918,10 @@ internal class ShellCallAudio(private val context: Context) {
         private const val PLAY_RATE = 24000
         private const val DEVICE_CHECK_MS = 100L
         private const val ROUTE_TIMEOUT_MS = 700L
-        /** App 进程按同一份 Build 判断,两边一致:这些机型 App 不请求静音,这里也不要求静音。 */
+        /**
+         * 和 App 进程(TelecomMuteLease 经 DeviceProfiles.family)同一判断、同样三个 Build 字段,两边一致:这些机型 App 不请求静音,
+         * 这里也不要求静音。这段在 shell 进程(app_process)里跑,没有 App 的上下文,所以不经 App 侧的入口,直接读 Build 交给 core 判断。
+         */
         private val MUTE_SILENCES_UPLINK: Boolean by lazy {
             DeviceProfile.family(Build.MANUFACTURER, Build.BRAND, Build.PRODUCT).callMuteSilencesInjectedUplink
         }

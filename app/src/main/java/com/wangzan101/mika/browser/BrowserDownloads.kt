@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Environment
 import android.webkit.URLUtil
 import com.wangzan101.mika.cap.web.DataUrl
+import com.wangzan101.mika.cap.web.WebDownloads
 import com.wangzan101.mika.cap.web.WebTab
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +52,7 @@ class BrowserDownloads(context: Context, dir: File) {
         // 协议名大小写统一后再判类型、查 Cookie、交给系统下载(见 [PageDownloads.normalized])
         val target = PageDownloads.normalized(url)
         if (PageDownloads.kind(target) != PageDownloads.Kind.WEB) return null
-        val suggested = DownloadNames.sanitize(URLUtil.guessFileName(target, contentDisposition, mime))
+        val suggested = WebDownloads.cleanName(URLUtil.guessFileName(target, contentDisposition, mime))
         val needsCookies = withContext(Dispatchers.Main.immediate) {
             runCatching { !WebTab.cookieManager().getCookie(target).isNullOrBlank() }.getOrNull()
         } ?: return null
@@ -199,17 +200,8 @@ internal class DownloadIds(private val file: File, private val limit: Int = 200)
     }
 }
 
-/** 下载文件名:去掉路径分隔符和系统不认的字符,太长时截短(保留扩展名);重名时加「 (2)」。 */
+/** 下载文件名重名时加「 (2)」;名字本身的清洗见 [WebDownloads.cleanName]。 */
 object DownloadNames {
-    private const val MAX = 100
-    private const val BAD = "/\\:*?\"<>|"
-
-    fun sanitize(raw: String): String {
-        val cleaned = raw.map { if (it.isISOControl() || it in BAD) '_' else it }.joinToString("").trim().trimEnd('.')
-        val name = cleaned.ifEmpty { "download" }
-        return truncate(name)
-    }
-
     fun unique(name: String, taken: Set<String>): String {
         if (name !in taken) return name
         val dot = name.lastIndexOf('.')
@@ -221,13 +213,5 @@ object DownloadNames {
             if (candidate !in taken) return candidate
             i++
         }
-    }
-
-    private fun truncate(name: String): String {
-        if (name.length <= MAX) return name
-        val dot = name.lastIndexOf('.')
-        val ext = if (dot in 1 until name.length && name.length - dot <= 10) name.substring(dot) else ""
-        val base = if (ext.isEmpty()) name else name.dropLast(ext.length)
-        return base.take(MAX - ext.length) + ext
     }
 }

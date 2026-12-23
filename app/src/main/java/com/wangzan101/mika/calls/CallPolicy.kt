@@ -21,6 +21,8 @@ data class CallConfig(
     val summaryEnabled: Boolean = true,
     /** 本地双向通话录音(#820):默认关,只存在本机。 */
     val recordAudio: Boolean = false,
+    /** 第一通电话后的声音检查回答了「不正常」;换过手机通话音频的接法后清掉。准备清单里因此多一步「手机通话音频」。 */
+    val audioCheckFailed: Boolean = false,
     val greeting: String = CallPolicy.DEFAULT_GREETING,
     val systemPrompt: String = "",
     val speaker: String = "zh_female_vv_jupiter_bigtts",

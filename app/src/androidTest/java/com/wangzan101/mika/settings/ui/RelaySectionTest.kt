@@ -27,7 +27,6 @@ class RelaySectionTest {
     private val state = mutableStateOf(RelayState.Off)
     private val failure = mutableStateOf<RelayFailure?>(null)
     private val changes = mutableListOf<Boolean>()
-    private val deviceChanges = mutableListOf<Boolean>()
     private var paired: Pair<String, String>? = null
     private var unpaired = 0
     private var copied = 0
@@ -36,8 +35,7 @@ class RelaySectionTest {
         compose.setContent { MikaTheme {
             PageScaffold("远程", {}) {
                 RelayControls(config.value, state.value, false, failure.value,
-                    { url, code -> paired = url to code }, changes::add, { unpaired++ }, { copied++ }, { copied++ },
-                    onDeviceAccess = deviceChanges::add)
+                    { url, code -> paired = url to code }, changes::add, { unpaired++ }, { copied++ }, { copied++ })
             }
         } }
     }
@@ -61,8 +59,7 @@ class RelaySectionTest {
         compose.onNodeWithTag("relay-code").assertDoesNotExist()
         compose.onNodeWithTag("relay-enabled").performClick()
         assertEquals(listOf(true), changes)
-        compose.onNodeWithTag("relay-device-access").performScrollTo().assertIsOff().performClick()
-        assertEquals(listOf(true), deviceChanges)
+        compose.onNodeWithTag("relay-device-access").assertDoesNotExist()
         compose.onNodeWithText("复制 MCP 地址").performScrollTo().performClick()
         assertEquals(1, copied)
         compose.onNodeWithText("解除网关配对").performScrollTo().performClick()
@@ -99,5 +96,17 @@ class RelaySectionTest {
         compose.onNodeWithText("网关收到的配对请求太多，拒绝了这一次。请等一分钟后再试。").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("网关拒绝了该配对码：可能填错、已过期或已被使用。请在网关重新生成配对码后再试。").assertDoesNotExist()
         compose.onNodeWithText("未能完成，请检查网关地址、网络和配对码。解除配对失败时，远程访问已关闭；请重试或在网关撤销这台手机。").assertDoesNotExist()
+    }
+
+    /** 远程正用 Tailscale 时,自建网关页只有说明和「改用」;Tailscale 开着时不能改,说先退出。 */
+    @Test fun gatewayPageAsksToSignOutOfTailscaleBeforeSwitching() {
+        val on = mutableStateOf(true)
+        var switched = 0
+        compose.setContent { MikaTheme { PageScaffold("自建网关", {}) { UseGateway(on.value) { switched++ } } } }
+        compose.onNodeWithTag("remote-use-gateway").assertIsNotEnabled()
+        compose.onNodeWithText("退出 Tailscale", substring = true).assertIsDisplayed()
+        compose.runOnIdle { on.value = false }
+        compose.onNodeWithTag("remote-use-gateway").performClick()
+        assertEquals(1, switched)
     }
 }

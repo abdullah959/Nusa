@@ -115,10 +115,10 @@ fun CallThinkScreen(
     val activeBackupCount = remember(s, configs, roles) {
         when (s.think) {
             ThinkModel.Own -> ownBackups.size
-            ThinkModel.Main -> store.fallbackChain(ModelRole.Main).first.size
+            ThinkModel.Main -> store.fallbackChain(ModelRole.Main).size
             ThinkModel.Light -> {
-                if (lightCfg != null) store.fallbackChain(ModelRole.Light).first.size
-                else store.fallbackChain(ModelRole.Main).first.size
+                if (lightCfg != null) store.fallbackChain(ModelRole.Light).size
+                else store.fallbackChain(ModelRole.Main).size
             }
         }
     }
