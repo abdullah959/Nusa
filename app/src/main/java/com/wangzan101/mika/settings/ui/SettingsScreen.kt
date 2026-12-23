@@ -54,6 +54,7 @@ import com.wangzan101.mika.settings.Problem
 import com.wangzan101.mika.settings.ProviderConnection
 import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.settings.SystemStatus
+import com.wangzan101.mika.settings.notificationOverview
 import com.wangzan101.mika.settings.WebSearchConfig
 import com.wangzan101.mika.settings.WebSearchSettings
 import com.wangzan101.mika.settings.configFor
@@ -839,4 +840,12 @@ private fun StatusSummary(check: Prerequisites.Check, onProblem: (Problem) -> Un
             MikaButton(copy.link, { onProblem(problem) }, kind = ButtonKind.Tonal, size = ButtonSize.Small)
         }
     }
+}
+
+/** Notifications row fix: off -> allow; lowered attention/result channel -> its system settings; else app notification settings. */
+internal fun notificationsFix(status: SystemStatus): Fix = when {
+    !status.notificationsAllowed -> Fix.AllowNotifications
+    status.attentionLowered -> Fix.OpenAttentionChannel
+    status.resultLowered -> Fix.OpenResultChannel
+    else -> Fix.AllowNotifications
 }

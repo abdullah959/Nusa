@@ -61,8 +61,8 @@ class FolderFilesTest {
         val text = com.wangzan101.mika.core.prompt.Prompts.capability("device_files")
         val absent = com.wangzan101.mika.core.capability.PromptEnv(emptySet(), false).gate(text)
         val present = com.wangzan101.mika.core.capability.PromptEnv(setOf("search_device_files"), false).gate(text)
-        assertFalse(absent.contains("search_device_files"))
-        assertTrue(present.contains("search_device_files"))
+        assertFalse(absent.contains("Search local folders together"))
+        assertTrue(present.contains("Search local folders together"))
         assertFalse(present.contains("<!-- needs:"))
     }
 

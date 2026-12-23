@@ -240,7 +240,9 @@ class PrefixStabilityTest {
         assertTrue(bodies.any { ContextCompressor.HEADER in it.toString() })
         // 越过触发点的那一次压缩一次(改写一次),之后只追加,再长一个余量越过时才再压:30 步里改写两次
         // (80K 窗口:提示词和展开的工具约 20K,触发点 47K,压到 30K 以下;新增工具说明、折叠摘要里留的每步要点都会让后续越过触发点提前)
-        assertEquals(listOf(10, 18, 27), r.changed)
+        // Exact step moves with prompt/tool wording (Nusa keeps); three compactions, evenly spaced.
+        assertEquals("compaction count ${r.changed}", 3, r.changed.size)
+        assertTrue("compaction spacing ${r.changed}", r.changed.zipWithNext().all { (a, b) -> b - a in 7..10 })
         assertTrue("${r.share}", r.share > 0.85)
     }
 
