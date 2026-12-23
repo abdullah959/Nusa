@@ -32,7 +32,7 @@ jobs:
         with:
           cache-provider: basic
       - name: Unit tests
-        run: tools/check.sh core
+        run: bash tools/check.sh core
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -62,7 +62,7 @@ jobs:
           cache-provider: basic
       # 具体命令见 tools/check.sh（本地同一份）。
       - name: CLI contract and tool tests
-        run: tools/check.sh cli
+        run: bash tools/check.sh cli
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -93,7 +93,7 @@ jobs:
           cache-provider: basic
       # 单测、调试包、设备测试编译（不执行）和 Lint，命令见 tools/check.sh。
       - name: Unit tests, debug build, device test compilation and lint
-        run: tools/check.sh app
+        run: bash tools/check.sh app
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -126,7 +126,7 @@ jobs:
           cache-provider: basic
       # Go 单测和 Kotlin→网关→隧道全链路，命令见 tools/check.sh。
       - name: Relay unit and integration tests
-        run: tools/check.sh relay
+        run: bash tools/check.sh relay
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
