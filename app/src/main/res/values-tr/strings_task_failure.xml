@@ -56,4 +56,5 @@
     <string name="task_fail_group_exhausted_detail">“%1$s” grubundaki tüm modeller sınırlarına ulaştı (%2$s). Daha sonra deneyin veya grup ayarlarını değiştirin.</string>
     <string name="task_fail_cancelled">İptal edildi</string>
     <string name="task_fail_aborted">Görev beklenmedik şekilde durdu</string>
+    <string name="task_fail_auth_detail">The model service rejected the request for 「%3$s」 (HTTP %1$d: %2$s). Check in Settings that the API key is correct and allowed to use this model.</string>
 </resources>

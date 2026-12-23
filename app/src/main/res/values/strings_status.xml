@@ -73,15 +73,15 @@
     <string name="sandbox_script">Running a script</string>
     <string name="sandbox_online">online</string>
     <string name="runtime_preparing">Preparing</string>
-    <string name="notif_quiet">Shade only</string>
-    <string name="notif_attention_when">When you need to take over, approve or answer</string>
-    <string name="notif_app_off">Nusa can’t send notifications, so you won’t see progress or alerts</string>
-    <string name="notif_footer">Tap an item to open its system settings, where you can change pop-ups and sound.</string>
-    <string name="notif_normal">Normal</string>
-    <string name="notifications_title">Notifications</string>
-    <string name="notif_result_when">When a task finishes</string>
-    <string name="notif_progress_when">While a task runs, always in the shade</string>
-    <string name="notif_not_popping">Won\'t pop up, easy to miss. Tap to turn on pop-ups</string>
-    <string name="notif_heads_up">Pops up</string>
-    <string name="notif_app_on">Nusa can send notifications</string>
+    <string name="notif_quiet" translatable="false">Shade only</string>
+    <string name="notif_attention_when" translatable="false">When you need to take over, approve or answer</string>
+    <string name="notif_app_off" translatable="false">Nusa can’t send notifications, so you won’t see progress or alerts</string>
+    <string name="notif_footer" translatable="false">Tap an item to open its system settings, where you can change pop-ups and sound.</string>
+    <string name="notif_normal" translatable="false">Normal</string>
+    <string name="notifications_title" translatable="false">Notifications</string>
+    <string name="notif_result_when" translatable="false">When a task finishes</string>
+    <string name="notif_progress_when" translatable="false">While a task runs, always in the shade</string>
+    <string name="notif_not_popping" translatable="false">Won\'t pop up, easy to miss. Tap to turn on pop-ups</string>
+    <string name="notif_heads_up" translatable="false">Pops up</string>
+    <string name="notif_app_on" translatable="false">Nusa can send notifications</string>
 </resources>

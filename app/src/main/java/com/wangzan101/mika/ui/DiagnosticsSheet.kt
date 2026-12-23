@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.wangzan101.mika.about.Diagnostics
 import com.wangzan101.mika.diag.CrashGuard
 import com.wangzan101.mika.diag.MikaLog
-import com.wangzan101.mika.record.RunStore
+import com.wangzan101.mika.record.RunRecordStore
 import com.wangzan101.mika.task.RunRecordZip
 import com.wangzan101.mika.ui.components.ButtonKind
 import com.wangzan101.mika.ui.components.MikaButton
@@ -144,7 +144,7 @@ private fun exportFullLogs(context: Context, diagnostics: String): Uri {
     val file = File(dir, "nusa-full-logs-${System.currentTimeMillis()}.zip")
     file.outputStream().use { out ->
         RunRecordZip.writeBundle(
-            RunStore(context), diagnostics, File(context.cacheDir, "diagnostics-export"), out,
+            RunRecordStore(context), diagnostics, File(context.cacheDir, "diagnostics-export"), out,
             logs = MikaLog.files(), crashes = crashes,
         )
     }

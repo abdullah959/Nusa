@@ -133,7 +133,7 @@ internal fun LazyListScope.exchange(
             Text(
                 stringResource(R.string.chat_took, ChatCopy.clock(elapsed)),
                 Modifier.padding(start = 2.dp, bottom = 8.dp).testTag("exchange-duration"),
-                style = DoneText, color = MikaTheme.colors.ink3,
+                style = MikaType.Caption, color = MikaTheme.colors.ink3,
             )
         }
     }

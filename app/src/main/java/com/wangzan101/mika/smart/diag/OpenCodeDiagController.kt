@@ -1,9 +1,9 @@
 package com.wangzan101.mika.smart.diag
 
 import android.content.Context
-import android.os.Build
 import com.wangzan101.mika.BuildConfig
 import com.wangzan101.mika.cap.sandbox.AndroidSandbox
+import com.wangzan101.mika.device.DeviceProfiles
 import com.wangzan101.mika.cap.sandbox.RuntimePreparer
 import com.wangzan101.mika.cap.sandbox.SandboxState
 import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
@@ -1021,13 +1021,15 @@ class OpenCodeDiagController private constructor(private val app: Context) {
             generatedAtMs = System.currentTimeMillis(),
             appVersion = BuildConfig.VERSION_NAME,
             gitHash = BuildConfig.GIT_HASH,
-            device = DeviceDiagInfo(
-                manufacturer = Build.MANUFACTURER ?: "unknown",
-                model = Build.MODEL ?: "unknown",
-                release = Build.VERSION.RELEASE ?: "unknown",
-                sdk = Build.VERSION.SDK_INT,
-                abi = Build.SUPPORTED_ABIS?.firstOrNull() ?: "unknown",
-            ),
+            device = DeviceProfiles.identity.let { id ->
+                DeviceDiagInfo(
+                    manufacturer = id.manufacturer,
+                    model = id.model,
+                    release = id.androidRelease,
+                    sdk = id.sdk,
+                    abi = id.abis.firstOrNull() ?: "unknown",
+                )
+            },
             runtimeChecked = st.runtimeChecked,
             verify = st.runtime,
             runtimeState = st.runtimeState,

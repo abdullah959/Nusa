@@ -56,4 +56,5 @@
     <string name="task_fail_group_exhausted_detail">模型組「%1$s」的模型都達到限額了（%2$s）。請稍後再試或調整組設定。</string>
     <string name="task_fail_cancelled">已取消</string>
     <string name="task_fail_aborted">任務異常中斷</string>
+    <string name="task_fail_auth_detail">The model service rejected the request for 「%3$s」 (HTTP %1$d: %2$s). Check in Settings that the API key is correct and allowed to use this model.</string>
 </resources>

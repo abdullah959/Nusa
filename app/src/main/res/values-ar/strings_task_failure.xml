@@ -56,4 +56,5 @@
     <string name="task_fail_group_exhausted_detail">بلغت كل نماذج المجموعة «%1$s» حدودها (%2$s). حاول لاحقًا أو عدّل إعدادات المجموعة.</string>
     <string name="task_fail_cancelled">أُلغيت</string>
     <string name="task_fail_aborted">توقفت المهمة بشكل غير متوقع</string>
+    <string name="task_fail_auth_detail">The model service rejected the request for 「%3$s」 (HTTP %1$d: %2$s). Check in Settings that the API key is correct and allowed to use this model.</string>
 </resources>

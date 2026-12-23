@@ -56,4 +56,5 @@
     <string name="task_fail_group_exhausted_detail">«%1$s» modël guruppisidiki modëllarning hemmisi chekke yetti (%2$s). Sel turup qayta sinang yaki guruppa tengshikini tengsheng.</string>
     <string name="task_fail_cancelled">Bikar qilindi</string>
     <string name="task_fail_aborted">Wezipe normalsiz üzülüp qaldi</string>
+    <string name="task_fail_auth_detail">The model service rejected the request for 「%3$s」 (HTTP %1$d: %2$s). Check in Settings that the API key is correct and allowed to use this model.</string>
 </resources>

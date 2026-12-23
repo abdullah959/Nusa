@@ -56,4 +56,5 @@
     <string name="task_fail_group_exhausted_detail">Semua model di grup “%1$s” sudah mencapai batas (%2$s). Coba lagi nanti atau ubah setelan grup.</string>
     <string name="task_fail_cancelled">Dibatalkan</string>
     <string name="task_fail_aborted">Tugas berhenti secara tidak terduga</string>
+    <string name="task_fail_auth_detail">The model service rejected the request for 「%3$s」 (HTTP %1$d: %2$s). Check in Settings that the API key is correct and allowed to use this model.</string>
 </resources>

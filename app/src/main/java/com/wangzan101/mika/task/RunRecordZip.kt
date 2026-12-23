@@ -49,7 +49,7 @@ object RunRecordZip {
      * A run that vanished mid-export is skipped instead of failing the whole bundle.
      */
     fun writeBundle(
-        store: RunStore, diagnostics: String, staging: File, out: OutputStream,
+        store: RunRecordStore, diagnostics: String, staging: File, out: OutputStream,
         logs: List<File> = emptyList(), crashes: List<File> = emptyList(),
     ) {
         staging.deleteRecursively()
@@ -69,12 +69,12 @@ object RunRecordZip {
     }
 
     /** One run's redacted export payload from a staging snapshot, or null when the run is unavailable. */
-    private fun recordJsonl(store: RunStore, runId: String, staging: File): String? {
+    private fun recordJsonl(store: RunRecordStore, runId: String, staging: File): String? {
         if (!store.copyTo(runId, staging)) return null
         val summary = runCatching {
-            RunEvent.json.decodeFromString(RunSummary.serializer(), File(staging, RunStore.RUN_JSON).readText())
+            RunEvent.json.decodeFromString(RunSummary.serializer(), File(staging, RunRecordStore.RUN_JSON).readText())
         }.getOrNull()
-        val eventsFile = File(staging, RunStore.EVENTS)
+        val eventsFile = File(staging, RunRecordStore.EVENTS)
         val events = if (eventsFile.isFile) eventsFile.readLines().filter { it.isNotBlank() }
             .mapNotNull { runCatching { RunEvent.decode(it) }.getOrNull() } else emptyList()
         return RunRecordExport.of(RunExportRecord(null, null, summary?.let { runId }, summary, events)).jsonl

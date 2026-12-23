@@ -237,15 +237,19 @@
     <string name="provider_header_invalid_value">Enter a nonempty ASCII value without line breaks.</string>
     <string name="provider_custom_headers_saved">Headers saved</string>
     <string name="provider_custom_headers_failed">Couldn’t save headers. Try again.</string>
-    <string name="settings_live_task_updates">Live task updates</string>
-    <string name="settings_notif_off_note">Turn on to be told when Nusa needs you to confirm or answer, and when a task is done.</string>
-    <string name="settings_live_task_updates_detail">Choose whether to show your running tasks in the status bar</string>
-    <string name="settings_notif_master">Allow notifications</string>
-    <string name="settings_auto_archive_hint">Chats without new messages for the chosen time are moved to the archive.</string>
-    <string name="settings_scheduled_quiet_end">End time</string>
-    <string name="settings_scheduled_quiet_start">Start time</string>
-    <string name="settings_task_notifs">Task notifications</string>
-    <string name="settings_scheduled_quiet">Scheduled task quiet hours</string>
-    <string name="settings_scheduled_quiet_equal">Choose different start and end times to silence notifications.</string>
-    <string name="settings_auto_archive">Auto-archive chats</string>
+    <string name="settings_live_task_updates" translatable="false">Live task updates</string>
+    <string name="settings_notif_off_note" translatable="false">Turn on to be told when Nusa needs you to confirm or answer, and when a task is done.</string>
+    <string name="settings_live_task_updates_detail" translatable="false">Choose whether to show your running tasks in the status bar</string>
+    <string name="settings_notif_master" translatable="false">Allow notifications</string>
+    <string name="settings_auto_archive_hint" translatable="false">Chats without new messages for the chosen time are moved to the archive.</string>
+    <string name="settings_scheduled_quiet_end" translatable="false">End time</string>
+    <string name="settings_scheduled_quiet_start" translatable="false">Start time</string>
+    <string name="settings_task_notifs" translatable="false">Task notifications</string>
+    <string name="settings_scheduled_quiet" translatable="false">Scheduled task quiet hours</string>
+    <string name="settings_scheduled_quiet_equal" translatable="false">Choose different start and end times to silence notifications.</string>
+    <string name="settings_auto_archive" translatable="false">Auto-archive chats</string>
+    <plurals name="settings_auto_archive_days" translatable="false">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
 </resources>

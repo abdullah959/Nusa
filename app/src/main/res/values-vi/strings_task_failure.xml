@@ -56,4 +56,5 @@
     <string name="task_fail_group_exhausted_detail">Tất cả mô hình trong nhóm “%1$s” đã đạt giới hạn (%2$s). Hãy thử lại sau hoặc điều chỉnh cài đặt nhóm.</string>
     <string name="task_fail_cancelled">Đã hủy</string>
     <string name="task_fail_aborted">Tác vụ dừng bất thường</string>
+    <string name="task_fail_auth_detail">The model service rejected the request for 「%3$s」 (HTTP %1$d: %2$s). Check in Settings that the API key is correct and allowed to use this model.</string>
 </resources>
