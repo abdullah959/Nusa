@@ -60,10 +60,8 @@ class GeminiTtsModel(
         }
         return withKeyRotationOnFailure(::resolveKey, keyLedger) { key ->
             val req = Request.Builder().url(endpoint)
-                .withHeaders(headers)
-                .headerOrReject("x-goog-api-key", key.orEmpty())
                 .postInference(InferenceProtocol.Gemini, payload)
-                .build()
+                .build().withHeaders(headers, key, "x-goog-api-key")
             val response = HttpSupport.execute(http, req)
             if (response.status !in 200..299) {
                 throw ModelHttp.geminiError(response.status, response.retryAfter, response.body, model)
@@ -91,7 +89,7 @@ class GeminiTtsModel(
                     declared?.contains("pcm", ignoreCase = true) == true
                 return if (pcm) {
                     val rate = pcmRateOf(declared)
-                    TtsResponse(wrapPcm16Wav(bytes, rate), "audio/wav", rate)
+                    TtsResponse(Pcm16.wav(bytes, rate), "audio/wav", rate)
                 } else {
                     val mime = audioMimeOrBad(bytes, declared)
                     TtsResponse(bytes, mime)

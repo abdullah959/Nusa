@@ -10,6 +10,7 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import com.wangzan101.mika.core.safety.guard.GuardVerdict
 import com.wangzan101.mika.core.safety.guard.Severity
+import com.wangzan101.mika.core.safety.guard.GuardCode
 import com.wangzan101.mika.core.safety.guard.actionSignature
 import com.wangzan101.mika.core.safety.guard.OffScreenGuard
 
@@ -61,7 +62,7 @@ class SandboxGuard(private val budgetMs: Long = SANDBOX_BUDGET_MS) : OffScreenGu
         repeats = if (sig == lastSignature) repeats + 1 else 1
         lastSignature = sig
         if (repeats < SANDBOX_LOOP_WARN) return emptyList()
-        val v = GuardVerdict("sandbox_loop", if (repeats >= SANDBOX_LOOP_STOP) Severity.Stop else Severity.Warn, buildJsonObject {
+        val v = GuardVerdict(GuardCode.SandboxLoop, if (repeats >= SANDBOX_LOOP_STOP) Severity.Stop else Severity.Warn, buildJsonObject {
             put("tool", tool); put("repeatCount", repeats); put("hint", SANDBOX_LOOP_HINT)
         })
         if (v.severity == Severity.Stop) stop = v

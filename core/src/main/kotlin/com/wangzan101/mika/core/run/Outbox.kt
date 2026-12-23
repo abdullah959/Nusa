@@ -64,7 +64,6 @@ class Outbox(private val store: OutboxStore = MemoryOutboxStore()) {
         pending.copy(state = state).also(store::save)
     }
 
-    fun pendingRecovery(): List<DeliveryRecord> = store.all().filter { it.state == DeliveryState.Pending }
     fun uncertain(): List<DeliveryRecord> = store.all().filter { it.state == DeliveryState.Attempting || it.state == DeliveryState.Uncertain }
     fun get(id: String): DeliveryRecord? = store.get(id)
     fun records(): List<DeliveryRecord> = store.all()

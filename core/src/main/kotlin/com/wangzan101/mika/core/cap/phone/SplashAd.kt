@@ -122,7 +122,8 @@ object SplashAdSkipper {
         suspend fun skipScan(thorough: Boolean, ids: List<String>): SkipScan?
         val memory: SplashMemory
         suspend fun clickSkip(key: Int): Boolean
-        suspend fun tap(x: Int, y: Int)
+        /** 按坐标点一下;手势未发出时返回 false,本轮不记为已点并继续观察。 */
+        suspend fun tap(x: Int, y: Int): Boolean
         suspend fun settle(ms: Long)
         /** 界面变了的信号。 */
         fun changes(): Flow<Unit>
@@ -172,7 +173,7 @@ object SplashAdSkipper {
         override suspend fun skipScan(thorough: Boolean, ids: List<String>) = screen.skipScan(thorough, ids)
         override val memory get() = screen.splashMemory
         override suspend fun clickSkip(key: Int) = screen.clickSkip(key)
-        override suspend fun tap(x: Int, y: Int) { screen.tapSkip(x, y) }
+        override suspend fun tap(x: Int, y: Int) = screen.tapSkip(x, y)
         override suspend fun settle(ms: Long) { screen.awaitChange(ms) }
         override fun changes() = screen.uiChanges()
     }
@@ -198,9 +199,10 @@ object SplashAdSkipper {
             if (node == null) { wake.next(WATCH_POLL_MS); continue }
             val t = SplashAd.Target(node.centerX, node.centerY, node.text.ifBlank { node.id.orEmpty() }, "watch")
             // 第一次走无障碍点击,同一处第二次改用真手势
-            if (tapped.none { it.x == t.x && it.y == t.y }) {
-                if (!port.clickSkip(node.key)) port.tap(t.x, t.y)
+            val hit = if (tapped.none { it.x == t.x && it.y == t.y }) {
+                port.clickSkip(node.key) || port.tap(t.x, t.y)
             } else port.tap(t.x, t.y)
+            if (!hit) { wake.next(WATCH_POLL_MS); continue }
             recall.tapped(node)
             tapped += t
             onTap(t)

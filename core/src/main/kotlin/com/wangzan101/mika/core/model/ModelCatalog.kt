@@ -46,6 +46,10 @@ data class ListedModel(
      * `/messages`);null 表示没说。用不在其中的接口类型调用必然失败,见 [ModelProtocol.ofPath]。
      */
     val protocols: List<ModelProtocol>? = null,
+    /** 接口明确标明能生成图片(如 `type: "image"`、`output_modalities` 含 `image`、支持 `/images/generations`);未标明为 null。 */
+    val imageOutput: Boolean? = null,
+    /** 接口明确标明能生成视频(如 `type: "video"`、`output_modalities` 含 `video`、支持 `/videos`);未标明为 null。 */
+    val videoOutput: Boolean? = null,
 ) {
     val usable: Boolean get() = endpoint != null || unsupportedApis.isEmpty()
 }
@@ -132,7 +136,8 @@ enum class ListFailure(val text: String) {
 }
 
 sealed interface ModelListResult {
-    data class Ok(val models: List<ListedModel>) : ModelListResult
+    /** [fromCatalog]:这家列不出模型,[models] 是 Mika 内置的这家的模型清单(见 [ModelFacts.listed])。 */
+    data class Ok(val models: List<ListedModel>, val fromCatalog: Boolean = false) : ModelListResult
     data class Failed(val reason: ListFailure, val detail: String = "") : ModelListResult {
         val message: String get() = if (detail.isEmpty()) reason.text else "${reason.text}($detail)"
     }
@@ -165,8 +170,8 @@ class ModelCatalog(private val http: OkHttpClient) {
         }
         val url = endpoint(baseUrl, "/models") ?: return@run badUrl()
         val req = buildRequest {
-            Request.Builder().url(url).get().withHeaders(headers)
-                .apply { if (!apiKey.isNullOrEmpty()) headerOrReject("Authorization", "Bearer $apiKey") }.build()
+            Request.Builder().url(url).get()
+                .build().withHeaders(headers, apiKey)
         } ?: return@run illegalKey()
         val root = fetch(req).getOrElse { return@run it.asFailure() }
         val data = (root["data"] ?: root["models"]) as? JsonArray ?: return@run ModelListResult.Failed(ListFailure.BadResponse)
@@ -183,8 +188,8 @@ class ModelCatalog(private val http: OkHttpClient) {
             val url = base.newBuilder().apply { if (limit) addQueryParameter("limit", "1000") }
                 .apply { if (after != null) addQueryParameter("after_id", after) }.build()
             val req = buildRequest {
-                Request.Builder().url(url).get().withHeaders(headers)
-                    .headerOrReject("x-api-key", apiKey).header("anthropic-version", "2023-06-01").build()
+                Request.Builder().url(url).get()
+                    .header("anthropic-version", "2023-06-01").build().withHeaders(headers, apiKey, "x-api-key")
             } ?: return@run illegalKey()
             var page = fetch(req)
             if (after == null && page.isBadRequest()) {
@@ -209,7 +214,7 @@ class ModelCatalog(private val http: OkHttpClient) {
             val url = base.newBuilder().addQueryParameter("pageSize", "1000")
                 .apply { if (token != null) addQueryParameter("pageToken", token) }.build()
             val req = buildRequest {
-                Request.Builder().url(url).get().withHeaders(headers).headerOrReject("x-goog-api-key", apiKey).build()
+                Request.Builder().url(url).get().build().withHeaders(headers, apiKey, "x-goog-api-key")
             } ?: return@run illegalKey()
             val root = fetch(req).getOrElse { return@run it.asFailure() }
             val data = root["models"] as? JsonArray ?: JsonArray(emptyList())
@@ -227,10 +232,14 @@ class ModelCatalog(private val http: OkHttpClient) {
         val arch = o["architecture"] as? JsonObject
         val inputs = (arch?.get("input_modalities") as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
         val modality = arch?.str("modality")?.substringBefore("->")
-        val outputs = ((arch?.get("output_modalities") ?: o.obj("modalities")?.get("output")) as? JsonArray)
-            ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+        val outputs = (
+            (arch?.get("output_modalities") as? JsonArray)
+                ?: (o.obj("modalities")?.get("output") as? JsonArray)
+                ?: (o["output_modalities"] as? JsonArray)
+            )?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
             ?: arch?.str("modality")?.takeIf { "->" in it }?.substringAfter("->")?.split('+')
         val params = (o["supported_parameters"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+            ?.takeIf { it.isNotEmpty() }
         val caps = o["capabilities"] as? JsonObject
         val modalIn = ((o.obj("modalities")?.get("input") ?: o["input_modalities"]) as? JsonArray)
             ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
@@ -243,10 +252,22 @@ class ModelCatalog(private val http: OkHttpClient) {
         }?.distinct()
         val api = o.obj("api")
         // 有的聚合服务不给 `api` 表,改用 `supported_endpoints` 写这个模型能走哪几个端点
-        val protocols = (o["supported_endpoints"] as? JsonArray)
-            ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.let(ModelProtocol::ofPath) }
+        val rawEndpoints = (o["supported_endpoints"] as? JsonArray)
+            ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim()?.trimEnd('/')?.lowercase() }
+        val protocols = rawEndpoints
+            ?.mapNotNull(ModelProtocol::ofPath)
             ?.distinct()
             ?.takeIf { it.isNotEmpty() }
+        val rawType = o.str("type")?.lowercase()
+        val subType = o.str("sub_type")?.lowercase()
+        val hasImageOutput = rawType in IMAGE_TYPES ||
+            subType in IMAGE_SUB_TYPES ||
+            outputs?.any { it.equals("image", ignoreCase = true) || it.startsWith("image/", ignoreCase = true) } == true ||
+            rawEndpoints?.any { it.endsWith("/images/generations") || it.endsWith("/images/edits") } == true
+        val hasVideoOutput = rawType in VIDEO_TYPES ||
+            subType in VIDEO_SUB_TYPES ||
+            outputs?.any { it.equals("video", ignoreCase = true) || it.startsWith("video/", ignoreCase = true) } == true ||
+            rawEndpoints?.any { it.endsWith("/videos") || it.endsWith("/videos/generations") || it.endsWith("/video/submit") } == true
         // 一个模型可能写了几种协议:按 Chat Completions、Messages、generateContent、Responses 的次序取第一种会说的
         val endpoint = api?.let { a ->
             ModelProtocol.entries.firstNotNullOfOrNull { p ->
@@ -258,26 +279,33 @@ class ModelCatalog(private val http: OkHttpClient) {
         return ListedModel(
             id = id,
             displayName = (o.str("name") ?: o.str("display_name")).orEmpty(),
-            toolCalls = params?.let { "tools" in it } ?: caps?.obj("tools")?.bool("supported")
-                ?: caps?.bool("function_calling") ?: caps?.bool("tool_calls"),
+            // 有的网关只列思考参数,这时没列 tools 不能说明不支持工具调用。
+            toolCalls = caps?.obj("tools")?.bool("supported") ?: caps?.bool("tools")
+                ?: caps?.bool("function_calling") ?: caps?.bool("tool_calls")
+                ?: params?.takeUnless { it.all(::isReasoningParam) }?.let { "tools" in it },
             vision = inputs?.let { "image" in it } ?: modalIn?.let { m -> m.any { it == "image" || it.startsWith("image/") } }
                 ?: modality?.let { "image" in it } ?: o.bool("supports_image_in") ?: caps?.bool("vision"),
             contextTokens = o.int("context_length") ?: o.int("context_window") ?: o.int("max_context_length")
                 ?: o.obj("limit")?.int("context"),
-            reasoning = params?.let { "reasoning" in it || "include_reasoning" in it } ?: caps?.obj("reasoning")?.bool("supported")
+            reasoning = params?.any(::isReasoningParam) ?: caps?.obj("reasoning")?.bool("supported")
                 ?: o.bool("supports_reasoning") ?: reasoningLevels?.let { it.isNotEmpty() },
             endpoint = endpoint,
             reasoningEfforts = efforts,
             unsupportedApis = if (endpoint == null) api?.keys?.toList().orEmpty() else emptyList(),
             protocols = protocols,
-            chat = when (o.str("type")?.lowercase()) {
+            imageOutput = if (hasImageOutput) true else null,
+            videoOutput = if (hasVideoOutput) true else null,
+            chat = when (rawType) {
                 in CHAT_TYPES -> true
                 in NON_CHAT_TYPES -> false
                 // 只出图、出声音的不是对话模型;出文字的不另记
-                else -> outputs?.takeIf { "text" !in it }?.let { false }
+                else -> outputs?.takeIf { oList -> oList.none { it.equals("text", ignoreCase = true) } }?.let { false }
             },
         )
     }
+
+    private fun isReasoningParam(name: String): Boolean =
+        name == "reasoning" || name == "include_reasoning" || name.startsWith("reasoning_") || name.startsWith("reasoning.")
 
     private fun anthropicModel(o: JsonObject): ListedModel? {
         val id = o.str("id")?.takeIf { it.isNotBlank() } ?: return null
@@ -333,8 +361,8 @@ class ModelCatalog(private val http: OkHttpClient) {
         val searchUrl = trimmed.removeSuffix("/v1").trimEnd('/') + "/models/search?task=Text%20Generation"
         val url = searchUrl.toHttpUrlOrNull() ?: return@run badUrl()
         val req = buildRequest {
-            Request.Builder().url(url).get().withHeaders(headers)
-                .apply { if (!apiKey.isNullOrEmpty()) headerOrReject("Authorization", "Bearer $apiKey") }.build()
+            Request.Builder().url(url).get()
+                .build().withHeaders(headers, apiKey)
         } ?: return@run illegalKey()
         val root = fetch(req).getOrElse { return@run it.asFailure() }
         val result = root["result"] as? JsonArray ?: return@run ModelListResult.Failed(ListFailure.BadResponse)
@@ -449,8 +477,13 @@ class ModelCatalog(private val http: OkHttpClient) {
         /** 列表里 `type` 一项的写法:是对话模型的,和不是的(向量、重排、画图、语音、审核)。 */
         val CHAT_TYPES = setOf("chat", "llm", "language", "text", "vlm", "code")
         val NON_CHAT_TYPES = setOf(
-            "embedding", "embeddings", "rerank", "reranker", "image", "images", "video", "audio", "tts", "stt", "asr",
-            "speech", "transcription", "moderation",
+            "embedding", "embeddings", "rerank", "reranker", "image", "images", "text-to-image", "image-generation",
+            "video", "videos", "text-to-video", "image-to-video", "video-generation",
+            "audio", "tts", "stt", "asr", "speech", "transcription", "moderation",
         )
+        val IMAGE_TYPES = setOf("image", "images", "text-to-image", "image-generation")
+        val IMAGE_SUB_TYPES = setOf("image", "text-to-image", "image-to-image")
+        val VIDEO_TYPES = setOf("video", "videos", "text-to-video", "image-to-video", "video-generation")
+        val VIDEO_SUB_TYPES = setOf("video", "text-to-video", "image-to-video")
     }
 }

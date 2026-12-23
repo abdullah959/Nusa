@@ -2,7 +2,6 @@ package com.wangzan101.mika.core.screen.map
 
 import java.security.MessageDigest
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** 一次动作把图带去了哪：换了屏 / 同屏变了状态 / 没变 / 跳去别的 App / 未知。 */
 enum class TransitionEffect { NAVIGATED, STATE_CHANGED, NONE, LEFT_APP, UNKNOWN }
@@ -50,10 +49,4 @@ object ScreenId {
 
     /** 骨架锚点签名：稳定骨架文字去重后排序拼接。建图与自检共用同一口径。 */
     fun signature(texts: List<String>): String = texts.distinct().sorted().joinToString("\u0000")
-}
-
-object ScreenNodeCodec {
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
-    fun encode(n: ScreenNode): String = json.encodeToString(ScreenNode.serializer(), n)
-    fun decode(s: String): ScreenNode = json.decodeFromString(ScreenNode.serializer(), s)
 }

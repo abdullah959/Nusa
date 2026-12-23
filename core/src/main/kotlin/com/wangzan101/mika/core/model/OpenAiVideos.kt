@@ -38,6 +38,7 @@ import java.net.UnknownHostException
 object OpenAiVideos : VideoBackend {
     override val id = "openai-videos"
     override val modelHint = "sora-2"
+    override val models = listOf("sora-2", "sora-2-pro")
 
     /** 文档只收这三个时长;工具给的秒数按最近的一档发。 */
     internal val SECONDS = listOf(4, 8, 12)
@@ -145,8 +146,8 @@ class OpenAiVideosModel(
                 .addFormDataPart("input_reference", "first_frame.$ext", first.toRequestBody(mime.toMediaType()))
                 .build()
         }
-        val req = Request.Builder().url("$root/videos").withHeaders(headers)
-            .headerOrReject("Authorization", "Bearer ${key.orEmpty()}").post(body).build()
+        val req = Request.Builder().url("$root/videos")
+            .post(body).build().withHeaders(headers, key)
         val r = try {
             HttpSupport.execute(submitHttp, req)
         } catch (e: ModelError.Network) {
@@ -170,7 +171,7 @@ class OpenAiVideosModel(
         while (true) {
             delay(pollMs)
             val r = try {
-                HttpSupport.execute(http, video(jobId, key).get().build())
+                HttpSupport.execute(http, video(jobId).get().build().withHeaders(headers, key))
             } catch (e: ModelError) {
                 if (e.transient() && ++errors <= MAX_POLL_ERRORS) continue
                 throw e
@@ -207,8 +208,8 @@ class OpenAiVideosModel(
     }
 
     private suspend fun download(url: String, key: String): ByteArray {
-        val req = Request.Builder().url(url).withHeaders(headers)
-            .headerOrReject("Authorization", "Bearer $key").get().build()
+        val req = Request.Builder().url(url)
+            .get().build().withHeaders(headers, key)
         return try {
             withContext(Dispatchers.IO) {
                 http.newCall(req).execute().use { resp ->
@@ -237,12 +238,11 @@ class OpenAiVideosModel(
 
     private suspend fun abandon(jobId: String, key: String) {
         withContext(NonCancellable) {
-            withTimeoutOrNull(5_000L) { runCatching { HttpSupport.execute(http, video(jobId, key).delete().build()) } }
+            withTimeoutOrNull(5_000L) { runCatching { HttpSupport.execute(http, video(jobId).delete().build().withHeaders(headers, key)) } }
         }
     }
 
-    private fun video(jobId: String, key: String): Request.Builder = Request.Builder().url("$root/videos/$jobId")
-        .withHeaders(headers).headerOrReject("Authorization", "Bearer $key")
+    private fun video(jobId: String): Request.Builder = Request.Builder().url("$root/videos/$jobId")
 
     private fun parse(body: String): JsonObject =
         runCatching { json.parseToJsonElement(body).jsonObject }.getOrElse { throw VideoModelError.BadResponse("bad video response") }

@@ -1,12 +1,19 @@
 package com.wangzan101.mika.core.frontdesk
 
 import com.wangzan101.mika.core.agent.TaskState
+import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
+import com.wangzan101.mika.core.safety.gate.IrrevAction
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 
 /** 前台能对后台任务做的几件事;任务编号就是这件任务的子会话编号。 */
 interface DeskTaskPort {
-    /** 派一件新任务:[words] 是用户原话,[note] 是前台补的说明(两者分开交给后台),挂在 [parentConversation] 下。 */
-    fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome
+    /**
+     * 派一件新任务:[words] 是用户原话,[note] 是前台补的说明(两者分开交给后台),挂在 [parentConversation] 下。
+     * [resultOf] 是接着哪件任务的结果:那件交给用户的文件一并放进新任务的工作区。
+     */
+    fun dispatch(words: String, note: String, parentConversation: String, resultOf: String? = null): DispatchOutcome
 
     /**
      * 派一件要带文件的新任务(用户在输入框带着附件发来的一句):先开好子会话(挂在 [parentConversation] 下),
@@ -19,8 +26,24 @@ interface DeskTaskPort {
     /** 记下派单时给这件任务起的名字([DeskTaskEntry.title]),重开对话时按它接回;不记名字的端口什么也不做。 */
     fun named(taskId: String, title: String) {}
 
+    /** 这件任务交给用户的文件:文字文档带全文,别的只有名字。没有、不支持时为空。要读盘,别在主线程调。 */
+    fun documents(taskId: String): List<DeskDocument> = emptyList()
+
     /** 这件任务的状态;不认识这个编号时为 null。 */
     fun state(taskId: String): StateFlow<TaskState>?
+
+    /** 跟着同一次运行,每次给出到目前为止实际做过的事。刚派出还没登记时也可以订阅。 */
+    fun actions(taskId: String): Flow<List<DeskStep>> = emptyFlow()
+
+    /** 这一刻在做什么。宿主可以补上当前动作、连接器和批量进度在界面上的说法。 */
+    fun runningLine(state: TaskState.Running): String? =
+        deskLine(state.narration) ?: deskLine(state.reason)
+
+    /** 在等用户同意什么。app 有时是能力编号,只有宿主知道它的显示名。 */
+    fun confirmationPrompt(request: ConfirmationRequest): String = with(request) {
+        listOfNotNull(action.name.takeUnless { action == IrrevAction.other }, target.takeUnless { it in content }, content, amount)
+            .joinToString(" ")
+    }
 
     /**
      * 运行 [runKey] 是不是这个端口正跟着的那件任务的运行,是的话给出任务编号。一件任务的子会话里之后再开的运行
@@ -46,6 +69,9 @@ interface DeskTaskPort {
      */
     suspend fun closingNote(taskId: String, end: TaskState.Terminal): String? = null
 }
+
+/** 任务交给用户的一个文件:[text] 是文字文档的全文,不是文字的为 null。 */
+data class DeskDocument(val name: String, val text: String?)
 
 /** 派单的结果:开始了、排在后面([position] 从 1 起)、或者没派成。 */
 sealed interface DispatchOutcome {

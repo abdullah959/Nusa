@@ -1,11 +1,13 @@
 package com.wangzan101.mika.core.frontdesk
 
 import com.wangzan101.mika.core.model.ModelName
-import com.wangzan101.mika.core.model.takeWhole
 import com.wangzan101.mika.core.net.scalar
 import com.wangzan101.mika.core.agent.QuoteMessage
 import com.wangzan101.mika.core.agent.TaskState
-import com.wangzan101.mika.core.model.wholeEnd
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -25,8 +27,9 @@ const val DISPATCH_DEDUPE_MS = 30_000L
  * 任务编号只认 [ledger] 里这次对话派过的。派出的任务挂在 [conversationId] 下,开始或排上队后交给 [onDispatched]。[DeskTools.ASK_OWNER] 由电话适配层自己处理,这里不接;
  * 其他不认识的工具名(包括已去掉的查询类工具)一律回 unsupported。
  *
- * 前台看到的任务结果是截过的([clipForDesk]):[DeskTools.READ_RESULT] 按偏移一段段读全文;派单、补话带上
- * [DeskTools.RESULT_OF] 时,那件任务的完整结果作为引用的「你之前的回答」放在原话前面交过去,不经前台转抄。
+ * 任务结果不截断:前台看到的是任务写给用户的回答(结论和要点),长材料在它交给用户的文档里;[DeskTools.READ_RESULT]
+ * 整篇给出结果和文档。派单、补话带上 [DeskTools.RESULT_OF] 时,那件任务的结果作为引用的「你之前的回答」放在原话前面
+ * 交过去,不经前台转抄;派单时它交给用户的文件也放进新任务的工作区。
  */
 class DeskToolExecutor(
     private val tasks: DeskTaskPort,
@@ -55,26 +58,18 @@ class DeskToolExecutor(
         else -> status("unsupported")
     }
 
-    /**
-     * 一件已办完的任务的结果,从 offset 起的一段:连同 JSON 包装不超过 [DESK_RESULT_MAX_CHARS](实时通话对工具结果有总长度限制),
-     * 没读完时给 next_offset。偏移和截断标记里写的一致(都按去掉首尾空白的全文算)。
-     */
-    private fun readResult(args: JsonObject): JsonObject {
+    /** 一件已办完的任务的完整结果和它交给用户的文件(文字文档带全文),整篇给,不分段。 */
+    private suspend fun readResult(args: JsonObject): JsonObject {
         val id = knownTask(args) ?: return status("unknown_task")
-        val full = result(id) ?: return status("no_result")
-        val offset = args.scalar("offset")?.trim()?.toIntOrNull()?.coerceIn(0, full.length) ?: 0
-        var end = full.wholeEnd(offset, DESK_RESULT_MAX_CHARS)
-        while (true) {
-            val part = buildJsonObject {
-                put("status", "ok")
-                put("total_chars", full.length)
-                put("offset", offset)
-                put("text", full.substring(offset, end))
-                if (end < full.length) put("next_offset", end)
-            }
-            val over = part.toString().length - DESK_RESULT_MAX_CHARS
-            if (over <= 0 || end <= offset + 1) return part
-            end = full.wholeEnd(offset, (end - offset - over).coerceAtLeast(1))
+        val full = result(id)
+        val documents = withContext(Dispatchers.IO) { tasks.documents(id) }
+        if (full == null && documents.isEmpty()) return status("no_result")
+        return buildJsonObject {
+            put("status", "ok")
+            full?.let { put("text", it) }
+            if (documents.isNotEmpty()) put("documents", buildJsonArray {
+                documents.forEach { d -> add(buildJsonObject { put("name", d.name); d.text?.let { put("text", it) } }) }
+            })
         }
     }
 
@@ -100,7 +95,7 @@ class DeskToolExecutor(
         val words = verifiedWords(args) ?: return wordsRejected()
         val note = args.scalar("note").orEmpty()
         // 名字按 [ModelName] 收:不像名字(超长,在回答或解释)就不收,退回用户的原话,不截一段模型的话凑数
-        val title = ModelName.accept(args.scalar("title"), ModelName.Task) ?: fragment.trim().takeWhole(DESK_LINE_MAX_CHARS)
+        val title = ModelName.accept(args.scalar("title"), ModelName.Task) ?: fragment.trim()
         return dispatching.withLock {
             val now = clock()
             // 查重看交给后台的整句:同一句已有一件在办,它已经在办整句里的每件事。
@@ -110,7 +105,7 @@ class DeskToolExecutor(
             }
             val passed = withResult(words, args)
             val outcome = try {
-                tasks.dispatch(passed.first, note, conversationId)
+                tasks.dispatch(passed.first, note, conversationId, resultOf = args.scalar(DeskTools.RESULT_OF)?.trim()?.takeIf { passed.second == "attached" })
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -144,7 +139,7 @@ class DeskToolExecutor(
         } catch (e: Exception) {
             DispatchOutcome.Failed(e.message ?: e::class.simpleName ?: "dispatch_error")
         }
-        val name = title.trim().ifBlank { words }.take(DESK_LINE_MAX_CHARS)
+        val name = title.trim().ifBlank { words }
         return when (outcome) {
             is DispatchOutcome.Started -> {
                 record(DeskTaskEntry(outcome.taskId, name, words, clock()))

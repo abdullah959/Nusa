@@ -3,7 +3,7 @@ package com.wangzan101.mika.core.learn.knowledge
 import com.wangzan101.mika.core.agent.KNOWLEDGE_BODY_LIMIT
 import com.wangzan101.mika.core.model.TokenEstimate
 import com.wangzan101.mika.core.agent.KNOWLEDGE_TRUNCATED_HINT
-import com.wangzan101.mika.core.agent.clipKnowledge
+import com.wangzan101.mika.core.agent.clipBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -71,19 +71,13 @@ class BundledKnowledgeTest {
         assertTrue(roots.none { r -> r.walkTopDown().any { it.name.endsWith(".en.md") } })
     }
 
-    @Test fun aliasMapsToItsOwnPackage() {
-        val store = KnowledgeStore(bundled)
-        assertEquals("com.taobao.idlefish", store.packageFor("闲鱼"))
-        assertEquals("com.tencent.mm", store.packageFor("微信"))
-    }
-
     @Test fun longBodyTruncatedWithHint() {
         // 上限按 token:截后连同截断说明不超过上限,且几乎用满
-        val clipped = clipKnowledge("字".repeat(KNOWLEDGE_BODY_LIMIT * 2))
+        val clipped = clipBody("字".repeat(KNOWLEDGE_BODY_LIMIT * 2), KNOWLEDGE_BODY_LIMIT, KNOWLEDGE_TRUNCATED_HINT)
         assertTrue(clipped.startsWith("字".repeat(KNOWLEDGE_BODY_LIMIT)))
         assertTrue(clipped.endsWith("\n" + KNOWLEDGE_TRUNCATED_HINT))
         assertTrue("${TokenEstimate.of(clipped)}", TokenEstimate.of(clipped) in KNOWLEDGE_BODY_LIMIT - 5..KNOWLEDGE_BODY_LIMIT)
-        assertEquals("短", clipKnowledge("短"))
+        assertEquals("短", clipBody("短", KNOWLEDGE_BODY_LIMIT, KNOWLEDGE_TRUNCATED_HINT))
     }
 
     @Test fun findSkillsMatchesTaskSkill() {

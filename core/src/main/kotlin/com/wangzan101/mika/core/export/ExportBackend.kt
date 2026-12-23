@@ -27,36 +27,15 @@ class DirectoryExportSink(private val root: File) : ExportSink {
     }
 }
 
+/** 一种格式的渲染器;按格式编号查哪个后端由调用方的映射决定。 */
 interface ExportBackend {
-    val descriptor: ExportDescriptor
+    /** 写出的主文件是 `document.<extension>`。 */
+    val extension: String
 
     suspend fun render(
         document: ExportDocument,
-        presentation: ExportPresentation,
         assets: ExportAssetReader,
         sink: ExportSink,
         progress: (ExportProgress) -> Unit,
     )
-}
-
-/** 用户按格式选,运行时按后端跑;同一 formatId 可以有多个引擎。 */
-class ExportRegistry(
-    private val formats: List<ExportFormat>,
-    private val backends: List<ExportBackend>,
-) {
-    init {
-        require(formats.map { it.id }.toSet().size == formats.size) { "duplicate format id" }
-        for (format in formats) {
-            require(backends.any { it.descriptor.formatId == format.id }) { "no backend for ${format.id}" }
-        }
-    }
-
-    fun formats(): List<ExportFormat> = formats
-
-    fun format(id: String): ExportFormat? = formats.firstOrNull { it.id == id }
-
-    fun defaultBackend(formatId: String): ExportBackend =
-        backends.firstOrNull { it.descriptor.formatId == formatId } ?: error("no backend for $formatId")
-
-    fun descriptors(): List<ExportDescriptor> = backends.map { it.descriptor }
 }

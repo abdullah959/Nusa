@@ -70,5 +70,6 @@ object ApiKeyText {
  */
 fun Request.Builder.headerOrReject(name: String, value: String): Request.Builder {
     if (!ApiKeyText.isHeaderLegal(value)) throw ModelError.IllegalHeader(name)
+    if (!ProviderHeaderPolicy.isNameLegal(name)) throw ModelError.IllegalHeader(name)
     return header(name, value)
 }

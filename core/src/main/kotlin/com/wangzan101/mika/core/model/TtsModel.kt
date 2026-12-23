@@ -112,20 +112,6 @@ internal fun finalizeStreamingWavHeader(bytes: ByteArray) {
     }
 }
 
-/** 原始 16 位单声道 PCM 包成 WAV；Gemini TTS 常见这种返回。 */
-internal fun wrapPcm16Wav(pcm: ByteArray, sampleRate: Int, channels: Int = 1): ByteArray {
-    val bits = 16
-    val block = channels * bits / 8
-    val out = ByteArrayOutputStream(44 + pcm.size)
-    fun le32(v: Int) { out.write(v and 0xFF); out.write((v ushr 8) and 0xFF); out.write((v ushr 16) and 0xFF); out.write((v ushr 24) and 0xFF) }
-    fun le16(v: Int) { out.write(v and 0xFF); out.write((v ushr 8) and 0xFF) }
-    out.write("RIFF".toByteArray(Charsets.ISO_8859_1)); le32(36 + pcm.size); out.write("WAVE".toByteArray(Charsets.ISO_8859_1))
-    out.write("fmt ".toByteArray(Charsets.ISO_8859_1)); le32(16); le16(1); le16(channels); le32(sampleRate)
-    le32(sampleRate * block); le16(block); le16(bits)
-    out.write("data".toByteArray(Charsets.ISO_8859_1)); le32(pcm.size); out.write(pcm)
-    return out.toByteArray()
-}
-
 /** Gemini inlineData 的 mime 里常带 `rate=24000`；读不出来用 24000。 */
 internal fun pcmRateOf(mime: String?): Int = mime?.let { Regex("rate=(\\d+)").find(it)?.groupValues?.get(1)?.toIntOrNull() }
     ?.takeIf { it in 8_000..192_000 } ?: 24_000

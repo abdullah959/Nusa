@@ -10,6 +10,10 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.net.InetAddress
 
+/**
+ * 通话:手机工具本身,和 HTTP 接口(/api/v1/calls…)上的令牌、浏览器、设备权限门。
+ * MCP 已不再直接给通话工具;文件名和位置不动,因为 licenses/THIRD_PARTY_NOTICES.md 按这个路径登记了它的来源。
+ */
 class McpCallToolsTest {
     private var writes = 0
     private var requested: Pair<String, String?>? = null
@@ -28,8 +32,8 @@ class McpCallToolsTest {
     @Test fun callsStayBehindDeviceAccessAndExistingAuthentication() {
         val endpoints = RemoteEndpoints(FakeRemoteTasks(), "test", calls = port)
         val host = RemoteHost(FakeRemoteTasks(), { "test-token" }, 0, false, "test", endpoints = endpoints)
-        val body = """{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"mika_call_dial","arguments":{"number":"13800000000"}}}"""
-        fun req(token: String?, origin: String? = null, payload: String = body) = HttpRequest("POST", "/mcp", buildMap {
+        val body = """{"number":"13800000000"}"""
+        fun req(token: String?, origin: String? = null, payload: String = body) = HttpRequest("POST", "/api/v1/calls/dial", buildMap {
             put("content-type", "application/json")
             token?.let { put("authorization", "Bearer $it") }
             origin?.let { put("origin", it) }
@@ -37,25 +41,38 @@ class McpCallToolsTest {
         assertEquals(401, host.handle(req(null)).status)
         assertEquals(401, host.handle(req("wrong")).status)
         assertEquals(403, host.handle(req("test-token", "https://example.com")).status)
-        val denied = endpoints.handle(req(null), false).body.toString(Charsets.UTF_8)
-        assertTrue(denied.contains("Unknown tool"))
+        // 没有设备权限时通话这条路不存在
+        assertEquals(404, endpoints.handle(req(null), false).status)
         assertEquals(0, writes)
         assertEquals(200, host.handle(req("test-token")).status)
         assertEquals(1, writes)
         assertEquals("13800000000" to null, requested)
         assertNull(requestedTask)
 
-        val withTask = """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"mika_call_dial","arguments":{"number":"13800000000","sim_id":"sim-2","task":{"goal":"确认今晚几点关门","questions":["今天几点关门？","关门前多久停止入场？"],"context":"今天是假日","constraints":"不要预约，也不要留号码"}}}}"""
+        val withTask = """{"number":"13800000000","sim_id":"sim-2","task":{"goal":"确认今晚几点关门","questions":["今天几点关门？","关门前多久停止入场？"],"context":"今天是假日","constraints":"不要预约，也不要留号码"}}"""
         assertEquals(401, host.handle(req(null, payload = withTask)).status)
-        assertTrue(endpoints.handle(req(null, payload = withTask), false).body.toString(Charsets.UTF_8).contains("Unknown tool"))
+        assertEquals(404, endpoints.handle(req(null, payload = withTask), false).status)
         assertEquals(1, writes)
         assertEquals(200, host.handle(req("test-token", payload = withTask)).status)
         assertEquals(2, writes)
         assertEquals("13800000000" to "sim-2", requested)
         assertEquals(PhoneCallTask("确认今晚几点关门", listOf("今天几点关门？", "关门前多久停止入场？"), "今天是假日", "不要预约，也不要留号码"), requestedTask)
+        // 参数不对:400 invalid_argument,不碰手机
+        val bad = host.handle(req("test-token", payload = """{"number":"13800000000","api_key":"secret"}"""))
+        assertEquals(400, bad.status)
+        assertTrue(bad.body.toString(Charsets.UTF_8).contains("invalid_argument"))
+        assertEquals(2, writes)
     }
+
+    @Test fun phoneToolsOfferCallsOnlyWithAPort() {
+        assertFalse(PhoneTools().has(CallTools.DIAL))
+        val phone = PhoneTools(calls = port)
+        assertEquals(CallTools(port).tools.map { it.name }, phone.tools.map { it.name })
+        assertTrue(phone.has(CallTools.STATE))
+    }
+
     @Test fun credentialsAndBadArgumentTypesNeverReachPhone() = runTest {
-        val calls = McpCallTools(port)
+        val calls = CallTools(port)
         for (arguments in listOf(
             buildJsonObject { put("number", 13800000000L) },
             buildJsonObject { put("number", "13800000000"); put("sim_id", false) },
@@ -66,11 +83,11 @@ class McpCallToolsTest {
             buildJsonObject { put("number", "13800000000"); putJsonObject("task") { put("goal", "查营业时间"); put("context", "字".repeat(1001)) } },
             buildJsonObject { put("number", "13800000000"); putJsonObject("task") { put("goal", "订位"); put("scene", "emergency") } },
         )) {
-            try { calls.call(McpCallTools.DIAL, arguments); fail("accepted invalid args") }
-            catch (_: McpTaskTools.ToolError) { }
+            try { calls.call(CallTools.DIAL, arguments); fail("accepted invalid args") }
+            catch (_: RemoteToolError) { }
         }
         assertEquals(0, writes)
-        val result = calls.call(McpCallTools.DIAL, buildJsonObject { put("number", "13800000000"); put("sim_id", "sim-2") })
+        val result = calls.call(CallTools.DIAL, buildJsonObject { put("number", "13800000000"); put("sim_id", "sim-2") })
         assertEquals("13800000000" to "sim-2", requested)
         assertNull(requestedTask)
         assertEquals(JsonPrimitive("dialing"), result["phase"])
@@ -78,7 +95,7 @@ class McpCallToolsTest {
     }
 
     @Test fun dialPublishesOptionalTaskWithClosedSchema() {
-        val schema = McpCallTools(port).tools.single { it.name == McpCallTools.DIAL }.schema
+        val schema = CallTools(port).tools.single { it.name == CallTools.DIAL }.schema
         assertEquals(listOf(JsonPrimitive("number")), schema.getValue("required").jsonArray)
         val task = schema.getValue("properties").jsonObject.getValue("task").jsonObject
         assertEquals(JsonPrimitive(false), task["additionalProperties"])
@@ -90,9 +107,9 @@ class McpCallToolsTest {
     }
 
     @Test fun answerAndHangupRequireAndForwardTheExactCallId() = runTest {
-        val calls = McpCallTools(port)
-        val id = calls.call(McpCallTools.STATE, buildJsonObject {}).getValue("call_id").jsonPrimitive.content
-        for (tool in listOf(McpCallTools.ANSWER, McpCallTools.HANGUP)) {
+        val calls = CallTools(port)
+        val id = calls.call(CallTools.STATE, buildJsonObject {}).getValue("call_id").jsonPrimitive.content
+        for (tool in listOf(CallTools.ANSWER, CallTools.HANGUP)) {
             val schema = calls.tools.single { it.name == tool }.schema
             assertEquals(listOf(JsonPrimitive("call_id")), schema.getValue("required").jsonArray)
             val before = writes
@@ -103,7 +120,7 @@ class McpCallToolsTest {
                 buildJsonObject { put("call_id", " ") },
             )) {
                 try { calls.call(tool, arguments); fail("accepted invalid call_id") }
-                catch (_: McpTaskTools.ToolError) { }
+                catch (_: RemoteToolError) { }
             }
             assertEquals(before, writes)
             calls.call(tool, buildJsonObject { put("call_id", id) })

@@ -160,7 +160,8 @@ class PrefixStabilityAdaptersTest {
         )
         override val keys = setOf("messages", "tools")
         override val replay = null
-        override val compactions = listOf(10, 18, 27)
+        // 工具说明也算进估算的上下文:说明对齐实现后净长了两百来个字符,80K 窗口下第一次压缩提前一步
+        override val compactions = listOf(9, 18, 27)
         override fun zone0(body: JsonObject) = strip(body["messages"]!!.jsonArray.first()).toString() + body["tools"]
         override fun messages(body: JsonObject) = body["messages"]!!.jsonArray.drop(1).map { plain(strip(it).jsonObject).toString() }
         override fun tools(body: JsonObject) =

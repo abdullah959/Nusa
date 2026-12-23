@@ -39,9 +39,6 @@ The interface has changed since you last read it: earlier element ids and coordi
 ## guard.ways_out
 Ways out: try a clearly different path (another control, search, menu or entry point); ask the user if something only they can decide or provide is missing; or deliver what you have so far and say plainly what is still missing.
 
-## guard.repeating_action
-You have done the same action on the same target {{count}} times.
-
 ## guard.no_progress
 The last {{count}} actions changed nothing in the interface.
 
@@ -173,6 +170,9 @@ The wheel did not reach that value within the attempts allowed; value is what it
 
 ## failure.not_editable
 That element is not a text field, and no text field had focus after tapping it. Observe and pass the ref of the actual input field.
+
+## failure.keyboard_covered
+Nothing was tapped: that point is covered by the on-screen keyboard, so a tap there would hit a key.
 
 ## failure.no_app_open
 Nothing is open on this screen yet, so there is nothing to act on. Open an app or a page first.
@@ -337,7 +337,7 @@ Starting activities through the shell skips the launch checks (whether it reache
 Share intents through the shell skip the launch checks. Use phone_share_text with the app's package: it opens that app's share screen with the text on Nusa's screen; pick the recipient and confirm sending there.
 
 ## system_command.refused
-Not run: after the first such hint, shell commands that tap, type, press keys or launch are refused in this task, and text shares always are. {{use}} Do not rewrite the command another way.
+Not run: after the first such hint, shell commands that tap, press keys or launch are refused in this task, and text shares always are. {{use}} Do not rewrite the command another way.
 
 ## system_command.failed_again
 Shell commands have now failed more than once in a row. Stop trying variations: use the dedicated phone tool for the step, or call hand_to_user if none can do it.

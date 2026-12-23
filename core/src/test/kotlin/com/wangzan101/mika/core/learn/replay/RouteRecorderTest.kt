@@ -200,7 +200,5 @@ class RouteRecorderTest {
         assertEquals(PageValues.mark("网页标题") + "在备忘录里写{1}", r.template)
         assertEquals(listOf("明天下雨"), RouteSlots.extract(r, "网页标题在备忘录里写明天下雨"))
         assertTrue(sameTemplate(r, r.copy(template = "网页标题在备忘录里写{1}")))
-        assertEquals("网页标题在备忘录里写{1}", RouteShare.of(r, "t").route.template)
-        assertEquals(RouteFingerprint.of(r), RouteFingerprint.of(r.copy(template = "网页标题在备忘录里写{1}")))
     }
 }

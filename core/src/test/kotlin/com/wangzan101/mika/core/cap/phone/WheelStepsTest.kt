@@ -109,4 +109,20 @@ class WheelStepsTest {
     @Test fun unreadableValueStops() {
         assertEquals(WheelSteps.Step.Stop("unknown_value"), WheelSteps("9").next(null))
     }
+
+    /** 连着滚 5 下只走 1 格的滚轮(后一下顶掉前一下):发现以后一下一下来,不把次数白白用完。 */
+    @Test fun aWheelThatSwallowsQuickStepsIsTurnedOneByOne() {
+        val w = Wheel(minutes, 0, wrap = true)
+        val s = WheelSteps("40")
+        var guard = 0
+        while (guard++ < 200) {
+            when (val step = s.next(w.current, w.visible())) {
+                is WheelSteps.Step.Act -> w.step(step.forward)
+                else -> { assertEquals(WheelSteps.Step.Done, step); break }
+            }
+        }
+        assertEquals("40", w.current)
+        // 第一批 5 下只走了 1 格,之后 19 格各一下
+        assertEquals(24, s.actions)
+    }
 }

@@ -193,4 +193,15 @@ class WheelMathTest {
         assertFalse(WheelMath.looksLikeWheel(items("1", "2"), 400, 600))
         assertFalse(WheelMath.looksLikeWheel(listOf(WheelMath.Item("1", 500, 100), WheelMath.Item("2", 500, 200), WheelMath.Item("3", 500, 500)), 400, 600))
     }
+
+    /** 真机上抓到的:锁住的滚轮输入框写成了 40,上下还是 59 和 01,滚轮其实没动。 */
+    @Test fun typedTextCountsOnlyWhenTheNeighboursFollow() {
+        val before = listOf("59", "00", "01")
+        assertEquals(false, WheelMath.adopted(before, 1, listOf("59", "40", "01"), 1))
+        assertEquals(true, WheelMath.adopted(before, 1, listOf("39", "40", "41"), 1))
+        // 没写进去、或看不到邻居:不在这里下结论
+        assertEquals(true, WheelMath.adopted(before, 1, before, 1))
+        assertEquals(true, WheelMath.adopted(listOf("00"), 0, listOf("40"), 0))
+        assertEquals(false, WheelMath.adopted(listOf("上海", "北京", "广州"), 1, listOf("上海", "深圳", "广州"), 1))
+    }
 }

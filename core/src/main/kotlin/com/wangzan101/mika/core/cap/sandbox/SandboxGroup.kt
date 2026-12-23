@@ -104,7 +104,7 @@ internal object ReadFile : SandboxTool {
     override val def = ToolDef("read_file",
         Prompts.tool("read_file"),
         mapOf(
-            "path" to str("Workspace/skill path, or a /folders file returned by list_folder_files."),
+            "path" to str("Workspace/skill path, or a /folders file returned by list_device_files."),
             "offset" to int("Byte offset to start at (default 0).", 0),
             "limit" to int("Bytes to read, 1-262144 (default 65536).", 1, MAX_READ_BYTES),
             "startLine" to int("Read by lines instead of bytes: first line to return, 1-based. Not for /folders paths.", 1),
@@ -126,7 +126,7 @@ internal object WriteFile : SandboxTool {
     override val def = ToolDef("write_file",
         Prompts.tool("write_file"),
         mapOf(
-            "path" to str("Workspace path, or a file in a granted /folders directory returned by list_folder_files."),
+            "path" to str("Workspace path, or a file in a granted /folders directory returned by list_device_files."),
             "content" to str("The text to write, at most 1 MB."),
             "append" to bool("Append instead of replacing (default false)."),
             "expectedSha256" to str("sha256 from the file's latest read_file result; the write is refused if the file changed since. Required for an existing /folders file; omit only to create a new file there."),
@@ -150,7 +150,7 @@ internal object EditFile : SandboxTool {
     override val def = ToolDef("edit_file",
         Prompts.tool("edit_file"),
         mapOf(
-            "path" to str("Workspace path, or a file in a granted /folders directory returned by list_folder_files."),
+            "path" to str("Workspace path, or a file in a granted /folders directory returned by list_device_files."),
             "old" to str("The exact text to replace, including whitespace and line breaks."),
             "new" to str("The replacement text (may be empty to delete)."),
             "count" to int("How many times old must occur; all of them are replaced (default 1).", 1, 10_000),
@@ -251,7 +251,7 @@ internal object SearchFiles : SandboxTool {
 
 internal object ShareFile : SandboxTool {
     override val verb = Verb.ShareFile
-    override val label = "导出文件"
+    override val label = "交文件"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true
@@ -260,14 +260,15 @@ internal object ShareFile : SandboxTool {
         mapOf(
             "path" to str("Sandbox path of the file under /workspace."),
             "name" to str("Optional file name to save as (default: the file's own name)."),
-            "folderPath" to str("Optional destination /folders path for a UTF-8 text file up to 1 MiB; otherwise saves to Downloads."),
+            "download" to bool("true only when the user asks to save the file to the phone's Download/Nusa folder (default false: it goes into this conversation)."),
+            "folderPath" to str("Optional destination /folders path for a UTF-8 text file up to 1 MiB, instead of handing the file over."),
             "expectedSha256" to str("Required when folderPath already exists; use sha256 from its latest read_file result."),
         ), listOf("path"))
 
     override suspend fun execute(a: Args, ctx: ToolContext) = ctx.sandboxRunner!!.run { ws, _ -> shareFile(a, ws) }
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext) = o.argStr("path")
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog) =
-        listOfNotNull(if (ok(r)) output("share_file 已存到 ${res(r, "savedAs")}") else null)
+        listOfNotNull(if (ok(r)) output(res(r, "savedAs")?.let { "share_file 已存到 $it" } ?: "share_file 已交给用户:${res(r, "shown")}") else null)
 }
 
 /** 沙箱给出的一条观察:命令输出、文件内容、写入与导出的路径。[authored] 是助手自己写的命令(输出里的回显不记)。 */
@@ -311,21 +312,7 @@ internal object ViewImage : SandboxTool {
     private val ROLE: String by lazy { Prompts.role("view_image") }
 }
 
-internal object ListFolderFiles : SandboxTool {
-    override val verb = Verb.ListFolderFiles
-    override val label = "查看授权文件夹"
-    override val risk = Risk.Read
-    override val entry = Entry.Opens
-    override val def = ToolDef("list_folder_files", Prompts.tool("list_folder_files"), mapOf(
-        "path" to str("Directory path from a previous listing; omit to list user-granted folders."),
-    ), emptyList())
-    override fun available(ctx: ToolContext) = ctx.sandboxRunner?.foldersAvailable == true
-    override suspend fun execute(a: Args, ctx: ToolContext) = ctx.sandboxRunner!!.run { _, _ ->
-        withContext(Dispatchers.IO) { listFolders(a) }
-    }
-}
-
 internal object SandboxGroup {
-    val tools: List<AgentTool> = listOf(RunCommand, RunBundledScript, ReadFile, WriteFile, EditFile, ListFiles, SearchFiles, ShareFile, ViewImage, ListFolderFiles,
+    val tools: List<AgentTool> = listOf(RunCommand, RunBundledScript, ReadFile, WriteFile, EditFile, ListFiles, SearchFiles, ShareFile, ViewImage,
         JobStatus, JobOutput, JobStop)
 }

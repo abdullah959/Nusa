@@ -1,7 +1,7 @@
 package com.wangzan101.mika.core.mcp
 
 import com.wangzan101.mika.core.remote.RemoteHost
-import com.wangzan101.mika.core.agent.TaskState
+import com.wangzan101.mika.core.remote.RemoteEndpoints
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -17,10 +17,12 @@ import org.junit.Before
 import org.junit.Test
 import java.net.Socket
 
-/** 真的开一个端口(只绑本机回环),用 HTTP 客户端走一遍:门口、协议、任务工具、近期连接的统计。 */
+/** 真的开一个端口(只绑本机回环),用 HTTP 客户端走一遍:门口、协议、交给前台的工具、近期连接的统计。 */
 class McpHostHttpTest {
     private val fake = FakeRemoteTasks()
-    private val host = RemoteHost(fake, { TOKEN }, port = 0, allowAllInterfaces = false, serverVersion = "test")
+    private val desk = FakeDesk()
+    private val host = RemoteHost(fake, { TOKEN }, port = 0, allowAllInterfaces = false, serverVersion = "test", protocol = McpEndpoint,
+        endpoints = RemoteEndpoints(fake, "test", protocol = McpEndpoint, desk = desk))
     private val client = OkHttpClient()
     private lateinit var url: String
 
@@ -45,12 +47,15 @@ class McpHostHttpTest {
         assertEquals("2025-11-25", Json.parseToJsonElement(init).jsonObject["result"]!!.jsonObject["protocolVersion"]!!.jsonPrimitive.content)
         assertEquals(202, post("""{"jsonrpc":"2.0","method":"notifications/initialized"}""").first)
 
-        val (s1, run) = post("""{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"mika_run_task","arguments":{"goal":"tell me the Android version"}}}""")
+        val (s1, sent) = post("""{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"mika_send","arguments":{"text":"tell me the Android version"}}}""")
         assertEquals(200, s1)
-        assertTrue(run.contains("\"task_id\":\"t1\""))
-        fake.set("t1", TaskState.Succeeded("Android 15"))
-        val (_, wait) = post("""{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"mika_wait_task","arguments":{"task_id":"t1","timeout_s":5}}}""")
-        assertTrue(wait, wait.contains("Android 15"))
+        assertTrue(sent, sent.contains("\"conversation\":\"c1\""))
+        // 老一代握手时报的名字,之后的调用接着认
+        assertEquals("desk", (desk.sent.single()[0] as com.wangzan101.mika.core.remote.ExternalDesk.Caller).label)
+        assertEquals("tell me the Android version", desk.sent.single()[1])
+        val (_, read) = post("""{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"mika_read","arguments":{"conversation":"c1","cursor":"cur1"}}}""")
+        assertTrue(read, read.contains("\"cursor\":\"cur2\""))
+        assertEquals(listOf<Any?>("c1", "cur1", com.wangzan101.mika.core.remote.ClientHolds.START_MS), desk.reads.single().drop(1))
 
         assertEquals(1, host.activity.value.recentClients)
         assertNotNull(host.activity.value.lastRequestAtMs)

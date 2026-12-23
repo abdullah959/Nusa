@@ -437,7 +437,7 @@ class ToolDispatcher internal constructor(
     fun portRecord(tool: String, args: JsonObject): JsonObject = surfaces.portRecord(registry.declared(tool), args)
 
     /** 等此刻在用的那个地方稳定下来,最多 [timeoutMs];读不到状态也照常返回。 */
-    suspend fun settle(timeoutMs: Long) = surfaces.settle(timeoutMs)
+    suspend fun settle(timeoutMs: Long, stableRevision: Long? = null) = surfaces.settle(timeoutMs, stableRevision)
 
     /** 此刻在用的那个地方看得到的字(每个元素一条,不登记编号、不改模型手里的东西);读不到为空。 */
     suspend fun visibleText(): List<String> = surfaces.visibleText()
@@ -476,6 +476,12 @@ class ToolDispatcher internal constructor(
         }
         evidenceLog.noteTakeover("${stepLabel()} ${ctx.tools.nameOf(Verb.HandToUser)}($reason) $effect")
         if (back.outcome == HandBackOutcome.complete) capabilities.forEach { it.onUserAnswered(ctx) }
+    }
+
+    /** 当前运行无法交给用户接管(无人值守、子任务或通道送达失败):不标记用户接手过,但留给核查器以免误信那一步已办成。 */
+    fun noteTakeoverUnavailable(reason: String) {
+        val tool = ctx.tools.nameOf(Verb.HandToUser) ?: "hand_to_user"
+        evidenceLog.noteTakeover("${stepLabel()} $tool($reason) 无法接管,无人处理", handedOver = false)
     }
 
     /** 动作清单里的「第 N 步」和循环的轮次一致(批里的几步同属一轮);回放没有轮次。 */

@@ -29,7 +29,7 @@ import java.io.IOException
 
 /**
  * 对话里一句话导入别人的技能:用户给的链接(GitHub 仓库或目录、SKILL.md、zip)下载下来,按 [SkillDiscovery] 找出技能,
- * 原样放进「记忆与技能 › 待确认」,用户在那里看过、点收下才用。链接必须出自用户本次说的话(和 skill_save 引用户原话同一个规则),
+ * 原样放进「技能」里直接开始试用,用户可以在那里逐个关掉或删除。链接必须出自用户本次说的话(和 skill_save 引用户原话同一个规则),
  * 页面、文件里写的链接不算。
  */
 internal object SkillImportTool : AgentTool {

@@ -132,19 +132,25 @@ internal class UserExchange(
         })
     }
 
-    /** 等用户交回;取消任务(aborted)时返回 null。等待不超时,避免仍需用户处理时丢掉任务现场。 */
+    /** 等用户交回;只有用户主动取消任务(aborted)时返回 null。无人在场、子任务或送达失败时返回结构化结果,让模型调整策略或说明阻塞。 */
     suspend fun takeover(o: Outcome.Takeover, running: TaskState): ToolExecution? {
-        if (provenance.attendance == Attendance.Unattended || provenance.origin == RunOrigin.Child) return null
+        if (provenance.attendance == Attendance.Unattended || provenance.origin == RunOrigin.Child) {
+            return unavailableTakeover(o, running, UNATTENDED_TAKEOVER_MESSAGE, durationMs = 0L)
+        }
         val pending = CompletableDeferred<HandBack>().also { takeoverReply = it }
         val ask = ask(Delivery.Ask.Kind.Takeover, o.message)
         activeAsk = ask
         setState(TaskState.WaitingTakeover(o.reason, o.message, o.item, o.amount, o.address))
-        emit(RunEvent.State(now(), "waiting_takeover", detail(o.message)))
         val since = now()
         val back = try {
-            if (announce(ask) == DeliveryState.Failed) return null
-            pending.await()
-        } finally { takeoverReply = null; resolve(ask) } ?: return null
+            if (announce(ask) == DeliveryState.Failed) null
+            else {
+                emit(RunEvent.State(now(), "waiting_takeover", detail(o.message)))
+                pending.await()
+            }
+        } finally { takeoverReply = null; resolve(ask) } ?: return unavailableTakeover(
+            o, running, TAKEOVER_DELIVERY_FAILED_MESSAGE, durationMs = now() - since,
+        )
         back.note?.let { utterances()?.add(it) }
         tools.noteTakeover(o.reason, back)
         val outcome = if (back.userFinished && back.outcome == HandBackOutcome.complete) "user_finished" else back.outcome.name
@@ -174,6 +180,22 @@ internal class UserExchange(
                 put("recoverable", true)
                 put("counts_as_failure", false)
             }
+        })
+    }
+
+    private fun unavailableTakeover(o: Outcome.Takeover, running: TaskState, message: String, durationMs: Long): ToolExecution {
+        tools.noteTakeoverUnavailable(o.reason)
+        emit(RunEvent.Takeover(now(), o.reason, "unavailable", durationMs, null))
+        setState(running)
+        return ToolExecution(buildJsonObject {
+            put("ok", false)
+            put("outcome", "unavailable")
+            put("error", TAKEOVER_UNAVAILABLE)
+            put("reason", TAKEOVER_UNAVAILABLE)
+            put("message", message)
+            put("recoverable", false)
+            put("counts_as_failure", false)
+            put("note", NO_HANDBACK_NOTE)
         })
     }
 
@@ -254,5 +276,10 @@ internal class UserExchange(
         val USER_FINISHED_PROMPT: String get() = Feedback["user_finished_prompt"]
         val CONFIRMATION_DECLINED: String get() = Feedback["confirmation_declined"]
         val CONFIRMATION_APPROVED: String get() = Feedback["confirmation_approved"]
+        internal const val TAKEOVER_UNAVAILABLE = "takeover_unavailable"
+        internal const val UNATTENDED_TAKEOVER_MESSAGE =
+            "This run cannot hand control to the user because no user is present. Try another way, or call end_not_done explaining what blocked the task."
+        internal const val TAKEOVER_DELIVERY_FAILED_MESSAGE =
+            "Could not deliver the takeover request to the user. Try another way, or call end_not_done explaining what blocked the task."
     }
 }

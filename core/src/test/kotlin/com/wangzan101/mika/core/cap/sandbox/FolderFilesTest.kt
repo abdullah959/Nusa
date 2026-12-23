@@ -17,10 +17,6 @@ class FolderFilesTest {
         var bytes = "日语学习：每天练习十分钟。".toByteArray()
         var expected: String? = null
         var writes = 0
-        override fun list(path: String?) = FolderPage(listOf(
-            FolderEntry("/folders/test", "Nusa", true, true, displayLocation = "/storage/emulated/0/Download/Nusa"),
-            FolderEntry("/folders/other", "Nusa", true, false),
-        ))
         override fun read(path: String) = bytes
         override fun write(path: String, content: ByteArray, expectedHash: String?, append: Boolean): ByteArray {
             writes++; expected = expectedHash; bytes = if (append) bytes + content else content; return bytes
@@ -28,12 +24,30 @@ class FolderFilesTest {
     }
     private val sandbox = object : SandboxPort by fake { override val folderFiles = port }
     private fun spec(origin: RunOrigin = RunOrigin.Ui, attendance: Attendance = Attendance.Present, readOnly: Boolean = false, groupChat: Boolean = false) =
-        RunSpec(RunId("test"), "test", "test", provenance = RunProvenance(origin, attendance, groupChat), readOnly = readOnly)
-    private fun dispatcher(spec: RunSpec = spec()) = toolDispatcher(FakeScreen(), web = com.wangzan101.mika.core.cap.web.FakeWebPort(), sandbox = sandbox, runSpec = spec, workspace = { "notes" })
+        RunSpec(RunId("test"), "test", "test", provenance = RunProvenance(origin, attendance, groupChat, ownerParent = origin == RunOrigin.Child), readOnly = readOnly)
+    private fun dispatcher(spec: RunSpec = spec(), deviceFiles: com.wangzan101.mika.core.cap.devicefiles.DeviceFilesPort = com.wangzan101.mika.core.cap.devicefiles.DeviceFilesTest.Port()) =
+        toolDispatcher(FakeScreen(), web = com.wangzan101.mika.core.cap.web.FakeWebPort(), sandbox = sandbox,
+            deviceFiles = deviceFiles, runSpec = spec, workspace = { "notes" })
     private fun call(name: String, args: JsonObject) = Part.ToolCall("test", name, args.toString())
 
+    @Test fun downloadRequiresImportEvenForText() = runTest {
+        val d = dispatcher()
+        val read = d.execute(call("read_file", buildJsonObject { put("path", "/folders/download/study.md") }), ActionPass()).content
+        assertEquals(JsonPrimitive("import_required"), read["error"])
+        val write = d.execute(call("write_file", buildJsonObject {
+            put("path", "/folders/download/study.md"); put("content", "x")
+        }), ActionPass()).content
+        assertEquals(JsonPrimitive("import_required"), write["error"])
+        assertEquals(0, port.writes)
+
     @Test fun locationIdentifiesTheGrantWhileItsToolPathRemainsOpaque() = runTest {
-        val result = dispatcher().execute(call("list_folder_files", buildJsonObject {}), ActionPass()).content
+        val deviceFiles = object : com.wangzan101.mika.core.cap.devicefiles.DeviceFilesPort by com.wangzan101.mika.core.cap.devicefiles.DeviceFilesTest.Port() {
+            override suspend fun list(path: String?, cursor: String?, limit: Int) = com.wangzan101.mika.core.workspace.DeviceFilePage(listOf(
+                com.wangzan101.mika.core.workspace.DeviceFileEntry("Nusa", "/folders/test", true, writable = true, displayLocation = "/storage/emulated/0/Download/Nusa"),
+                com.wangzan101.mika.core.workspace.DeviceFileEntry("Nusa", "/folders/other", true),
+            ))
+        }
+        val result = dispatcher(deviceFiles = deviceFiles).execute(call("list_device_files", buildJsonObject {}), ActionPass()).content
         val (local, other) = result.getValue("entries").jsonArray.map { it.jsonObject }
         assertEquals(local["name"], other["name"])
         assertEquals(JsonPrimitive("/storage/emulated/0/Download/Nusa"), local["displayLocation"])
@@ -43,11 +57,11 @@ class FolderFilesTest {
     }
 
     @Test fun folderGuidanceOnlyAppearsWhenItsToolIsOffered() {
-        val text = com.wangzan101.mika.core.prompt.Prompts.capability("sandbox")
+        val text = com.wangzan101.mika.core.prompt.Prompts.capability("device_files")
         val absent = com.wangzan101.mika.core.capability.PromptEnv(emptySet(), false).gate(text)
-        val present = com.wangzan101.mika.core.capability.PromptEnv(setOf("list_folder_files"), false).gate(text)
-        assertFalse(absent.contains("list_folder_files"))
-        assertTrue(present.contains("list_folder_files"))
+        val present = com.wangzan101.mika.core.capability.PromptEnv(setOf("search_device_files"), false).gate(text)
+        assertFalse(absent.contains("search_device_files"))
+        assertTrue(present.contains("search_device_files"))
         assertFalse(present.contains("<!-- needs:"))
     }
 
@@ -69,16 +83,16 @@ class FolderFilesTest {
     @Test fun folderAccessIsForOwnerTasksOnly() = runTest {
         // 机主自己的任务(手机上、私聊渠道、定时)都能用;群聊、电脑、子任务不能
         for (s in listOf(spec(RunOrigin.Channel), spec(RunOrigin.Trigger, Attendance.Unattended), spec(attendance = Attendance.Unattended)))
-            assertTrue(dispatcher(s).definitions().any { it.name == "list_folder_files" })
+            assertTrue(dispatcher(s).definitions().any { it.name == "list_device_files" })
         for (s in listOf(spec(RunOrigin.Channel, groupChat = true), spec(RunOrigin.Mcp), spec(RunOrigin.Child))) {
             val d = dispatcher(s)
-            assertFalse(d.definitions().any { it.name == "list_folder_files" })
+            assertFalse(d.definitions().any { it.name == "list_device_files" })
             val r = d.execute(call("write_file", buildJsonObject { put("path", "/folders/test/a.md"); put("content", "x") }), ActionPass()).content
             assertNotEquals(JsonPrimitive(true), r["ok"])
         }
         assertEquals(0, port.writes)
         assertFalse(dispatcher(spec(readOnly = true)).definitions().any { it.name == "write_file" })
-        assertTrue(dispatcher().definitions().any { it.name == "list_folder_files" })
+        assertTrue(dispatcher().definitions().any { it.name == "list_device_files" })
     }
 
     @Test fun exportsGeneratedTextWithoutSendingItToDownloads() = runTest {

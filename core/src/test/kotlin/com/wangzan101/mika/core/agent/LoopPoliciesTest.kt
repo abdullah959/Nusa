@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.agent
 
+import com.wangzan101.mika.core.safety.guard.GuardCode
 import com.wangzan101.mika.core.screen.observation.Place
 import com.wangzan101.mika.core.tool.placeAfter
 import com.wangzan101.mika.core.safety.guard.GuardVerdict
@@ -21,7 +22,7 @@ import org.junit.Test
 
 /** 主循环的各条策略:只看传进去的快照,返回决定。 */
 class LoopPoliciesTest {
-    private fun warn(code: String) = GuardVerdict(code, Severity.Warn, JsonObject(emptyMap()))
+    private fun warn(code: String) = GuardVerdict(GuardCode.of(code)!!, Severity.Warn, JsonObject(emptyMap()))
 
     // ---- 回合 ----
 
@@ -66,7 +67,7 @@ class LoopPoliciesTest {
     // ---- 停止 ----
 
     @Test fun giveUpEndsBeforeGuardStop() {
-        val stop = GuardVerdict("no_progress", Severity.Stop, JsonObject(emptyMap()))
+        val stop = GuardVerdict(GuardCode.NoProgress, Severity.Stop, JsonObject(emptyMap()))
         assertEquals(FailKind.GaveUp, (StopRules.afterAction(Outcome.Failure("x"), stop) as TaskState.Failed).kind)
         assertEquals(FailKind.Guard, (StopRules.afterAction(null, stop) as TaskState.Failed).kind)
         assertNull(StopRules.afterAction(null, null))
@@ -80,12 +81,7 @@ class LoopPoliciesTest {
     @Test fun modelFailureReasons() {
         assertTrue("503" in StopRules.modelFailed(ModelError.Server(503)).reason)
         assertEquals("模型调用异常:boom", StopRules.modelFailed(IllegalStateException("boom")).reason)
-        val task = StopRules.modelFailed(ModelError.TaskBudgetExceeded(5, 5)) as TaskState.Failed
-        assertEquals(FailKind.TokenLimit, task.kind)
-        assertTrue(task.reason.contains("5"))
-        val daily = StopRules.modelFailed(ModelError.DailyBudgetExceeded("服务商甲", 10_000, 10_000)) as TaskState.Failed
-        assertEquals(FailKind.TokenLimit, daily.kind)
-        assertTrue(daily.reason.contains("服务商甲") && daily.reason.contains("本地日期"))
+        assertEquals(FailKind.TokenLimit, StopRules.modelFailed(ModelError.ProactiveBudgetExceeded(5, 5)).kind)
     }
 
     // ---- 卡住提醒 ----

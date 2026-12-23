@@ -79,7 +79,7 @@ class ExportTest {
             ExportDocumentBuilder(noRun, labels, "test", "en") { 5_000L }
                 .build("c1", "标题", ExportSelection("c1"), ExportContent(includeToolSteps = true, includeModel = true))
         }
-        assertTrue(document.warnings.any { it.code == "run_record_missing" })
+        assertTrue(document.warnings.any { it.code == ExportWarning.Code.RunRecordMissing })
         assertTrue((document.blocks.last() as ExportBlock.Answer).toolSteps.isEmpty())
         assertNull((document.blocks.last() as ExportBlock.Answer).model)
     }
@@ -87,7 +87,7 @@ class ExportTest {
     @Test fun markdownContainsStructuredContent() = kotlinx.coroutines.runBlocking {
         val root = createTempDir()
         try {
-            MarkdownExportBackend(labels).render(doc(ExportContent(includeToolSteps = true, includeModel = true)), ExportPresentation(), Reader, DirectoryExportSink(root)) {}
+            MarkdownExportBackend(labels).render(doc(ExportContent(includeToolSteps = true, includeModel = true)), Reader, DirectoryExportSink(root)) {}
             val text = File(root, "document.md").readText()
             assertTrue(text.contains("# 标题"))
             assertTrue(text.contains("## User"))
@@ -106,7 +106,7 @@ class ExportTest {
     @Test fun jsonContainsStableBlockTypes() = kotlinx.coroutines.runBlocking {
         val root = createTempDir()
         try {
-            JsonExportBackend().render(doc(ExportContent(includeToolSteps = true)), ExportPresentation(), Reader, DirectoryExportSink(root)) {}
+            JsonExportBackend().render(doc(ExportContent(includeToolSteps = true)), Reader, DirectoryExportSink(root)) {}
             val rootJson = Json.parseToJsonElement(File(root, "document.json").readText()).jsonObject
             assertEquals("mika.conversation-export", rootJson["format"]!!.jsonPrimitive.content)
             val types = rootJson["blocks"]!!.jsonArray.map { it.jsonObject["type"]!!.jsonPrimitive.content }
@@ -128,12 +128,12 @@ class ExportTest {
         val root = kotlin.io.path.createTempDirectory().toFile()
         try {
             val sink = DirectoryExportSink(root)
-            MarkdownExportBackend(labels).render(document, ExportPresentation(), Reader, sink) {}
+            MarkdownExportBackend(labels).render(document, Reader, sink) {}
             val text = File(root, "document.md").readText()
             assertEquals(1, text.lines().count { summary in it })
             assertTrue(text.contains("> ${labels.cancelled}\n> $summary"))
 
-            JsonExportBackend().render(document, ExportPresentation(), Reader, sink) {}
+            JsonExportBackend().render(document, Reader, sink) {}
             val json = Json.parseToJsonElement(File(root, "document.json").readText()).jsonObject
             val answer = json.getValue("blocks").jsonArray.single().jsonObject
             assertEquals(summary, answer.getValue("outcome").jsonObject.getValue("summary").jsonPrimitive.content)
@@ -276,7 +276,7 @@ class ExportTest {
                 ),
                 assets = listOf(asset),
             )
-            MarkdownExportBackend(labels).render(document, ExportPresentation(), Reader, DirectoryExportSink(root)) {}
+            MarkdownExportBackend(labels).render(document, Reader, DirectoryExportSink(root)) {}
             val text = File(root, "document.md").readText()
             assertFalse(text.contains("[x](javascript:"))
             assertFalse(Regex("""(?<!\\)\]\(javascript:""").containsMatchIn(text))
@@ -328,6 +328,13 @@ class ExportTest {
         assertFalse(user.attachments.single().fileName.contains("@"))
     }
 
+    @Test fun everyWarningCodeReadsAsLocalizedText() {
+        for (code in ExportWarning.Code.entries) {
+            val line = labels.line(ExportWarning(code, "x.txt"))
+            assertTrue(code.name, line.isNotBlank() && !line.contains(code.wire))
+        }
+    }
+
     @Test fun markdownWarningsUseLocalizedLabels() = kotlinx.coroutines.runBlocking {
         val source = object : ExportSource {
             override suspend fun turns(conversationId: String) = listOf(
@@ -344,7 +351,7 @@ class ExportTest {
         )
         val root = createTempDir()
         try {
-            MarkdownExportBackend(labels).render(document, ExportPresentation(), Reader, DirectoryExportSink(root)) {}
+            MarkdownExportBackend(labels).render(document, Reader, DirectoryExportSink(root)) {}
             val text = File(root, "document.md").readText()
             assertTrue(text.contains("> Warnings:"))
             assertTrue(text.contains("Missing: gone.txt"))

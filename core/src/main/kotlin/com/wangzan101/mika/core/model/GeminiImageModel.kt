@@ -45,10 +45,8 @@ class GeminiImageModel(
         checkRequest(request)
         return withKeyRotationOnFailure(::resolveKey, keyLedger) { key ->
             val req = Request.Builder().url(endpoint)
-                .withHeaders(headers)
-                .headerOrReject("x-goog-api-key", key.orEmpty())
                 .postInference(InferenceProtocol.Gemini, payloadOf(request))
-                .build()
+                .build().withHeaders(headers, key, "x-goog-api-key")
             val response = HttpSupport.execute(http, req)
             if (response.status !in 200..299) {
                 throw ModelHttp.geminiError(response.status, response.retryAfter, response.body, model)

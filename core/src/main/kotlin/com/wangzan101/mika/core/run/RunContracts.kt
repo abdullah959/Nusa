@@ -22,8 +22,11 @@ data class RunSpec(
     val readOnly: Boolean = false,
     val parent: RunId? = null,
     val stepBudget: Int? = null,
-    /** 主循环、旁路调用和子任务共享的已报告 Token 预算；null 不限制。 */
-    val tokenBudget: Long? = null,
+    /**
+     * false:这次不照学过的路线先做(回放),一开始就交给模型。路线只记手机上的做法,所以评测强制网页渠道时由评测跑器关掉;
+     * 产品路径一律为 true。
+     */
+    val replay: Boolean = true,
     /** 由同一批次并行派发的子任务，宿主为它单独分配有状态的资源。 */
     val parallelChild: Boolean = false,
     val preauthorizedCallNumber: String? = null,
@@ -40,7 +43,6 @@ data class RunSpec(
 ) {
     init {
         require(goal.isNotBlank() && threadId.isNotBlank())
-        require(tokenBudget == null || tokenBudget > 0)
     }
 }
 

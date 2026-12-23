@@ -96,7 +96,6 @@ class LegacySseMcpEndpoint private constructor(
     }
 
     companion object {
-        const val PROTOCOL_VERSION = "2024-11-05"
         private val JSON_MEDIA = "application/json".toMediaType()
 
         suspend fun connect(
@@ -107,7 +106,7 @@ class LegacySseMcpEndpoint private constructor(
             timeoutSec: Int = 60,
             clientName: String = "Nusa",
             clientVersion: String = "1",
-            protocolVersion: String = PROTOCOL_VERSION,
+            protocolVersion: String = MCP_LEGACY_SSE_PROTOCOL_VERSION,
             headerSource: (suspend () -> Map<String, String>)? = null,
         ): Result<LegacySseMcpEndpoint> = runCatching {
             val parsed = url.toHttpUrlOrNull() ?: throw McpClientException("invalid MCP server URL")

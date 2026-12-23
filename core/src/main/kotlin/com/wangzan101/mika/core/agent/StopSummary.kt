@@ -445,6 +445,36 @@ internal object StopPhrases {
                 tailIncomplete = { "بخش‌های ناتمام «$it» ادامه نیافت." },
                 example = "مثال:\nمتوقف شد. قبل از توقف:\n- تنظیمات باز شد و «شبکه و اینترنت» و «بلوتوث» بررسی شد.\n- «نمایشگر» و «صدا» هنوز بررسی نشده‌اند.",
             )
+            t.startsWith("ug-latn") -> StopPhrase(
+                isChinese = false,
+                headEmpty = "Meshghulat bashlinishtin burun toxtitildi.",
+                headWithActs = "Toxtitildi. Toxtitilishtin burun:",
+                visited = "Ziyaret qilin'ghini: ",
+                observed = "Körülgini: ",
+                actions = "Meshghulatlar: ",
+                confirmedProgress = "Jezmlen'gen ilgirilesh: ",
+                externalSent = "Sirtqa ewetilgini: ",
+                stepsFailed = "qedem muweppeqiyetlik bolmidi",
+                drafting = "Toxtitilghanda yëziliwatqini: ",
+                tailComplete = { "«$it» qobul qilish ölchimige yetti, lëkin normal axirlishishtin burun toxtitildi." },
+                tailIncomplete = { "«$it» ning tamamlanmighan qismi dawamlashturulmidi." },
+                example = "Mesilen:\nToxtitildi. Toxtitilishtin burun:\n- Tengshek ëchildi, «Tor we intërnët» hemde «Kökchish» tekshürüldi.\n- «Ëkran» we «Awaz» tëxi tekshürülmidi.",
+            )
+            t.startsWith("ug") -> StopPhrase(
+                isChinese = false,
+                headEmpty = "مەشغۇلات باشلىنىشتىن بۇرۇن توختىتىلدى.",
+                headWithActs = "توختىتىلدى. توختىتىلىشتىن بۇرۇن:",
+                visited = "زىيارەت قىلىنغىنى: ",
+                observed = "كۆرۈلگىنى: ",
+                actions = "مەشغۇلاتلار: ",
+                confirmedProgress = "جەزملەنگەن ئىلگىرىلەش: ",
+                externalSent = "سىرتقا ئەۋەتىلگىنى: ",
+                stepsFailed = "قەدەم مۇۋەپپەقىيەتلىك بولمىدى",
+                drafting = "توختىتىلغاندا يېزىلىۋاتقىنى: ",
+                tailComplete = { "«$it» قوبۇل قىلىش ئۆلچىمىگە يەتتى، لېكىن نورمال ئاخىرلىشىشتىن بۇرۇن توختىتىلدى." },
+                tailIncomplete = { "«$it» نىڭ تاماملانمىغان قىسمى داۋاملاشتۇرۇلمىدى." },
+                example = "مەسىلەن:\nتوختىتىلدى. توختىتىلىشتىن بۇرۇن:\n- تەڭشەك ئېچىلدى، «تور ۋە ئىنتېرنېت» ھەمدە «كۆكچىش» تەكشۈرۈلدى.\n- «ئېكران» ۋە «ئاۋاز» تېخى تەكشۈرۈلمىدى.",
+            )
             t.startsWith("tr") -> StopPhrase(
                 isChinese = false,
                 headEmpty = "İşlemlere başlamadan önce durduruldu.",

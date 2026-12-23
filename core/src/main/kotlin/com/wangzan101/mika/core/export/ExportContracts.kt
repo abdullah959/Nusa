@@ -21,54 +21,28 @@ object ExportIds {
     fun files(turn: Int) = ExportBlockId("f$turn")
 }
 
-enum class ExportKind { SingleFile, ZipBundle }
-
-enum class ExportCapability {
-    ToolSteps, Attachments, Screens, Timestamps, ModelName,
-    Preview, Share, Paging, Streaming, Background, RequiresActivity,
-}
-
-/** 用户能看到的格式;同一个 [id] 可以注册多个后端引擎。 */
-data class ExportFormat(
-    val id: String,
-    val nameKey: String,
-    val mime: String,
-    val extension: String,
-    val defaultKind: ExportKind = ExportKind.SingleFile,
-)
-
-data class ExportDescriptor(
-    val id: String,
-    val formatId: String,
-    val extension: String,
-    val mime: String,
-    val kind: ExportKind,
-    val capabilities: Set<ExportCapability> = emptySet(),
-    val presentationKeys: Set<String> = emptySet(),
-    val maxBlocksPerVolume: Int? = null,
-)
-
 data class ExportContent(
     val includeToolSteps: Boolean = false,
     val includeAttachments: Boolean = true,
     val includeScreens: Boolean = true,
     val includeTimestamps: Boolean = false,
     val includeModel: Boolean = false,
-    val includeSystemPrompt: Boolean = false,
     val redaction: RedactionLevel = RedactionLevel.Secrets,
 )
 
-data class ExportPresentation(
-    val theme: ExportTheme = ExportTheme.Auto,
-    val pageSize: PageSize = PageSize.A4,
-    val imageQuality: Int = 85,
-)
-
-enum class ExportTheme { Auto, Light, Dark }
-enum class PageSize { A4, Letter }
 enum class RedactionLevel { Secrets, SecretsAndPii }
 
-data class ExportWarning(val code: String, val detail: String)
+/** 导出时没能照原样带上的东西;文档末尾按 [ExportLabels.line] 列给人看,JSON 和清单里写 [Code.wire]。 */
+data class ExportWarning(val code: Code, val detail: String) {
+    enum class Code(val wire: String) {
+        RunRecordMissing("run_record_missing"),
+        TimestampUnknown("timestamp_unknown"),
+        AssetMissing("asset_missing"),
+        AssetUnreadable("asset_unreadable"),
+        AssetTooLarge("asset_too_large"),
+        AssetTotalTooLarge("asset_total_too_large"),
+    }
+}
 
 enum class AssetKind { Image, File, UserScreen }
 

@@ -35,11 +35,20 @@ import com.wangzan101.mika.core.trigger.upcoming
 import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
+import com.wangzan101.mika.core.trigger.Scheduled
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+
+private fun JsonObjectBuilder.reminderWarning(saved: Scheduled) {
+    if (!saved.reminderNotificationsBlocked) return
+    put("localNotifications", false)
+    put("reminderWarning", "Tell the user Mika cannot post local reminder notifications. " +
+        "Without a connected messaging channel, the reminder will only appear in chat. Check notification settings.")
+}
 
 internal object ScheduleTask : AgentTool {
     override val verb = Verb.ScheduleTask
@@ -118,10 +127,20 @@ internal object ScheduleTask : AgentTool {
                 val saved = edited.scheduled
                 return ToolExecution(committed = true, content = okObj {
                     put("changed", true); put("triggerId", id); put("enabled", updated.enabled)
-                    stillOffNote(a.o["enabled"]?.takeIf { it !is JsonNull }?.let { a.bool("enabled", updated.enabled) }, updated.enabled)
-                        ?.let { put("note", it) }
+                    // 报出实际存下的内容,让模型能核对「改好了」是不是真的落了盘,而不是凭自己的回执臆断
+                    put("goal", updated.goal)
+                    updated.reminderText?.let { put("reminder", it) }
+                    listOfNotNull(
+                        stillOffNote(a.o["enabled"]?.takeIf { it !is JsonNull }?.let { a.bool("enabled", updated.enabled) }, updated.enabled),
+                        // 固定提醒的卡片按 reminderText 显示:只改 goal、没改 reminder 时,用户看到的文字不会变
+                        if (updated.reminderText != null && a.o["goal"] != null && (a.o["reminder"] == null || a.o["reminder"] is JsonNull))
+                            "This plan is a fixed reminder, so the text the user sees is its reminder, which was not changed. " +
+                            "Pass reminder= to change what it delivers; goal alone does not change what the user sees."
+                        else null,
+                    ).joinToString(" ").ifEmpty { null }?.let { put("note", it) }
                     put("nextAt", Instant.ofEpochMilli(updated.nextAtMs).toString())
                     put("upcoming", buildJsonArray { upcoming(updated, System.currentTimeMillis(), 3).forEach { add(JsonPrimitive(Instant.ofEpochMilli(it).toString())) } })
+                    reminderWarning(saved)
                     if (!saved.onTime) { put("exactAlarm", false); put("userNotified", saved.userNotified)
                         put("message", "Saved, but the phone has not granted alarms & reminders permission; this plan may run late or not start. Tell the user plainly.") }
                 })
@@ -212,6 +231,7 @@ internal object ScheduleTask : AgentTool {
         val saved = create(trigger)
         return ToolExecution(committed = true, content = okObj {
             put("scheduled", true); put("triggerId", trigger.id); put("atMs", at)
+            reminderWarning(saved)
             if (!saved.onTime) {
                 put("exactAlarm", false)
                 put("userNotified", saved.userNotified)

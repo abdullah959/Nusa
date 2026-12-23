@@ -142,6 +142,20 @@ object WheelMath {
     }
 
     /**
+     * 往滚轮中间那一格写了字以后,滚轮真的转过去了没有:转过去时上下的邻居会跟着换;中间变了、邻居一个没变,
+     * 就只是字写进了输入框、滚轮没采用。[before]、[after] 是前后看得到的几项,[i]、[j] 是中间那一格的下标。
+     * 中间没变、或邻居读不到时看不出来,按采用了算(调用方还会核对中间的值)。
+     */
+    fun adopted(before: List<String>, i: Int, after: List<String>, j: Int): Boolean {
+        val was = before.getOrNull(i) ?: return true
+        val now = after.getOrNull(j) ?: return true
+        if (normalize(was) == normalize(now)) return true
+        fun near(items: List<String>, k: Int) = listOf(items.getOrNull(k - 1), items.getOrNull(k + 1)).map { it?.let(::normalize) }
+        val a = near(before, i)
+        return a.all { it == null } || a != near(after, j)
+    }
+
+    /**
      * 从上到下的几项里,和第 [anchor] 项连成一列、间距差不多的那一段:同一块里滚轮上下的标题、按钮不算进来。
      * 一格多高按它和上下相邻项的间距(取小的)算。不到三项、估不出一格多高时原样返回。
      */
@@ -255,6 +269,8 @@ class WheelSteps(private val target: String, private val cap: Int = 80, private 
     private var last: String? = null
     private var lastAct: Step.Act? = null
     private var reversals = 0
+    /** 一批滚几下;发现滚了几下却没走够格数(滚轮吞掉了连着来的)就改成一下一下来。 */
+    private var batch = burst
     private var scanForward = true
     private var scanReversed = false
 
@@ -271,6 +287,7 @@ class WheelSteps(private val target: String, private val cap: Int = 80, private 
                 // 值不动:看得出循环的滚轮没有头,是这一下没起作用,不是到头了
                 if (unchanged) return Step.Stop(if (modulus != null) "not_moving" else "at_end")
                 val moved = WheelMath.moved(last, current, modulus)
+                if (moved != null && abs(moved) < prev.count) batch = 1
                 if (!calibrated && moved != null && moved != 0) {
                     calibrated = true
                     if ((moved > 0) != prev.forward) increasingForward = false
@@ -281,7 +298,7 @@ class WheelSteps(private val target: String, private val cap: Int = 80, private 
             val turned = prev != null && forward != prev.forward
             if (turned && ++reversals > 3) return Step.Stop("overshoot")
             // 刚越过目标往回走:一下一下来
-            val n = if (turned) 1 else minOf(abs(d), burst)
+            val n = if (turned) 1 else minOf(abs(d), batch)
             return act(forward, n.coerceAtMost(cap - actions), current)
         }
         val sel = visible.indexOfFirst { it == current }

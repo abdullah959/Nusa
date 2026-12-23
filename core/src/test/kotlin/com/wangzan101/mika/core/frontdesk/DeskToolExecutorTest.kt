@@ -14,12 +14,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import kotlinx.serialization.json.jsonArray
 import org.junit.Test
 
 class DeskToolExecutorTest {
     /** 假的任务端口:记下收到的调用,派出去的任务按顺序编号 t1、t2…;[queueAt] 非空时派单结果是排队。 */
     private class FakePort : DeskTaskPort {
-        data class Dispatch(val words: String, val note: String, val parent: String)
+        data class Dispatch(val words: String, val note: String, val parent: String, val resultOf: String? = null)
 
         val dispatched = mutableListOf<Dispatch>()
         val steered = mutableListOf<Pair<String, String>>()
@@ -30,8 +31,8 @@ class DeskToolExecutorTest {
         var queueAt: Int? = null
         var accept = true
 
-        override fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome {
-            dispatched += Dispatch(words, note, parentConversation)
+        override fun dispatch(words: String, note: String, parentConversation: String, resultOf: String?): DispatchOutcome {
+            dispatched += Dispatch(words, note, parentConversation, resultOf)
             val id = "t${dispatched.size}"
             states[id] = MutableStateFlow(TaskState.Idle)
             return queueAt?.let { DispatchOutcome.Queued(id, it) } ?: DispatchOutcome.Started(id)
@@ -53,6 +54,10 @@ class DeskToolExecutorTest {
         override fun steer(taskId: String, words: String): Boolean = accept.also { steered += taskId to words }
         override fun answer(taskId: String, words: String): Boolean = accept.also { answered += taskId to words }
         override fun cancel(taskId: String): Boolean = accept.also { cancelled += taskId }
+
+        /** 任务交给用户的文件(任务编号到文件)。 */
+        val documents = HashMap<String, List<DeskDocument>>()
+        override fun documents(taskId: String): List<DeskDocument> = documents[taskId].orEmpty()
 
         /** 派单时记下的名字(任务编号到名字)。 */
         val names = HashMap<String, String>()
@@ -125,7 +130,7 @@ class DeskToolExecutorTest {
     @Test
     fun dispatchFailureIsNotRecorded() {
         val failing = object : DeskTaskPort by port {
-            override fun dispatch(words: String, note: String, parentConversation: String) = DispatchOutcome.Failed("no_model")
+            override fun dispatch(words: String, note: String, parentConversation: String, resultOf: String?) = DispatchOutcome.Failed("no_model")
         }
         val result = runBlocking {
             DeskToolExecutor(failing, ledger, words, { now }, "c1", onDispatched = { notified += it })
@@ -219,23 +224,21 @@ class DeskToolExecutorTest {
         assertTrue("never means it cannot be done" in description)
     }
 
-    /** 办完的长结果一段段读:每段连同包装不超过上限(换行多时也是),按 next_offset 接着读能拼回全文。 */
+    /** 办完的结果和它交给用户的文档整篇给,不分段:文字文档带全文,别的只有名字。 */
     @Test
-    fun readTaskResultPagesTheFullResultWithinTheFrameLimit() {
+    fun readTaskResultGivesTheWholeResultAndItsDocuments() {
         run(DeskTools.DISPATCH, "words" to "列清单", "title" to "清单")
         val full = (1..400).joinToString("\n") { "第${it}条 \"引号\" 😀" }
         port.states.getValue("t1").value = TaskState.Succeeded("  $full\n")
-        val read = StringBuilder()
-        var offset: String? = "0"
-        while (offset != null) {
-            val part = run(DeskTools.READ_RESULT, "task_id" to "t1", "offset" to offset)
-            assertEquals("ok", part.str("status"))
-            assertEquals(full.length.toString(), part.str("total_chars"))
-            assertTrue(part.toString().length <= DESK_RESULT_MAX_CHARS)
-            read.append(part.str("text"))
-            offset = part.str("next_offset")
-        }
-        assertEquals(full, read.toString())
+        val doc = "| 车次 | 出发 |\n" + (1..2_000).joinToString("\n") { "| G$it | 07:00 |" }
+        port.documents["t1"] = listOf(DeskDocument("对比.md", doc), DeskDocument("截图.png", null))
+        val read = run(DeskTools.READ_RESULT, "task_id" to "t1")
+        assertEquals("ok", read.str("status"))
+        assertEquals(full, read.str("text"))
+        val docs = read["documents"]!!.jsonArray.map { it.jsonObject }
+        assertEquals(listOf("对比.md", "截图.png"), docs.map { it["name"]!!.jsonPrimitive.content })
+        assertEquals(doc, docs[0]["text"]!!.jsonPrimitive.content)
+        assertNull(docs[1]["text"])
     }
 
     @Test
@@ -250,7 +253,7 @@ class DeskToolExecutorTest {
     @Test
     fun resultOfPassesTheFullResultOnWhenDispatchingAndAdding() {
         run(DeskTools.DISPATCH, "words" to "查一下价格", "title" to "查价")
-        val full = "价".repeat(DESK_RESULT_MAX_CHARS * 4) + "结尾"
+        val full = "价".repeat(20_000) + "结尾"
         port.states.getValue("t1").value = TaskState.Succeeded(full)
 
         val second = run(DeskTools.DISPATCH, "words" to "按这个做表", "title" to "做表", DeskTools.RESULT_OF to "t1")
@@ -260,6 +263,8 @@ class DeskToolExecutorTest {
         assertTrue(sent.endsWith("\n\n按这个做表"))
         assertEquals(full, com.wangzan101.mika.core.agent.QuoteMessage.parse(sent).quote!!.text)
         assertEquals("按这个做表", ledger.get("t2")!!.words)
+        // 那件交给用户的文件也放进新任务:端口收到是接着哪一件
+        assertEquals("t1", port.dispatched.last().resultOf)
 
         port.states.getValue("t2").value = TaskState.Running(step = 1, note = "x")
         val added = run(DeskTools.ADD, "task_id" to "t2", "words" to "再加一列", DeskTools.RESULT_OF to "t1")
@@ -274,6 +279,7 @@ class DeskToolExecutorTest {
         assertEquals("started", result.str("status"))
         assertEquals("not_found", result.str(DeskTools.RESULT_OF))
         assertEquals("做表", port.dispatched.last().words)
+        assertNull(port.dispatched.last().resultOf)
     }
 
     @Test
@@ -317,7 +323,7 @@ class DeskToolExecutorTest {
     @Test
     fun dispatchThrowingPortGivesFailed() {
         val throwing = object : DeskTaskPort by port {
-            override fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome = error("service gone")
+            override fun dispatch(words: String, note: String, parentConversation: String, resultOf: String?): DispatchOutcome = error("service gone")
         }
         val result = runBlocking {
             DeskToolExecutor(throwing, ledger, words, { now }, "c1", onDispatched = { notified += it })

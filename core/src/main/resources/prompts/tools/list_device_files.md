@@ -1,1 +1,1 @@
-List accessible device folders and files. Omit path for accessible roots; use nextCursor to continue a listing. Paths are identifiers for subsequent device file calls, not sandbox paths.
+List available phone folders with their locations, descriptions and access flags (omit path or use /folders), or list a returned directory. Pass nextCursor as cursor to continue. A truncated page without a cursor has omitted entries.

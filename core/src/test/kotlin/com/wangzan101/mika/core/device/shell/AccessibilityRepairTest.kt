@@ -29,6 +29,7 @@ class AccessibilityRepairTest {
         val result: PermissionResult = PermissionResult.Done,
         var direct: Boolean = false,
         unlocked: Boolean = true,
+        val userOff: AccessibilityRepair.UserOffStore = AccessibilityRepair.UserOffStore.InMemory(),
     ) {
         val userUnlocked = MutableStateFlow(unlocked)
         val service = MutableStateFlow(initial)
@@ -46,6 +47,7 @@ class AccessibilityRepairTest {
             },
             consent = { consent },
             direct = { direct },
+            userOff = userOff,
             now = { scope.currentTime },
         )
 
@@ -54,6 +56,46 @@ class AccessibilityRepairTest {
             s.backgroundScope.launch { repair.watch(service, helper, userUnlocked) }
             s.runCurrent()
         }
+    }
+
+    @Test
+    fun serviceTheUserSwitchesOffWhileMikaRunsIsNotWrittenBack() = runTest {
+        // 三种到达顺序:一次到、先出列表后断开、先断开后出列表(在等待时间里)
+        val orders = listOf(
+            listOf(off),
+            listOf(A11yObservation(enabled = false, connected = true), off),
+            listOf(stuck, off),
+        )
+        for (steps in orders) {
+            val rig = Rig(initial = on).also { it.start(this) }
+            steps.forEach { rig.service.value = it; advanceTimeBy(1_000) }
+            advanceTimeBy(AccessibilityRepair.WORST_CASE_MS * 2)
+            assertEquals("$steps", emptyList<Long>(), rig.restarts)
+            assertTrue("$steps", rig.userOff.value)
+        }
+    }
+
+    @Test
+    fun switchedOffStaysOffAcrossRestartsUntilTheUserTurnsItBackOn() = runTest {
+        // 关掉之后 Mika 被杀再起来:看到的是不在列表里,但记着是用户关的,不写回
+        val rig = Rig(initial = off, userOff = AccessibilityRepair.UserOffStore.InMemory(true)).also { it.start(this) }
+        advanceTimeBy(AccessibilityRepair.WORST_CASE_MS * 2)
+        assertEquals(emptyList<Long>(), rig.restarts)
+        // 用户自己打开了(只是还没绑定):清掉记录,照常修
+        rig.service.value = stuck
+        advanceTimeBy(10_000)
+        assertFalse(rig.userOff.value)
+        assertEquals(1, rig.restarts.size)
+        assertEquals(on, rig.service.value)
+    }
+
+    @Test
+    fun removedBeforeMikaStartedIsStillRepaired() = runTest {
+        // 强行停止:进程先被杀,没看到它出列表;下次启动时不在列表里,照旧当被拿掉来修
+        val rig = Rig(initial = off).also { it.start(this) }
+        advanceTimeBy(10_000)
+        assertEquals(listOf(AccessibilityRepair.GRACE_MS), rig.restarts)
+        assertFalse(rig.userOff.value)
     }
 
     @Test

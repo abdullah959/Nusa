@@ -20,7 +20,8 @@ internal class McpHandshakeInfo(
 
 /**
  * initialize → notifications/initialized → tools/list → resources/list、prompts/list。
- * 只给用 JSON-RPC 长连接的传输(旧版 SSE、stdio)共用;resources/prompts 是可选能力,自称支持却报错时降级为空。
+ * 三种传输(Streamable HTTP、旧版 SSE、stdio)共用,各自只提供「发一个请求、等它的回复」和「发一条通知」;
+ * resources/prompts 是可选能力,自称支持却报错时降级为空。
  */
 internal suspend fun mcpHandshake(
     requestedProtocol: String,

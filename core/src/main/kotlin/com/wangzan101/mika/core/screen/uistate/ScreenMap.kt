@@ -18,20 +18,18 @@ internal object ScreenMap {
 
     fun json(screen: ScreenSnapshot, ocr: List<VisibleTextLine>): JsonObject? {
         if (screen.web != null || screen.windows.isEmpty() || ocr.isEmpty()) return null
-        val nodes = buildList<PositionedNode> {
-            fun visit(path: String, node: UiTreeNode, layer: Int) {
-                if (area(node.bounds) > 0) add(PositionedNode(path, node, layer))
-                node.children.forEachIndexed { i, child -> visit("$path/$i", child, layer) }
+        val controls = buildList<PositionedNode> {
+            UiTreeJson.forEachNode(screen.windows) { path, node, layer ->
+                if (!node.secret && node.enabled && (node.clickable || node.editable || node.checkable) && area(node.bounds) > 0)
+                    add(PositionedNode(path, node, layer))
             }
-            screen.windows.forEach { window -> window.nodes.forEachIndexed { i, node -> visit("w${window.id}/$i", node, window.layer) } }
         }
-        val controls = nodes.filter { !it.node.secret && it.node.enabled && (it.node.clickable || it.node.editable || it.node.checkable) }
         if (controls.isEmpty()) return null
 
         val linked = linkedMapOf<String, Pair<PositionedNode, MutableList<Int>>>()
         ocr.forEachIndexed { index, line ->
-            // 上层窗口遮住的下层控件，即使坐标重合也不是这行可见文字的主人。
-            val topLayer = nodes.asSequence().filter { containsMost(it.node.bounds, line.bounds) }.maxOfOrNull { it.layer }
+            // 遮挡要看原始窗口，模型树里折叠掉的空壳也可能盖住下层控件。
+            val topLayer = screen.windows.asSequence().filter { covers(it.nodes, line.bounds) }.maxOfOrNull { it.layer }
                 ?: return@forEachIndexed
             val candidates = controls.filter { it.layer == topLayer && containsMost(it.node.bounds, line.bounds) }
                 .sortedWith(compareBy<PositionedNode> { it.area }.thenByDescending { it.path.count { c -> c == '/' } })
@@ -55,6 +53,9 @@ internal object ScreenMap {
             })
         }
     }
+
+    private fun covers(nodes: List<UiTreeNode>, line: List<Int>): Boolean =
+        nodes.any { containsMost(it.bounds, line) || covers(it.children, line) }
 
     private fun containsMost(box: List<Int>, line: List<Int>): Boolean {
         if (area(box) == 0L || area(line) == 0L) return false

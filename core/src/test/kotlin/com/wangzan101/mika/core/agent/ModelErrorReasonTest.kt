@@ -123,3 +123,5 @@ class ModelErrorReasonTest {
         }
     }
 }
+
+private fun userReason(e: ModelError): String = FailureTexts.text(FailureCode.of(e))

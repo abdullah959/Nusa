@@ -299,9 +299,12 @@ internal class ScreenSession(
      * 写操作成功后:等界面稳定(上限 [INLINE_SETTLE_MS])再读一屏,和模型上次拿到的屏幕比,差异放进 screen 字段。
      * base 或最近一次全量屏幕模型已看不到时发全量。读不到屏幕就照原样返回动作结果。
      */
-    suspend fun withScreen(r: ToolExecution): ToolExecution {
+    suspend fun withScreen(r: ToolExecution, tap: Boolean): ToolExecution {
+        // 等待期间有新事件也保守地重等。读屏或截图中途的事件由下一步开始前再核对。
+        val revision = if (tap && surface.id == "phone" && r.changed == true) screenAttempt { screen.uiRevision() } else null
+        val stable: Boolean
         val cur = try {
-            StepTimer.settle { screen.waitStable(INLINE_SETTLE_MS) }
+            stable = StepTimer.settle { screen.waitStable(INLINE_SETTLE_MS) }
             snapshot()
             stabilizer!!.latest!!
         } catch (e: CancellationException) {
@@ -358,6 +361,7 @@ internal class ScreenSession(
         val attach = kept?.takeIf { sendImage && r.images.isEmpty() }
         val shownDiff = if (imageReason == null) diff else JsonObject(diff + ("imageReason" to JsonPrimitive(imageReason)))
         return r.with(content = JsonObject(r.content + ("screen" to onSurface(shownDiff))),
+            stableRevision = revision?.takeIf { stable && !s.changedDuringRead },
             frame = r.frame ?: png?.takeIf { recordFrames }, images = attach?.let { listOf(it) } ?: r.images,
             screenElements = ScreenJson.elements(s, modelElementsLimit).first, imageIds = if (attach != null) listOf(shotId) else r.imageIds).observing(read)
     }

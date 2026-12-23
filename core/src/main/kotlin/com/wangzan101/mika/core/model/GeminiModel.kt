@@ -109,10 +109,8 @@ class GeminiModel(
             }
         }
         return Request.Builder().url(if (stream) streamEndpoint else endpoint)
-            .withHeaders(headers)
-            .headerOrReject("x-goog-api-key", key)
             .postInference(InferenceProtocol.Gemini, payload)
-            .build()
+            .build().withHeaders(headers, key, "x-goog-api-key")
     }
 
     private fun mapError(status: Int, retryAfter: String?, body: String): ModelError = ModelHttp.geminiError(status, retryAfter, body, model)

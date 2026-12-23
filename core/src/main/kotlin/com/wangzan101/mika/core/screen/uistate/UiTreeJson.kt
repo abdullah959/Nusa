@@ -18,12 +18,26 @@ object UiTreeJson {
             w.packageName?.let { put("packageName", it) }
             if (w.active) put("active", true)
             if (w.focused) put("focused", true)
-            put("nodes", JsonArray(w.nodes.map(::node)))
+            put("nodes", JsonArray(w.nodes.mapNotNull(::project).map(::node)))
         })
     }
 
     private fun node(n: UiTreeNode): JsonObject = JsonObject(shallow(n) +
         (if (n.children.isEmpty()) emptyMap() else mapOf("children" to JsonArray(n.children.map(::node)))))
+
+    /** 先去掉空叶子,只透传剩一个子节点的空壳。多个子节点仍靠这一层分组,例如列表里的一行。 */
+    private fun project(node: UiTreeNode): UiTreeNode? {
+        if (node.children.isEmpty()) return node.takeUnless { it.isLayoutShell() }
+        val children = node.children.mapNotNull(::project)
+        if (children.size <= 1 && node.isLayoutShell()) return children.singleOrNull()
+        return node.copy(children = children)
+    }
+
+    // resourceId 只在元素表里输出,布局自身的 id 不影响折叠。
+    private fun UiTreeNode.isLayoutShell(): Boolean =
+        ref == null && text.isNullOrBlank() && description.isNullOrBlank() && hintText.isNullOrBlank() &&
+            !clickable && !longClickable && !editable && !scrollable &&
+            !checkable && !checked && !selected && enabled && !focused && !secret && !wheel
 
     private fun shallow(n: UiTreeNode): JsonObject = buildJsonObject {
         put("role", n.role)
@@ -67,14 +81,19 @@ object UiTreeJson {
             b.windows.map { listOf(it.id, it.type, it.layer, it.title, it.packageName, it.active, it.focused) }
 
     private fun index(windows: List<UiWindowTree>): LinkedHashMap<String, UiTreeNode> = LinkedHashMap<String, UiTreeNode>().also { out ->
-        fun walk(prefix: String, nodes: List<UiTreeNode>) {
+        forEachNode(windows) { path, node, _ -> out[path] = node }
+    }
+
+    /** 增量差异和 OCR 都按模型看到的树编号,包括折叠后的窗口根节点。 */
+    internal fun forEachNode(windows: List<UiWindowTree>, visit: (String, UiTreeNode, Int) -> Unit) {
+        fun walk(prefix: String, nodes: List<UiTreeNode>, layer: Int) {
             nodes.forEachIndexed { i, node ->
                 val path = "$prefix/$i"
-                out[path] = node
-                walk(path, node.children)
+                visit(path, node, layer)
+                walk(path, node.children, layer)
             }
         }
-        windows.forEach { walk("w${it.id}", it.nodes) }
+        windows.forEach { walk("w${it.id}", it.nodes.mapNotNull(::project), it.layer) }
     }
 
     private fun parent(path: String): String = path.substringBeforeLast('/', "")

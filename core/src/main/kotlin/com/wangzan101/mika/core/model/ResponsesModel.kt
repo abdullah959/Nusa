@@ -53,6 +53,8 @@ enum class OpenAiServiceTier(val requestValue: String) {
  * 服务端说不收 `include` 时去掉再发一次。
  * 调用方每轮只执行一个工具调用时([SingleToolCall]),带工具的请求发 `parallel_tool_calls: false`;服务端回 400 点了它的名时
  * 去掉再发,这个模型之后都不带([parallelRejected])。
+ * 给了 [promptCacheKey](对话的会话号 [ModelSession.id])时发 `prompt_cache_key`:OpenAI 按提示词开头和这个键把请求路由到同一处,
+ * 所有用户的系统提示词和工具都一样,不带键时同一段对话的各步落在不同机器上,缓存几乎不中;服务端回 400 点了它的名时同样去掉再发、之后不带。
  *
  * 只有收到 `response.completed`(或 `response.incomplete`)才算成功;流在这之前断开当作网络故障(会重试)。
  * [chatGptPlan] 为真时请求用的是用户的 ChatGPT 套餐额度:HTTP 429 是额度到了上限、403 是账号不能这样用,都不重试。
@@ -75,6 +77,8 @@ class ResponsesModel(
     private val keySupplier: (() -> String?)? = null,
     /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
     private val keyLedger: KeyLedger? = null,
+    /** 发作 `prompt_cache_key` 的对话会话号;null 不发。 */
+    private val promptCacheKey: String? = null,
 ) : StreamingChatModel {
     override val name: String get() = model
     private val endpoint = baseUrl.trim().trimEnd('/') + "/responses"
@@ -82,6 +86,8 @@ class ResponsesModel(
     private val maxOutputTokens = if (chatGptPlan) null else OutputLimit.known(capabilities)
     /** 服务端拒过 `parallel_tool_calls`:之后不再发。 */
     @Volatile private var parallelRejected = false
+    /** 服务端拒过 `prompt_cache_key`:之后不再发。 */
+    @Volatile private var cacheKeyRejected = false
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply =
         completeStreaming(system, messages, tools) {}
@@ -96,16 +102,17 @@ class ResponsesModel(
         while (true) {
             var stream = ResponsesStream(onText, ::errorOf)
             val serial = single && !parallelRejected
+            val cacheKey = promptCacheKey?.takeUnless { cacheKeyRejected }
             val bearer = token.get(fresh)
             val (status, retryAfter, text) = if (supplier == null) {
-                HttpSupport.stream(http, request(bearer, system, messages, tools, includeReasoning, serial), stream::accept)
+                HttpSupport.stream(http, request(bearer, system, messages, tools, includeReasoning, serial, cacheKey), stream::accept)
             } else {
                 // 固定 Key:先按适配器自己的说法分类(401 是这把密钥被拒,余额不足、模型无权等不算),
                 // 只有真鉴权/真限流才照池里的记账换下一把重发,和别的对话适配器同一套
                 requestWithKeyRotation({ supplier.invoke()?.takeIf { it.isNotBlank() } ?: bearer }, keyLedger,
                     { status, retryAfter, text -> httpError(status, retryAfter, text, errorBody(text)) }) { key ->
                     stream = ResponsesStream(onText, ::errorOf)
-                    HttpSupport.stream(http, request(key, system, messages, tools, includeReasoning, serial), stream::accept)
+                    HttpSupport.stream(http, request(key, system, messages, tools, includeReasoning, serial, cacheKey), stream::accept)
                 }
             }
             if (status in 200..299) {
@@ -122,6 +129,8 @@ class ResponsesModel(
                     includeReasoning = false
                 status == 400 && serial && (err?.param == PARALLEL_TOOL_CALLS || text.contains(PARALLEL_TOOL_CALLS)) ->
                     parallelRejected = true
+                status == 400 && cacheKey != null && (err?.param == PROMPT_CACHE_KEY || text.contains(PROMPT_CACHE_KEY)) ->
+                    cacheKeyRejected = true
                 else -> throw httpError(status, retryAfter, text, err)
             }
         }
@@ -129,6 +138,7 @@ class ResponsesModel(
 
     internal fun body(
         system: String, messages: List<Message>, tools: List<ToolSpec>, includeReasoning: Boolean = true, serial: Boolean = false,
+        cacheKey: String? = null,
     ): JsonObject =
         buildJsonObject {
             put("model", model)
@@ -138,6 +148,7 @@ class ResponsesModel(
             if (serial && tools.isNotEmpty()) put(PARALLEL_TOOL_CALLS, false)
             put("store", false)
             put("stream", true)
+            cacheKey?.let { put(PROMPT_CACHE_KEY, it) }
             maxOutputTokens?.let { put("max_output_tokens", it) }
             reasoningEffort?.let { effort -> putJsonObject("reasoning") { put("effort", effort) } }
             serviceTier?.let { put("service_tier", it.requestValue) }
@@ -146,15 +157,14 @@ class ResponsesModel(
 
     private suspend fun request(
         bearer: String?, system: String, messages: List<Message>, tools: List<ToolSpec>, includeReasoning: Boolean, serial: Boolean,
+        cacheKey: String?,
     ): Request =
         Request.Builder().url(endpoint)
-            .withHeaders(headers)
-            .apply { if (!bearer.isNullOrEmpty()) headerOrReject("Authorization", "Bearer $bearer") }
             .header("Accept", "text/event-stream")
-            .postInference(InferenceProtocol.Responses, body(system, messages, tools, includeReasoning, serial)) {
+            .postInference(InferenceProtocol.Responses, body(system, messages, tools, includeReasoning, serial, cacheKey)) {
                 if (chatGptPlan || endpoint.toHttpUrlOrNull()?.host == "api.openai.com") "openai" else "openai_compatible"
             }
-            .build()
+            .build().withHeaders(headers, bearer)
 
     private fun toolJson(t: ToolSpec): JsonObject = buildJsonObject {
         put("type", "function")
@@ -262,6 +272,7 @@ class ResponsesModel(
     private companion object {
         const val ENCRYPTED_REASONING = "reasoning.encrypted_content"
         const val PARALLEL_TOOL_CALLS = "parallel_tool_calls"
+        const val PROMPT_CACHE_KEY = "prompt_cache_key"
         const val IMAGE_OMITTED = "[screenshot omitted: the current model cannot see images]"
     }
 }

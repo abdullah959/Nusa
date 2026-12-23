@@ -7,6 +7,12 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
+/** 作为 MCP 客户端请求的协议版本:Streamable HTTP 与 stdio 共用。 */
+internal const val MCP_PROTOCOL_VERSION = "2025-03-26"
+
+/** 旧版 HTTP+SSE 传输只有这一代协议。 */
+internal const val MCP_LEGACY_SSE_PROTOCOL_VERSION = "2024-11-05"
+
 /** 服务端工具描述的统一解析;HTTP/SSE 两种传输共用同一套风险注解读取。 */
 internal fun mcpToolDescriptor(o: JsonObject): McpToolDescriptor {
     val annotations = o["annotations"] as? JsonObject

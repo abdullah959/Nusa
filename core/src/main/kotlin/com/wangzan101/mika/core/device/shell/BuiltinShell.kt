@@ -129,14 +129,8 @@ interface BuiltinShellControl {
     /** 用户打开了「用 root 启动」且此刻能用:看门狗先经 su 起助手(状态是正在连接时,界面说正在用 root 启动)。 */
     val rootStart: Boolean get() = false
 
-    /** 此刻优先走 Shizuku 起助手(非仅无线调试模式且 Shizuku 已就绪)。 */
+    /** 此刻优先走 Shizuku 起助手(Shizuku 已就绪)。 */
     val shizukuStart: Boolean get() = false
-
-    /** 当前选择的启动通道。 */
-    val transport: ShellTransport get() = ShellTransport.Auto
-
-    /** 切换启动通道。 */
-    fun selectTransport(transport: ShellTransport) {}
 
     /** 开始找配对端口(用户正在去打开配对窗口)。重复调用无害:还在找就从这时起重新计时。 */
     fun startDiscovery()

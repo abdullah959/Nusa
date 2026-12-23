@@ -83,6 +83,7 @@ class WechatImagesTest {
 
     @Test fun quoteIsOnlyAnImageFallbackForTextMessages() {
         val quote = """{"type":1,"text_item":{"text":"see this"},"ref_msg":{"message_item":{"type":2}}}"""
+        val quotedFile = """{"type":1,"text_item":{"text":"see this"},"ref_msg":{"message_item":{"type":3}}}"""
         val direct = """{"type":2,"image_item":{"media":{"encrypt_query_param":"new"}}}"""
         fun content(items: String) = Json.decodeFromString(WechatMessage.serializer(), """{
             "message_id":1,"message_type":1,"from_user_id":"owner","item_list":[$items]
@@ -91,6 +92,8 @@ class WechatImagesTest {
         // An explicitly referenced image with missing media must use the normal failed-image path.
         assertEquals(2, content(quote).references.single().item?.type)
         assertEquals(listOf("new"), content("$quote,$direct").images.map { it.media?.encryptQueryParam })
+        assertFalse(content(quote).unsupported)
+        assertTrue(content(quotedFile).unsupported)
         assertTrue(content("""$quote,{"type":4}""").references.isEmpty())
     }
 

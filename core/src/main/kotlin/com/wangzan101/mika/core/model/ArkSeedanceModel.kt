@@ -113,10 +113,8 @@ class ArkSeedanceModel(
      */
     private suspend fun submit(request: VideoRequest): Submitted = withKeyRotationOnFailure(::resolveKey, keyLedger) { key ->
         val req = Request.Builder().url("$root/contents/generations/tasks")
-            .withHeaders(headers)
-            .headerOrReject("Authorization", "Bearer ${key.orEmpty()}")
             .post(submitBody(request).toString().toRequestBody(jsonType))
-            .build()
+            .build().withHeaders(headers, key)
         val submitted = try {
             HttpSupport.execute(submitHttp, req)
         } catch (e: ModelError.Network) {
@@ -139,7 +137,7 @@ class ArkSeedanceModel(
         while (true) {
             delay(pollMs)
             val r = try {
-                HttpSupport.execute(http, task(jobId, key).get().build())
+                HttpSupport.execute(http, task(jobId).get().build().withHeaders(headers, key))
             } catch (e: ModelError) {
                 if (e.isTransient() && ++errors <= MAX_POLL_ERRORS) continue
                 throw e
@@ -174,13 +172,11 @@ class ArkSeedanceModel(
     /** 尽力取消:不等太久、不被取消打断、失败也不抛。 */
     private suspend fun abandon(jobId: String, key: String) {
         withContext(NonCancellable) {
-            withTimeoutOrNull(CANCEL_TIMEOUT_MS) { runCatching { HttpSupport.execute(http, task(jobId, key).delete().build()) } }
+            withTimeoutOrNull(CANCEL_TIMEOUT_MS) { runCatching { HttpSupport.execute(http, task(jobId).delete().build().withHeaders(headers, key)) } }
         }
     }
 
-    private fun task(jobId: String, key: String): Request.Builder = Request.Builder().url("$root/contents/generations/tasks/$jobId")
-        .withHeaders(headers)
-        .headerOrReject("Authorization", "Bearer $key")
+    private fun task(jobId: String): Request.Builder = Request.Builder().url("$root/contents/generations/tasks/$jobId")
 
     private fun check(request: VideoRequest) {
         if (request.prompt.isBlank()) throw VideoModelError.Unsupported("prompt is empty")

@@ -103,7 +103,7 @@ class ModelRouter(
             // 以 root 身份跑的是模型写的命令,和 phone_system_command 一样只让主模型写
             Verb.RootCommand) +
             // 沙箱里跑的是模型写的命令:只让主模型写
-            setOf(Verb.RunCommand, Verb.RunBundledScript, Verb.ReadFile, Verb.WriteFile, Verb.SearchFiles, Verb.ShareFile, Verb.ViewImage, Verb.ListFolderFiles,
+            setOf(Verb.RunCommand, Verb.RunBundledScript, Verb.ReadFile, Verb.WriteFile, Verb.SearchFiles, Verb.ShareFile, Verb.ViewImage,
                 Verb.EditFile, Verb.ListFiles, Verb.JobStatus, Verb.JobOutput, Verb.JobStop)
         /** 只能由主模型给出的调用([name] 是工具名,[verb] 是它做的动作)。 */
         fun mainOnly(name: String, verb: Verb?): Boolean =

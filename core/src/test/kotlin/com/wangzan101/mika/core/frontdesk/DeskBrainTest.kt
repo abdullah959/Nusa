@@ -137,13 +137,13 @@ class DeskBrainTest {
         assertEquals(listOf("在吗", "你好", "几点？"), model.seen.last().map { it.text() })
     }
 
-    // 刚写进对话的长结果,用户正看着它追问:最近一条带全文,更早的照旧截短
+    // 写回对话的结果原样给,不截:最近的、更早的都是全文
     @Test
-    fun seedKeepsTheLatestResultWholeAndClipsOlderOnes() = runBlocking {
+    fun seedKeepsEveryResultWhole() = runBlocking {
         val model = FakeModel()
         val brain = LlmBrain(model, "rules", emptyList())
-        val older = "旧".repeat(DESK_RESULT_MAX_CHARS + 500)
-        val latest = "新".repeat(DESK_RESULT_MAX_CHARS * 3) + "第八条"
+        val older = "旧".repeat(5_000)
+        val latest = "新".repeat(20_000) + "第八条"
         brain.seed(listOf(
             Turn("查一下上周的", "", "desk"),
             Turn("", older, "desk_report"),
@@ -152,39 +152,23 @@ class DeskBrainTest {
         ))
         brain.reply("第八条是什么？", Recorder())
         val texts = model.seen.single().map { it.text() }
-        assertTrue(texts.any { it.endsWith(latest) })
-        assertTrue(texts.none { older in it })
-        assertTrue(texts.any { older.take(DESK_RESULT_MAX_CHARS / 2) in it })
+        assertTrue(texts.any { latest in it })
+        assertTrue(texts.any { older in it })
+        assertTrue(texts.none { "[truncated" in it })
     }
 
-    /** 截短的结果标出来:截到哪、全文多长;是一件任务的汇报时写明从哪儿接着读,连同标记不超过上限。 */
+    /** 一件任务的汇报带上它的编号:追问细节时前台用它整篇读结果和文档。 */
     @Test
-    fun seedMarksAClippedResultWithWhereToReadOn() = runBlocking {
+    fun seedTagsATaskReportWithItsId() = runBlocking {
         val model = FakeModel()
         val brain = LlmBrain(model, "rules", emptyList())
-        val older = "旧".repeat(DESK_RESULT_MAX_CHARS + 500)
         brain.seed(listOf(
             Turn("查一下上周的", "", "desk", deskTasks = listOf("c1")),
-            Turn("", older, "desk_report", deskTasks = listOf("c1")),
+            Turn("", "上周三笔", "desk_report", deskTasks = listOf("c1")),
             Turn("再说一句", "好", "desk"),
         ))
         brain.reply("嗯", Recorder())
-        val clipped = model.seen.single().map { it.text() }.single { "旧" in it }
-        assertTrue(clipped.length <= DESK_RESULT_MAX_CHARS)
-        val shown = clipped.count { it == '旧' }
-        assertTrue(clipped.endsWith("[truncated: showing $shown of ${older.length} chars; call ${DeskTools.READ_RESULT} with task_id c1 and offset $shown to read the rest]"))
-    }
-
-    @Test
-    fun seedClipsEvenTheLatestResultAtItsOwnCap() = runBlocking {
-        val model = FakeModel()
-        val brain = LlmBrain(model, "rules", emptyList())
-        brain.seed(listOf(Turn("列一份很长的", "长".repeat(DESK_SEED_LATEST_MAX_CHARS + 100), "desk")))
-        brain.reply("还有吗？", Recorder())
-        val text = model.seen.single()[1].text()
-        assertTrue(text.length <= DESK_SEED_LATEST_MAX_CHARS)
-        // 不是一件任务的汇报:只标截断,不给读剩下的办法
-        assertTrue(text.endsWith("\n[truncated: showing ${text.count { it == '长' }} of ${DESK_SEED_LATEST_MAX_CHARS + 100} chars]"))
+        assertTrue(model.seen.single().map { it.text() }.any { it.endsWith("上周三笔\n[task_id c1]") })
     }
 
     // 聊得久了,历史开头按条数截掉:截掉的话折成一条摘要尾注跟在历史后面,不是直接消失;历史照旧从用户开口的一轮起
@@ -491,7 +475,11 @@ class DeskBrainTest {
     private class ToolRecorder : ReplyContext {
         val said = StringBuilder()
         val calls = mutableListOf<String>()
-        override suspend fun say(delta: String) { said.append(delta) }
+        /** 每一步开口前记下第几步(nextRound 之后算新一步)。 */
+        val rounds = mutableListOf<String>()
+        var round = 0
+        override suspend fun nextRound() { round++ }
+        override suspend fun say(delta: String) { said.append(delta); rounds += "$round:$delta" }
         override suspend fun callTool(name: String, arguments: JsonObject): JsonObject {
             calls += name
             return buildJsonObject { put("status", "started"); put("task_id", "t1") }
@@ -501,6 +489,15 @@ class DeskBrainTest {
     private val deskTools = listOf(ToolSpec(DeskTools.DISPATCH, "start work", "{}"))
     private val promise = listOf(Part.Text("好的，我这就去打开它处理。"))
     private val dispatch = listOf(Part.ToolCall("c1", DeskTools.DISPATCH, """{"words":"打开它","title":"处理"}"""))
+
+    // 看到工具结果后的每一步之前都告诉入口「新一步开始」,入口据此只留最后开口那一步的话
+    @Test
+    fun everyRoundAfterToolResultsIsMarked() = runBlocking {
+        val model = Scripted(listOf(Part.Text("我来接着操作。")) + dispatch, listOf(Part.Text("已经开始了。")))
+        val ctx = ToolRecorder()
+        LlmBrain(model, "rules", deskTools).reply("看下我的主页", ctx)
+        assertEquals(listOf("0:我来接着操作。", "1:已经开始了。"), ctx.rounds)
+    }
 
     // 只说了「这就去做」却没调工具:退回一次,前台随即把活派出去;用户只看到原来那句话
     @Test

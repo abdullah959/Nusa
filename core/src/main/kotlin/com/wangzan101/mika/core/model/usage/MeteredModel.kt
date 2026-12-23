@@ -79,8 +79,6 @@ private open class MeteredModel(
         val context = currentCoroutineContext()
         val tally = context[RunUsageTally]
         val conversation = context[ConversationMeter]
-        // 拒绝时不建请求计数、不调用适配器，也不记一笔不存在的逻辑调用。
-        tally?.checkBudget()
         beforeCall(source)
         val step = context[ConversationMeter.MainRequest]?.step
         if (step != null && conversation != null) {

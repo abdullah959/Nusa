@@ -1,22 +1,28 @@
 package com.wangzan101.mika.core.frontdesk
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DeskLinesTest {
-    // 单词里的撇号不是引号:「don't」「it's」之间那段不能被当成引号段剥掉
+    // 进展是任务写的原话:引号里的 App 名、标题都是要紧的内容,留着
     @Test
-    fun apostrophesInsideWordsAreNotQuotes() {
-        assertEquals("I don't think it's ready", stripDetails("I don't think it's ready"))
+    fun quotedDetailsAreKept() {
+        assertEquals("打开「汽水音乐」,找「领会员」入口", stripDetails("打开「汽水音乐」,找「领会员」入口"))
+        assertEquals("Opened the event 'Dinner with Sam'", stripDetails("Opened the event 'Dinner with Sam'"))
     }
 
+    // 坐标是给机器看的,去掉;空白收成一行
     @Test
-    fun singleQuotedDetailsAreStillStripped() {
-        assertEquals("Opened the event", stripDetails("Opened the event 'Dinner with Sam'"))
+    fun coordinatesAreStrippedAndWhitespaceCollapsed() {
+        assertEquals("打开了「周五晚饭」 点了", stripDetails("打开了「周五晚饭」\n 点了 [120, 340]"))
     }
 
+    // 不截字数
     @Test
-    fun quotedTitlesAndCoordinatesAreStripped() {
-        assertEquals("打开了 点了", stripDetails("打开了「周五晚饭」 点了 [120, 340]"))
+    fun longLinesAreNotCut() {
+        val long = "查北京南到上海虹桥 12 月 19 日的车次,".repeat(10)
+        assertEquals(long.trim(), deskLine(long))
+        assertNull(deskLine("  [1, 2] "))
     }
 }

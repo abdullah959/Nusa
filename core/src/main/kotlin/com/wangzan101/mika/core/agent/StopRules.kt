@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.agent
 
+import com.wangzan101.mika.core.safety.guard.GuardCode
 import com.wangzan101.mika.core.safety.guard.GuardVerdict
 import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.tool.Outcome
@@ -39,25 +40,20 @@ internal object StopRules {
 
     /** 模型调用失败(重试过仍不行,或重试也没用)。 */
     fun modelFailed(e: Throwable): TaskState.Failed = when (e) {
-        is ModelError.TaskBudgetExceeded, is ModelError.DailyBudgetExceeded, is ModelError.ProactiveBudgetExceeded ->
+        is ModelError.ProactiveBudgetExceeded ->
             FailureTexts.failed(FailureCode.of(e), FailKind.TokenLimit)
         is ModelError -> FailureTexts.failed(FailureCode.of(e), FailKind.Model)
         else -> FailureTexts.failed(FailureCode.ModelException(e.message ?: e::class.simpleName.orEmpty()), FailKind.Model)
     }
 
     fun guard(v: GuardVerdict): TaskState.Failed {
-        val treeBlind = v.evidence["treeBlind"] == JsonPrimitive(true)
         val why = when (v.code) {
-            "repeating_action" -> GuardWhy.RepeatingAction
-            "no_progress" -> if (treeBlind) GuardWhy.NoProgressUnresponsive else GuardWhy.NoProgress
-            "read_loop" -> GuardWhy.ReadLoop
-            "too_many_failures" -> GuardWhy.TooManyFailures
-            "sandbox_loop" -> GuardWhy.SandboxLoop
-            else -> GuardWhy.Other
+            GuardCode.NoProgress -> if (v.evidence["treeBlind"] == JsonPrimitive(true)) GuardWhy.NoProgressUnresponsive else GuardWhy.NoProgress
+            GuardCode.SameState, GuardCode.StateCycle, GuardCode.NoNewState -> GuardWhy.Circling
+            GuardCode.ReadLoop -> GuardWhy.ReadLoop
+            GuardCode.TooManyFailures -> GuardWhy.TooManyFailures
+            GuardCode.SandboxLoop -> GuardWhy.SandboxLoop
         }
         return FailureTexts.failed(FailureCode.GuardStop(v.code, why), FailKind.Guard)
     }
 }
-
-/** 模型错误给用户看的说明(按界面语言,见 [FailureTexts])。 */
-internal fun userReason(e: ModelError): String = FailureTexts.text(FailureCode.of(e))

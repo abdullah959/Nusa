@@ -5,7 +5,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.nio.file.Files
 
 private fun entry(
     name: String, display: String = name, pkgs: List<String> = emptyList(), domains: List<String> = emptyList(),
@@ -21,17 +20,6 @@ class KnowledgeStoreTest {
         assertTrue(e.body!!.contains("联系人"))
     }
 
-    @Test fun userNotesAppendedAndLabelled() {
-        val store = KnowledgeStore(bundled, mapOf("wechat" to "我的补充", "zhihu.com" to "网页补充"))
-        val body = store.byPackage("com.tencent.mm")!!.body!!
-        assertTrue(body.startsWith("## 是什么"))
-        assertTrue(body.endsWith("${KnowledgeStore.NOTES_HEADER}\n我的补充"))
-        assertTrue(store.byDomain("www.zhihu.com")!!.body!!.endsWith("网页补充"))
-        // 没有正文的条目也能只带用户补充
-        val bare = KnowledgeStore(listOf(entry("a", pkgs = listOf("p.a"), body = null)), mapOf("a" to "x"))
-        assertEquals("${KnowledgeStore.NOTES_HEADER}\nx", bare.byPackage("p.a")!!.body)
-    }
-
     @Test fun trialComesOnlyFromLearnedDraft() {
         val bundledA = listOf(entry("a", pkgs = listOf("p.a")))
         assertTrue(!KnowledgeStore(bundledA).byPackage("p.a")!!.trial)
@@ -42,16 +30,6 @@ class KnowledgeStoreTest {
         assertTrue(!verified.trial && verified.body!!.contains("- 已核实的补充"))
         // 自学补充的起草要看的是内置正文本身,不带补充
         assertEquals(KnowledgeStore(bundledA).byPackage("p.a")!!.body, KnowledgeStore(bundledA, learnedNotes = mapOf("a" to LearnedNote("- x", true))).builtIn("a"))
-    }
-
-    @Test fun loadNotesReadsAppsAndSites() {
-        val dir = Files.createTempDirectory("personal").toFile()
-        java.io.File(dir, "apps/wechat").mkdirs(); java.io.File(dir, "apps/wechat/NOTES.md").writeText("  群聊先看置顶 \n")
-        java.io.File(dir, "sites/zhihu.com").mkdirs(); java.io.File(dir, "sites/zhihu.com/NOTES.md").writeText("登录用扫码")
-        java.io.File(dir, "apps/empty").mkdirs(); java.io.File(dir, "apps/empty/NOTES.md").writeText(" ")
-        java.io.File(dir, "apps/none").mkdirs()
-        assertEquals(mapOf("wechat" to "群聊先看置顶", "zhihu.com" to "登录用扫码"), KnowledgeStore.loadNotes(dir))
-        assertTrue(KnowledgeStore.loadNotes(java.io.File(dir, "missing")).isEmpty())
     }
 
     @Test fun matchTaskByAlias() {
@@ -69,13 +47,6 @@ class KnowledgeStoreTest {
             entry("full", "某站", domains = listOf("example.com"), surface = Surface.Web),
         ))
         assertEquals(listOf("full", "stub"), store.matchTask("打开 https://www.example.com/a", 5).map { it.name })
-    }
-
-    @Test fun packageForDisplayName() {
-        val store = KnowledgeStore(bundled)
-        assertEquals("com.xingin.xhs", store.packageFor("小红书"))
-        assertEquals("com.tencent.mm", store.packageFor("微信"))
-        assertNull(store.packageFor("不存在的应用"))
     }
 
     @Test fun appWithoutHandwrittenProfileUsesSkillBody() {

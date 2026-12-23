@@ -41,7 +41,9 @@ data class RepairOutcome(val restarted: Boolean, val atMillis: Long, val attempt
  * App 自己有修改系统设置的授权时([direct])直接写,不用等助手(无线调试关着也能修)。
  * 只看三路状态:服务([A11yObservation])、内置助手和用户是否已解锁;任一变化都重新判断,不轮询。
  *
- * - 只要没在运行就修;只有用户在 Mika 里关掉了「替我打开无障碍」才不管。
+ * - 只要没在运行就修;用户在 Mika 里关掉了「替我打开无障碍」、或在系统设置里亲手关掉了 Mika 的服务([userOff])才不管。
+ *   亲手关掉是看得出来的:Mika 开着时看着它从系统列表里没了,过了 [GRACE_MS] 还没回来。强行停止时进程先被杀,
+ *   看不到这一下,下次启动照旧当被拿掉来修;自己去掉再加回只停一两秒,也不会被当成亲手关掉。用户再打开(系统设置里或 Mika 的修复按钮)就清掉。
  * - 开机后用户还没解锁过一次时(凭据加密的存储还没解开),不支持直接启动的服务本来就绑不上:这时不修,
  *   等用户解锁([watch] 的 unlocked 变为 true)后再判断一次,该修照样修。
  * - 刚卡住时先等 [GRACE_MS]:进程刚起来时系统通常马上会连上,不必动手。
@@ -53,8 +55,17 @@ class AccessibilityRepair(
     private val consent: () -> RecoveryConsent,
     /** App 自己就能写系统设置(拿到了修改系统设置的授权)时为 true:这时不用等内置助手。 */
     private val direct: () -> Boolean = { false },
+    /** 用户亲手在系统设置里关掉了 Mika 的服务(要跨进程记着:关掉后 Mika 被杀再起来也不能写回)。 */
+    private val userOff: UserOffStore = UserOffStore.InMemory(),
     private val now: () -> Long = System::currentTimeMillis,
 ) {
+    /** 记「用户亲手关掉了」;App 存在偏好里,测试用内存的。 */
+    interface UserOffStore {
+        var value: Boolean
+
+        class InMemory(override var value: Boolean = false) : UserOffStore
+    }
+
     private val _last = MutableStateFlow<RepairOutcome?>(null)
     val last: StateFlow<RepairOutcome?> = _last.asStateFlow()
 
@@ -79,7 +90,15 @@ class AccessibilityRepair(
         unlocked: StateFlow<Boolean> = MutableStateFlow(true),
     ) {
         var exhausted = false
+        var wasEnabled: Boolean? = null
+        // 这个进程亲眼看到它从列表里没了(可能是用户在系统设置里关掉的);回到列表才清掉。
+        // 没了和断开常常分两次到,要一直记着,不能只看相邻两次
+        var removedWhileWatching = false
         combine(service, helper, unlocked, ::WatchInputs).conflate().collect { (s, h, u) ->
+            if (wasEnabled == true && !s.enabled) removedWhileWatching = true
+            if (s.enabled) removedWhileWatching = false
+            wasEnabled = s.enabled
+            if (s.enabled && userOff.value) userOff.value = false
             if (s.connected) {
                 exhausted = false
                 return@collect
@@ -88,6 +107,11 @@ class AccessibilityRepair(
             try {
                 _phase.value = RepairPhase.Pending
                 delay(GRACE_MS)
+                // 之前看到没了、或等的这段时间里没了(先断开、后出列表),过了等待时间还没回来:当亲手关掉,记下来不再写回
+                if ((removedWhileWatching || s.enabled) && !service.value.enabled) {
+                    userOff.value = true
+                    return@collect
+                }
                 if (!eligible(service.value, helper.value, unlocked.value)) return@collect
                 _phase.value = RepairPhase.Repairing
                 exhausted = repair(service, helper, unlocked) == Result.GaveUp
@@ -99,7 +123,7 @@ class AccessibilityRepair(
 
     private fun eligible(s: A11yObservation, h: BuiltinShellStatus, unlocked: Boolean) =
         s.stuck && unlocked &&
-            (direct() || h == BuiltinShellStatus.Running) && consent().wants(RecoveryCapability.Accessibility)
+            (direct() || h == BuiltinShellStatus.Running) && consent().wants(RecoveryCapability.Accessibility) && !userOff.value
 
     private suspend fun repair(
         service: StateFlow<A11yObservation>,

@@ -40,8 +40,11 @@ private class BatchScreen(vararg val screens: List<Pair<String, List<Int>>>) : S
     val results = ArrayDeque<ActionResult>()
     /** 设了就一直显示这一屏(模拟等关卡期间屏幕换了)。 */
     var replaced: List<Pair<String, List<Int>>>? = null
+    var revision: Long? = null
+    var stable = true
+    override suspend fun uiRevision() = revision
     var settles = 0
-    override suspend fun waitStable(timeoutMs: Long): Boolean { settles++; return true }
+    override suspend fun waitStable(timeoutMs: Long): Boolean { settles++; return stable }
     private fun build(i: Int) = ScreenSnapshot("p${i + 1}", "com.x", (replaced ?: screens[minOf(i, screens.size - 1)]).mapIndexed { n, (name, b) ->
         UiElement("@e${n + 1}", "button", name, ((b[0] + b[2]) / 2) * 1079 / 999, ((b[1] + b[3]) / 2) * 2399 / 999, b, null, true, name.startsWith("输入"), false)
     }, 1080, 2400)
@@ -250,6 +253,41 @@ class BatchRunnerTest {
         val r = runner(toolDispatcher(s)).run(steps(st("phone_back"), st("phone_tap", """{"x":500,"y":500}""")), "c1").content
         assertEquals("confirmation_required", r.s("error"))
         assertEquals(listOf("back"), s.calls)
+    }
+
+    @Test fun consecutiveTapsReuseOnlyAnUninterruptedStableRead() = runTest {
+        suspend fun taps(revision: Long?, stable: Boolean = true, event: Boolean = false): Int {
+            val s = BatchScreen(home).also { it.revision = revision; it.stable = stable }
+            val d = toolDispatcher(s, inlineScreen = true)
+            d.execute(com.wangzan101.mika.core.model.Part.ToolCall("o", "phone_observe", "{}"))
+            val tap = st("phone_tap", """{"ref":"@e1","snapshotId":"p1"}""")
+            val guards = OperationGuards()
+            val batch = BatchRunner(d, guards, ActionExecutor(d, guards, ConfirmationGate(), gate = {},
+                recorder = ActionRecorder(sink)), steerWaiting = {
+                if (event) s.revision = 2L
+                false
+            })
+            val result = batch.run(steps(tap, tap), "c1")
+            assertEquals(result.content.toString(), "true", result.content.s("ok"))
+            assertEquals(2, s.calls.size)
+            return s.settles
+        }
+        assertEquals(2, taps(1L))
+        assertEquals(3, taps(null))
+        assertEquals(3, taps(1L, stable = false))
+        assertEquals(3, taps(1L, event = true))
+    }
+
+    @Test fun tapFollowedByAnotherActionOrAnExplicitConditionStillWaits() = runTest {
+        val tap = st("phone_tap", """{"ref":"@e1","snapshotId":"p1"}""")
+        for (pair in listOf(steps(tap, st("phone_back")), steps(tap.copy(third = "搜索"), tap))) {
+            val s = BatchScreen(home).also { it.revision = 1L }
+            val d = toolDispatcher(s, inlineScreen = true)
+            d.execute(com.wangzan101.mika.core.model.Part.ToolCall("o", "phone_observe", "{}"))
+            val result = runner(d).run(pair, "c1")
+            assertEquals("true", result.content.s("ok"))
+            assertEquals(3, s.settles)
+        }
     }
 
     @Test fun waitsForStableScreenBetweenSteps() = runTest {

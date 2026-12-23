@@ -11,6 +11,8 @@ import kotlin.math.roundToInt
 
 const val DOUBLE_TAP_UNSUPPORTED = "double_tap_unsupported"
 
+const val CHORD_UNSUPPORTED = "key_chord_unsupported"
+
 const val LONG_PRESS_UNSUPPORTED = "long_press_unsupported"
 
 /** 两次点击之间的间隔:够短才会被认成双击(安卓的双击时限是 300 毫秒)。 */
@@ -228,6 +230,9 @@ interface ScreenPort {
     /** 仅核对窗口归属,不读取屏幕内容。空屏可用;有窗口但归属未知时拒绝。 */
     suspend fun checkAppAccess() {}
 
+    /** 确保底层屏幕已就绪(如惰性虚拟屏按需建好);无需建屏的端口默认已就绪。 */
+    suspend fun ensureDisplay(): ActionResult = ActionResult.Ok()
+
     suspend fun snapshot(): ScreenSnapshot
 
     /** 读一屏但不登记编号(模型手里的 ref 不受影响);不可逆判定用。 */
@@ -273,6 +278,9 @@ interface ScreenPort {
     suspend fun gesture(paths: List<List<Pair<Int, Int>>>, durationMs: Long): ActionResult = ActionResult.Failed("unsupported")
     suspend fun back(): ActionResult
     suspend fun pressKey(keyCode: Int): ActionResult
+
+    /** 快捷键:按住 [modifiers] 按 [keyCode](如 Ctrl+A 全选)。按不了这个组合的端口返回 [CHORD_UNSUPPORTED]。 */
+    suspend fun pressChord(modifiers: Set<KeyModifier>, keyCode: Int): ActionResult = ActionResult.Failed(CHORD_UNSUPPORTED)
     suspend fun openApp(packageName: String, cold: Boolean = false): ActionResult
 
     /**
@@ -345,6 +353,8 @@ interface ScreenPort {
      */
     suspend fun setWheel(ref: String, snapshotId: String, value: String): WheelOutcome =
         WheelOutcome(false, null, null, 0, "none", error = "unsupported")
+    /** 界面事件计数,只用来判断两次读数之间有没有新事件。无法跟踪的端口返回 null。 */
+    suspend fun uiRevision(): Long? = null
     suspend fun waitStable(timeoutMs: Long): Boolean
     /**
      * 等这块屏的下一次界面变化,最多 [timeoutMs];等到返回 true。事件驱动的端口在有界面事件(无障碍事件、页面变动)时醒来,

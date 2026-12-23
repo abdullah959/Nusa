@@ -1,11 +1,24 @@
 package com.wangzan101.mika.core.agent
 
+import com.wangzan101.mika.core.eval.RunFacts
 import com.wangzan101.mika.core.model.ModelReply
 import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.core.model.StopReason
+import com.wangzan101.mika.core.run.Attendance
+import com.wangzan101.mika.core.run.Delivery
+import com.wangzan101.mika.core.run.DeliveryState
+import com.wangzan101.mika.core.run.Interaction
+import com.wangzan101.mika.core.run.RunId
+import com.wangzan101.mika.core.run.RunInbox
+import com.wangzan101.mika.core.run.RunOrigin
+import com.wangzan101.mika.core.run.RunProvenance
+import com.wangzan101.mika.core.run.RunSpec
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.run.record.RunSink
+import com.wangzan101.mika.core.screen.observation.InputHints
+import com.wangzan101.mika.core.screen.observation.ObsKind
+import com.wangzan101.mika.core.screen.observation.Observation
 import com.wangzan101.mika.core.tool.FakeScreen
 import com.wangzan101.mika.core.tool.HandBack
 import com.wangzan101.mika.core.tool.HandBackOutcome
@@ -193,5 +206,113 @@ class AgentLoopTakeoverTest {
         run.await()
         val r = main.takeoverResult()
         assertEquals("complete", r.s("outcome")); assertEquals(UserExchange.USER_FINISHED_PROMPT, r.s("instruction"))
+    }
+
+    @Test fun unattendedRunReturnsStructuredUnavailableInsteadOfCancelling() = runTest {
+        val main = FakeModel(tools(takeover()), finish())
+        val sink = ListSink()
+        val published = mutableListOf<Delivery.Ask>()
+        val interaction = object : Interaction {
+            override suspend fun publish(ask: Delivery.Ask): DeliveryState { published += ask; return DeliveryState.Delivered }
+            override fun resolved(askId: String) = Unit
+        }
+        val spec = RunSpec(RunId("trigger-1"), "t", "thread", provenance = RunProvenance(RunOrigin.Trigger, Attendance.Unattended))
+        val l = AgentLoop(main, toolDispatcher(FakeScreen()), "BASE", sink = sink, interaction = interaction)
+        val end = l.run(spec, RunInbox())
+
+        com.wangzan101.mika.core.testing.assertAnswered(ANSWER, end)
+        assertTrue("unattended takeover must not publish an ask", published.isEmpty())
+        assertTrue("unattended takeover must not emit waiting_takeover", sink.events.none { it is RunEvent.State && it.name == "waiting_takeover" })
+        val ev = sink.events.filterIsInstance<RunEvent.Takeover>().single()
+        assertEquals(RunEvent.Takeover(ev.atMs, "login", "unavailable", 0L, null), ev)
+        val r = main.takeoverResult()
+        assertFalse(r["ok"]!!.jsonPrimitive.boolean)
+        assertEquals("unavailable", r.s("outcome"))
+        assertEquals("takeover_unavailable", r.s("error"))
+        assertEquals("takeover_unavailable", r.s("reason"))
+        assertEquals(UserExchange.UNATTENDED_TAKEOVER_MESSAGE, r.s("message"))
+        assertEquals("false", r.s("recoverable"))
+        assertEquals("false", r.s("counts_as_failure"))
+        assertEquals(UserExchange.NO_HANDBACK_NOTE, r.s("note"))
+    }
+
+    @Test fun childRunReturnsStructuredUnavailableAndCanReportBlocker() = runTest {
+        val blocked = call("end_not_done", """{"message":"登录需要人工接管，当前子任务无法完成","subtype":"blocked"}""")
+        val main = FakeModel(tools(takeover()), tools(blocked))
+        val spec = RunSpec(RunId("child-1"), "t", "thread", provenance = RunProvenance(RunOrigin.Child, Attendance.Unattended), parent = RunId("parent-1"))
+        val l = AgentLoop(main, toolDispatcher(FakeScreen()), "BASE")
+        val end = l.run(spec, RunInbox())
+
+        assertTrue(end.toString(), end is TaskState.Failed && end.kind == FailKind.GaveUp)
+        assertEquals("登录需要人工接管，当前子任务无法完成", (end as TaskState.Failed).reason)
+        val r = main.takeoverResult()
+        assertFalse(r["ok"]!!.jsonPrimitive.boolean)
+        assertEquals("takeover_unavailable", r.s("error"))
+        assertEquals("unavailable", r.s("outcome"))
+        assertEquals(UserExchange.UNATTENDED_TAKEOVER_MESSAGE, r.s("message"))
+    }
+
+    @Test fun deliveryFailureReturnsStructuredUnavailableInsteadOfCancelling() = runTest {
+        val main = FakeModel(tools(takeover()), finish())
+        val sink = ListSink()
+        val resolved = mutableListOf<String>()
+        val interaction = object : Interaction {
+            override suspend fun publish(ask: Delivery.Ask) = DeliveryState.Failed
+            override fun resolved(askId: String) { resolved += askId }
+        }
+        val dispatcher = toolDispatcher(FakeScreen())
+        val spec = RunSpec(RunId("chan-1"), "t", "thread", provenance = RunProvenance(RunOrigin.Channel, Attendance.Reachable))
+        val l = AgentLoop(main, dispatcher, "BASE", sink = sink, interaction = interaction)
+        val end = l.run(spec, RunInbox())
+
+        com.wangzan101.mika.core.testing.assertAnswered(ANSWER, end)
+        assertEquals(1, resolved.size)
+        assertTrue("delivery failure must not emit waiting_takeover", sink.events.none { it is RunEvent.State && it.name == "waiting_takeover" })
+        val ev = sink.events.filterIsInstance<RunEvent.Takeover>().single()
+        assertEquals("unavailable", ev.outcome)
+        val probe = Observation(ObsKind.Read, "手机号\n13800138000\n已登录", inputs = InputHints(listOf("13800138000")))
+        assertEquals("手机号\n13800138000\n已登录", dispatcher.evidence(fresh = false).ledger.add(probe, step = 2, atMs = 2L)?.text)
+        assertEquals("手机号\n13800138000\n已登录", RunFacts.ledger(sink.events, dispatcher.index).add(probe, step = 2, atMs = 2L)?.text)
+        val r = main.takeoverResult()
+        assertFalse(r["ok"]!!.jsonPrimitive.boolean)
+        assertEquals("takeover_unavailable", r.s("error"))
+        assertEquals(UserExchange.TAKEOVER_DELIVERY_FAILED_MESSAGE, r.s("message"))
+        assertEquals("false", r.s("counts_as_failure"))
+    }
+
+    @Test fun presentRunStillWaitsAndCompletesTakeoverNormally() = runTest {
+        val main = FakeModel(tools(takeover()), finish())
+        val sink = ListSink()
+        val published = mutableListOf<Delivery.Ask>()
+        var stateDuringPublish: TaskState? = null
+        val dispatcher = toolDispatcher(FakeScreen())
+        lateinit var l: AgentLoop
+        val interaction = object : Interaction {
+            override suspend fun publish(ask: Delivery.Ask): DeliveryState {
+                stateDuringPublish = l.state.value
+                published += ask
+                return DeliveryState.Delivered
+            }
+            override fun resolved(askId: String) = Unit
+        }
+        val spec = RunSpec(RunId("ui-1"), "t", "thread", provenance = RunProvenance(RunOrigin.Ui, Attendance.Present))
+        l = AgentLoop(main, dispatcher, "BASE", sink = sink, interaction = interaction)
+        val run = async { l.run(spec, RunInbox()) }
+        advanceUntilIdle()
+        assertEquals(1, published.size)
+        assertTrue(stateDuringPublish.toString(), stateDuringPublish is TaskState.WaitingTakeover)
+        assertTrue(l.state.value.toString(), l.state.value is TaskState.WaitingTakeover)
+        l.resumeAfterTakeover(HandBack(HandBackOutcome.complete, durationMs = 1500, inputCount = 2))
+        val end = run.await()
+        com.wangzan101.mika.core.testing.assertAnswered(ANSWER, end)
+        val replyIndex = sink.events.indexOfFirst { it is RunEvent.ModelReply && it.tool == "hand_to_user" }
+        val waitingIndex = sink.events.indexOfFirst { it is RunEvent.State && it.name == "waiting_takeover" }
+        val takeoverIndex = sink.events.indexOfFirst { it is RunEvent.Takeover && it.outcome == "complete" }
+        assertTrue(sink.events.toString(), replyIndex >= 0 && replyIndex < waitingIndex && waitingIndex < takeoverIndex)
+        val probe = Observation(ObsKind.Read, "手机号\n13800138000\n已登录", inputs = InputHints(listOf("13800138000")))
+        assertEquals("手机号\n已登录", RunFacts.ledger(sink.events, dispatcher.index).add(probe, step = 2, atMs = 2L)?.text)
+        val r = main.takeoverResult()
+        assertTrue(r["ok"]!!.jsonPrimitive.boolean)
+        assertEquals("complete", r.s("outcome"))
     }
 }

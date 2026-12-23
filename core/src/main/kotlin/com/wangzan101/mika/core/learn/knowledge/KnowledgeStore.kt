@@ -1,7 +1,6 @@
 package com.wangzan101.mika.core.learn.knowledge
 
 import com.wangzan101.mika.core.prompt.Feedback
-import java.io.File
 
 private val GENERIC = setOf("app", "apps", "web", "www", "site", "browser")
 
@@ -19,22 +18,18 @@ private val APP_KINDS = listOf(
 )
 
 /**
- * 内置知识 + 用户补充:[notes] 按条目名(App 名或站点域名),附在对应条目正文后面并标明是用户自己写的;
- * [learnedNotes] 是 Mika 自学的 App 知识补充,附在最后并标明试用中还是已核实。
+ * 内置知识 + [learnedNotes]:Mika 自学的 App 知识补充,按条目名附在对应条目正文后面并标明试用中还是已核实。
  * 匹配是确定性的字符串匹配,不调用模型。
  */
-class KnowledgeStore(private val bundled: List<KnowledgeEntry>, notes: Map<String, String> = emptyMap(),
-    learnedNotes: Map<String, LearnedNote> = emptyMap()) {
+class KnowledgeStore(private val bundled: List<KnowledgeEntry>, learnedNotes: Map<String, LearnedNote> = emptyMap()) {
     private val entries: List<KnowledgeEntry> = bundled.map { e ->
-        val personal = notes[e.name]
-        val learned = learnedNotes[e.name]
-        if (personal == null && learned == null) return@map e
-        e.copy(body = listOfNotNull(e.body, personal?.let { "$NOTES_HEADER\n$it" },
-            learned?.let { Feedback.format(if (it.trial) "knowledge.learned_trial" else "knowledge.learned", "notes" to it.text) }).joinToString("\n\n"),
-            trial = learned?.trial == true)
+        val learned = learnedNotes[e.name] ?: return@map e
+        e.copy(body = listOfNotNull(e.body,
+            Feedback.format(if (learned.trial) "knowledge.learned_trial" else "knowledge.learned", "notes" to learned.text)).joinToString("\n\n"),
+            trial = learned.trial)
     }
 
-    /** 条目 [name] 的内置正文本身(不带用户补充和自学补充);起草自学补充时拿它当「现有的说明」。 */
+    /** 条目 [name] 的内置正文本身(不带自学补充);起草自学补充时拿它当「现有的说明」。 */
     fun builtIn(name: String): String? = bundled.firstOrNull { it.name == name && it.body != null }?.body
 
     private fun pick(c: List<KnowledgeEntry>): KnowledgeEntry? = c.firstOrNull { it.body != null } ?: c.firstOrNull()
@@ -58,16 +53,6 @@ class KnowledgeStore(private val bundled: List<KnowledgeEntry>, notes: Map<Strin
             .map { it.first }
             .distinctBy { it.service } // 同一服务的 App 与站点只给排序靠前的那份;另一份进入该 App/站点时再按包名/域名给
             .take(limit)
-    }
-
-    /** “小红书”→ com.xingin.xhs;按名称/显示名/别名精确匹配(忽略大小写),只看安卓条目。 */
-    fun packageFor(nameOrAlias: String): String? {
-        val q = nameOrAlias.trim().lowercase()
-        if (q.isEmpty()) return null
-        return entries.filter { it.packages.isNotEmpty() }
-            .filter { e -> (listOf(e.name, e.display) + e.aliases).any { it.lowercase() == q } }
-            .let { c -> c.firstOrNull { it.body != null } ?: c.firstOrNull() }
-            ?.let { e -> e.packageAliases.entries.firstOrNull { it.key.lowercase() == q }?.value ?: e.packages.first() }
     }
 
     private fun score(e: KnowledgeEntry, text: String, followers: List<String>): Int? {
@@ -108,9 +93,6 @@ class KnowledgeStore(private val bundled: List<KnowledgeEntry>, notes: Map<Strin
     private fun Char.isAsciiAlnum() = this in 'a'..'z' || this in '0'..'9'
 
     companion object {
-        /** 附在 App/站点知识后面的用户补充的标题。 */
-        const val NOTES_HEADER = "## The user's own notes (written by the user; when they differ from the text above or the current screen, the current screen takes precedence)"
-
         /**
          * 读构建时生成的索引里的 App(APP.md,安卓)与站点(SITE.md,网页)知识;正文取主文件去掉头部,
          * App 与站点通过 [KnowledgeEntry.related] 互相关联。
@@ -134,13 +116,5 @@ class KnowledgeStore(private val bundled: List<KnowledgeEntry>, notes: Map<Strin
                 )
             }
         }
-
-        /** 用户对某个 App/站点的补充:`<dir>/apps/<id>/NOTES.md`、`<dir>/sites/<id>/NOTES.md`,按条目名。 */
-        fun loadNotes(dir: File): Map<String, String> =
-            listOf("apps", "sites").flatMap { sub ->
-                File(dir, sub).listFiles { f -> f.isDirectory }.orEmpty().sortedBy { it.name }.mapNotNull { d ->
-                    File(d, "NOTES.md").takeIf { it.isFile }?.readText()?.trim()?.takeIf { it.isNotEmpty() }?.let { d.name to it }
-                }
-            }.toMap()
     }
 }

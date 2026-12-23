@@ -10,13 +10,13 @@ sealed interface DeskEvent {
     data class Started(override val taskId: String) : DeskEvent
     /** 排在后面,[position] 从 1 起,表示前面还有几件。 */
     data class Queued(override val taskId: String, val position: Int) : DeskEvent
-    /** 在做什么的一句话,已剥掉细节并截短。 */
+    /** 在做什么的一句话,任务写的原话(只去掉坐标、收成一行)。 */
     data class Progress(override val taskId: String, val line: String) : DeskEvent
     /** 任务在问用户一个问题,[options] 非空时是可选的几项。 */
     data class NeedsAnswer(override val taskId: String, val prompt: String, val options: List<String>?) : DeskEvent
     /** 要用户在手机上动手(确认、接管、满足前置条件)。 */
     data class NeedsAction(override val taskId: String, val kind: ActionKind) : DeskEvent
-    /** 后台已经收尾并给出回答,[answer] 是完整原文(交给模型、读出来时各自再截到 [DESK_RESULT_MAX_CHARS] 字内)。 */
+    /** 后台已经收尾并给出回答,[answer] 是完整原文。 */
     data class Succeeded(override val taskId: String, val answer: String) : DeskEvent
     /** 没办成;[progress] 是收尾后补写的、失败前已确认做完的进度,没有为 null。 */
     data class Failed(override val taskId: String, val reason: String, val progress: String? = null) : DeskEvent
@@ -52,7 +52,7 @@ object DeskEvents {
         }
     }
 
-    /** 进度说明清洗后有字、且和上一句清洗后不同时才算新进度(只差坐标、引号里的细节不算变了)。 */
+    /** 进度说明清洗后有字、且和上一句清洗后不同时才算新进度(只差坐标不算变了)。 */
     private fun progressLine(before: String?, after: String?): String? {
         val line = deskLine(after) ?: return null
         return line.takeIf { it != deskLine(before) }

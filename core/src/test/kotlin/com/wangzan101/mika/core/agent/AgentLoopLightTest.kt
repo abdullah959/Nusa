@@ -106,10 +106,10 @@ class AgentLoopLightTest {
         assertTrue((sink.list.filterIsInstance<RunEvent.ToolResult>().first { it.tool == "phone_tap" }).resultJson.contains("confirmation_required"))
     }
 
-    @Test fun permanentLightErrorsTurnRoutingOffIncludingTheDailyBudget() = runTest {
+    @Test fun permanentLightErrorsTurnRoutingOff() = runTest {
         for (error in listOf(
             com.wangzan101.mika.core.model.ModelError.Auth(),
-            com.wangzan101.mika.core.model.ModelError.DailyBudgetExceeded("轻量服务商", 10_000, 10_000),
+            com.wangzan101.mika.core.model.ModelError.QuotaExceeded(),
         )) {
             val main = Named("main", FakeModel(*Array(6) { tools(call("phone_observe")) }, finish()))
             val light = Named("light", FakeModel(error))
@@ -119,15 +119,6 @@ class AgentLoopLightTest {
             assertEquals(1, light.requests.size)
             assertEquals(1, sink.list.filterIsInstance<RunEvent.ModelReply>().count { it.role == "light_rejected" })
         }
-    }
-
-    @Test fun taskBudgetExhaustionDoesNotFallBackFromLightToMain() = runTest {
-        val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), finish()))
-        val light = Named("light", FakeModel(com.wangzan101.mika.core.model.ModelError.TaskBudgetExceeded(5, 5)))
-        val end = loop(main, light).run("t")
-        assertTrue("$end", end is TaskState.Failed && end.kind == FailKind.TokenLimit)
-        assertEquals(1, light.requests.size)
-        assertEquals("不能用主模型继续消耗同一任务预算", 2, main.requests.size)
     }
 
     @Test fun otherModelsThinkingAndOpaqueAreNotSentAcross() = runTest {

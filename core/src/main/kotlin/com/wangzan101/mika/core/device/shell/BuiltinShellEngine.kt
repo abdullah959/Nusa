@@ -50,10 +50,6 @@ interface BuiltinShellPlatform {
     fun setRootAnswer(answer: SuAnswer?) {}
     /** 用户明确点了 Root 失败后的重试。返回 true 表示平台已发起异步授权,完成后会通知引擎。 */
     fun requestRootStart(): Boolean = false
-    /** 当前选择的启动通道;默认 [ShellTransport.Auto]。 */
-    fun transport(): ShellTransport = ShellTransport.Auto
-    /** 持久化并更新启动通道选择。 */
-    fun setTransport(transport: ShellTransport) {}
     /** 此刻 Shizuku 的安装、运行和授权状态;默认不可用。 */
     fun shizukuState(): ShizukuPlatformState = ShizukuPlatformState.Unavailable
     /** 经 Shizuku 调起助手(不等交接);成功返回 null,失败返回具体原因。 */
@@ -142,15 +138,11 @@ class BuiltinShellEngine(
 
     override val paired: Boolean get() = platform.paired()
 
-    override val transport: ShellTransport get() = platform.transport()
-
     override val shizukuStart: Boolean
-        get() = platform.transport() != ShellTransport.WirelessDebugging && platform.shizukuState().ready
+        get() = platform.shizukuState().ready
 
     override val restart: HelperRestart get() = when {
-        platform.transport() == ShellTransport.Shizuku ||
-            (platform.transport() == ShellTransport.Auto &&
-                (platform.shizukuState().ready || (!platform.paired() && platform.shizukuState().installed))) -> HelperRestart.Shizuku
+        platform.shizukuState().ready || (!platform.paired() && platform.shizukuState().installed) -> HelperRestart.Shizuku
         platform.paired() -> HelperRestart.Wireless
         platform.localPortAuthorized() -> HelperRestart.LocalPort
         platform.usbStarted() -> HelperRestart.UsbCommand
@@ -159,12 +151,8 @@ class BuiltinShellEngine(
 
     override val rootStart: Boolean get() = platform.rootStart() == RootStart.Ready
 
-    /** Mika 自己起得来助手:按当前通道看 Shizuku、su、已配对的无线调试或授权过的本机端口。 */
-    private fun selfStart(): Boolean = when (platform.transport()) {
-        ShellTransport.Shizuku -> platform.shizukuState().ready
-        ShellTransport.WirelessDebugging -> rootStart || adbStart()
-        ShellTransport.Auto -> platform.shizukuState().ready || rootStart || adbStart()
-    }
+    /** Mika 自己起得来助手:Shizuku 就绪、su、已配对的无线调试或授权过的本机端口。 */
+    private fun selfStart(): Boolean = platform.shizukuState().ready || rootStart || adbStart()
 
     /** 经 adbd 起得来:配过无线调试,或本机 `adb tcpip` 端口认过 Mika 的钥匙。 */
     private fun adbStart(): Boolean = platform.paired() || platform.localPortAuthorized()
@@ -178,7 +166,7 @@ class BuiltinShellEngine(
      */
     private fun askLocalPort() {
         if (localPortAuthorization?.isCompleted == false || platform.paired() || platform.localPortAuthorized()) return
-        if (platform.rootStart() != RootStart.Off || platform.transport() == ShellTransport.Shizuku) return
+        if (platform.rootStart() != RootStart.Off) return
         localPortAuthorization = scope.launch {
             val ok = runCatching { withContext(io) { platform.authorizeLocalPort() } }.getOrDefault(false)
             if (ok) platform.setLocalPortAuthorized(true)
@@ -189,25 +177,19 @@ class BuiltinShellEngine(
         helper.value != null -> BuiltinShellStatus.Running
         selfStart() -> BuiltinShellStatus.Connecting
         // 电脑起过的助手可能还活着,等它来交接
-        platform.transport() != ShellTransport.Shizuku && platform.usbStarted() -> BuiltinShellStatus.Connecting
+        platform.usbStarted() -> BuiltinShellStatus.Connecting
         else -> idleStatus()
     }
 
     /**
-     * Mika 自己起不来、手里也没有助手时的状态:Shizuku 模式下报 Shizuku 缺哪一步;
-     * 自动模式下若未配对且已装 Shizuku 也如实提示;否则看 root、电脑启动或未配对。
+     * Mika 自己起不来、手里也没有助手时的状态:未配对、没用 root、电脑也没起过而装了 Shizuku 时报 Shizuku 缺哪一步;
+     * 否则看 root、电脑启动或未配对。
      */
     private fun idleStatus(): BuiltinShellStatus =
-        when (platform.transport()) {
-            ShellTransport.Shizuku -> BuiltinShellStatus.Failed(platform.shizukuState().failure())
-            ShellTransport.WirelessDebugging -> wirelessOrRootIdleStatus()
-            ShellTransport.Auto -> {
-                if (!platform.paired() && platform.rootStart() == RootStart.Off && !platform.usbStarted() && platform.shizukuState().installed) {
-                    BuiltinShellStatus.Failed(platform.shizukuState().failure())
-                } else {
-                    wirelessOrRootIdleStatus()
-                }
-            }
+        if (!platform.paired() && platform.rootStart() == RootStart.Off && !platform.usbStarted() && platform.shizukuState().installed) {
+            BuiltinShellStatus.Failed(platform.shizukuState().failure())
+        } else {
+            wirelessOrRootIdleStatus()
         }
 
     private fun wirelessOrRootIdleStatus(): BuiltinShellStatus {
@@ -228,7 +210,7 @@ class BuiltinShellEngine(
                     lastError = null
                     autoOn?.reset()
                     // 没配对、也没用 root 或 Shizuku 就来了:是电脑经 USB 起的。记下来,它停了才知道该怎么提示
-                    if (!platform.paired() && platform.rootStart() == RootStart.Off && !shizukuStart && platform.transport() != ShellTransport.Shizuku) {
+                    if (!platform.paired() && platform.rootStart() == RootStart.Off && !shizukuStart) {
                         platform.setUsbStarted(true)
                         askLocalPort()
                     }
@@ -236,7 +218,7 @@ class BuiltinShellEngine(
                 } else if (!selfStart()) {
                     // App 刚起来时还活着的助手会自己来交接;用着用着断了也可能是正在换一个新的来交接:
                     // 都先等一会儿再说它停了,免得界面一闪「已停止」
-                    if (platform.transport() != ShellTransport.Shizuku && platform.usbStarted()) {
+                    if (platform.usbStarted()) {
                         _status.value = BuiltinShellStatus.Connecting
                         schedule(graceMs)
                     } else {
@@ -267,7 +249,6 @@ class BuiltinShellEngine(
      * Mika 自己起不来了就照实改状态。
      */
     fun rootChanged() {
-        if (platform.transport() == ShellTransport.Shizuku) return
         if (helper.value != null) return
         synchronized(this) {
             failures = 0
@@ -278,28 +259,8 @@ class BuiltinShellEngine(
         if (selfStart()) schedule(0) else _status.value = idleStatus()
     }
 
-    /** 切换启动通道:停掉旧通道上的助手并按新通道重新连接或更新状态。 */
-    override fun selectTransport(transport: ShellTransport) {
-        if (platform.transport() == transport) return
-        platform.setTransport(transport)
-        runCatching { platform.stopHelper() }
-        synchronized(this) {
-            failures = 0
-            retryJob?.cancel()
-            retryJob = null
-            pendingImmediate = false
-        }
-        if (selfStart()) {
-            _status.value = BuiltinShellStatus.Connecting
-            schedule(0)
-        } else {
-            _status.value = idleStatus()
-        }
-    }
-
-    /** Shizuku 状态或授权变了:仅无线调试模式不动;有助手就保持运行;否则按新状态马上试或照实改状态。 */
+    /** Shizuku 状态或授权变了:有助手就保持运行;否则按新状态马上试或照实改状态。 */
     fun shizukuChanged() {
-        if (platform.transport() == ShellTransport.WirelessDebugging) return
         synchronized(this) {
             failures = 0
             retryJob?.cancel()
@@ -315,8 +276,8 @@ class BuiltinShellEngine(
      * Mika 自己正在写这个开关时不跟着动:系统可能马上拨回去,由写的那一边判断。
      */
     fun wirelessDebuggingChanged() {
-        // 经 su 或纯 Shizuku 起助手不看无线调试
-        if (helper.value != null || !platform.paired() || rootStart || platform.transport() == ShellTransport.Shizuku) return
+        // 经 su 起助手不看无线调试
+        if (helper.value != null || !platform.paired() || rootStart) return
         if (autoOn?.writing == true) return
         if (platform.wirelessDebugging() == false) {
             if (!shizukuStart) _status.value = offStatus()
@@ -332,7 +293,6 @@ class BuiltinShellEngine(
      * 卡在无线调试关着(包括上一个网络不允许)也马上再试。换了网络,上一个网络上的拒绝不再算数。
      */
     fun wifiAvailable() {
-        if (platform.transport() == ShellTransport.Shizuku) return
         autoOn?.reset()
         val s = _status.value
         val off = s == BuiltinShellStatus.WirelessDebuggingOff || s == BuiltinShellStatus.Failed(BuiltinShellFailure.WifiNotAllowed)
@@ -383,39 +343,19 @@ class BuiltinShellEngine(
     private suspend fun launchSteps() {
         synchronized(this) { pendingImmediate = false }
         if (helper.value != null) return
-        when (platform.transport()) {
-            ShellTransport.Shizuku -> {
-                val shizuku = platform.shizukuState()
-                if (!shizuku.ready) {
-                    failed(shizuku.failure())
-                    return
-                }
-                _status.value = BuiltinShellStatus.Connecting
-                val failure = attemptShizuku()
-                if (failure == null) {
-                    lastError = null
-                    _status.value = BuiltinShellStatus.Running
-                } else {
-                    failed(failure)
-                }
+        // Shizuku 就绪就先走它;不行时还有 root 或 adbd 就接着往下走
+        if (platform.shizukuState().ready) {
+            _status.value = BuiltinShellStatus.Connecting
+            val failure = attemptShizuku()
+            if (failure == null) {
+                lastError = null
+                _status.value = BuiltinShellStatus.Running
                 return
             }
-            ShellTransport.Auto -> {
-                if (platform.shizukuState().ready) {
-                        _status.value = BuiltinShellStatus.Connecting
-                    val failure = attemptShizuku()
-                        if (failure == null) {
-                        lastError = null
-                        _status.value = BuiltinShellStatus.Running
-                        return
-                    }
-                    if (!rootStart && !adbStart()) {
-                        failed(failure)
-                        return
-                    }
-                }
+            if (!rootStart && !adbStart()) {
+                failed(failure)
+                return
             }
-            ShellTransport.WirelessDebugging -> Unit
         }
         // 先走 root:不用配对、不用 Wi-Fi;不行时配过对就接着走无线调试
         if (rootStart) {
@@ -661,7 +601,7 @@ class BuiltinShellEngine(
         }
         // 用户看着 su 拒绝、没回话的提示点了重试:由平台明确再请求一次,未授权状态不会自动问 su
         val s = _status.value
-        if (platform.transport() != ShellTransport.Shizuku && s is BuiltinShellStatus.Failed && s.reason in ROOT_ASKABLE) {
+        if (s is BuiltinShellStatus.Failed && s.reason in ROOT_ASKABLE) {
             if (platform.requestRootStart()) {
                 _status.value = BuiltinShellStatus.Connecting
                 return

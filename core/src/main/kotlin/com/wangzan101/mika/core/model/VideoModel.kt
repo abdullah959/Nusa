@@ -27,7 +27,12 @@ data class VideoCapabilities(
     val supportsFirstFrame: Boolean = true,
     val firstFrameKeepsAspect: Boolean = false,
     val supportsAudio: Boolean = false,
-)
+    /** 有些模型只接受离散时长，且不同分辨率可选的时长不同。未列出的分辨率沿用连续范围。 */
+    val durationsByResolution: Map<String, Set<Int>> = emptyMap(),
+) {
+    fun durationsFor(resolution: String): Set<Int> =
+        durationsByResolution[resolution] ?: durations.toSet()
+}
 
 /** 一次生成请求;参考图由 App 侧从工作区读成字节,核心只负责发。 */
 data class VideoRequest(

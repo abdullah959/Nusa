@@ -3,8 +3,6 @@ package com.wangzan101.mika.core.cap.sandbox
 import com.wangzan101.mika.core.tool.okObj
 import com.wangzan101.mika.core.tool.fail
 import com.wangzan101.mika.core.model.Part
-import com.wangzan101.mika.core.workspace.DeviceFileSearchQuery
-import com.wangzan101.mika.core.workspace.DeviceFileImport
 import com.wangzan101.mika.core.tool.SubActions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -138,7 +136,6 @@ internal class SandboxTools(
     private val onScript: ((String) -> Unit)? = null,
     private val prepareWaitMs: Long = PREPARE_WAIT_MS,
     private val folderAccess: Boolean = false,
-    private val folderFileImporter: FolderFileImporter? = null,
 ) {
     /** 设备支持就提供工具:运行环境首次启动时在后台准备,工具调用时等它。 */
     fun available(): Boolean = sandbox.status() !is SandboxStatus.Unsupported
@@ -170,36 +167,16 @@ internal class SandboxTools(
             outcome = result.outcome, frame = result.frame, images = result.images, record = result.record, screenElements = result.screenElements)
     }
 
-    val foldersAvailable get() = folderAccess && available() && sandbox.folderFiles != null
-    val folderImportAvailable get() = foldersAvailable && folderFileImporter != null
-    private fun folders(): FolderFiles = sandbox.folderFiles?.takeIf { folderAccess && available() }
-        ?: throw SandboxError("folder_access_denied", "Folder access is unavailable for this task.", true)
-
-    suspend fun searchFolders(query: DeviceFileSearchQuery) = folders().search(query)
-
-    suspend fun importFolderFile(path: String): DeviceFileImport {
-        val importer = folderFileImporter?.takeIf { foldersAvailable }
-            ?: throw SandboxError("folder_access_denied", "Folder import is unavailable for this task.", true)
-        return importer.importFile(path, workspace())
-    }
-
-    internal fun listFolders(a: Args): ToolExecution {
-        val path = a.str("path", max = 4096)
-        val page = folders().list(path)
-        return ToolExecution(okObj {
-            put("entries", JsonArray(page.entries.map { e -> buildJsonObject {
-                put("path", e.path); put("name", e.name); put("isDirectory", e.directory); put("writable", e.writable)
-                e.size?.let { put("size", it) }
-                e.displayLocation?.let { put("displayLocation", it) }
-            } }))
-            put("truncated", page.truncated)
-            if (page.entries.isEmpty() && !page.truncated && (path == null || path == "/folders"))
-                put("hint", "To grant a folder, use Nusa settings > Device folders.")
-        })
+    private fun folders(path: String): FolderFiles {
+        val files = sandbox.folderFiles?.takeIf { folderAccess && available() }
+            ?: throw SandboxError("folder_access_denied", "Folder access is unavailable for this task.", true)
+        if (path == FolderFiles.DOWNLOAD || path.startsWith("${FolderFiles.DOWNLOAD}/"))
+            throw SandboxError("import_required", "Download is read-only. Use copy_device_file and work on the workspace copy.", true)
+        return files
     }
 
     private fun readFolder(a: Args, path: String): ToolExecution {
-        val bytes = folders().read(path)
+        val bytes = folders(path).read(path)
         val offset = a.int("offset", 0, Int.MAX_VALUE) ?: 0
         val limit = a.int("limit", 1, MAX_READ_BYTES) ?: DEFAULT_READ
         val chunk = bytes.copyOfRange(offset.coerceAtMost(bytes.size), (offset.toLong() + limit).coerceAtMost(bytes.size.toLong()).toInt())
@@ -218,7 +195,7 @@ internal class SandboxTools(
     private fun writeFolder(a: Args, path: String, bytes: ByteArray, append: Boolean, expected: String? = a.str("expectedSha256", max = 64)): ToolExecution {
         if (bytes.size > FolderFiles.MAX_BYTES) return fail("file_too_large", "Granted-folder text files are limited to 1 MiB.")
         if (decodeUtf8(bytes, 0, true) == null) return fail("not_text", "Only UTF-8 text is supported in granted folders.")
-        val saved = folders().write(path, bytes, expected, append)
+        val saved = folders(path).write(path, bytes, expected, append)
         return ToolExecution(okObj {
             put("path", path); put("bytesWritten", bytes.size); put("size", saved.size); put("sha256", FolderFiles.hash(saved))
         })
@@ -641,7 +618,7 @@ internal class SandboxTools(
         val count = a.int("count", 1, 10_000) ?: 1
         val expected = a.str("expectedSha256", max = 64)
         if (FolderFiles.owns(raw)) {
-            val before = folders().read(raw)
+            val before = folders(raw).read(raw)
             if (expected != null && !FolderFiles.hash(before).equals(expected, ignoreCase = true)) return changed(raw)
             val text = decodeUtf8(before, 0, true)?.first ?: return fail("not_text", "Only UTF-8 text is supported in granted folders.")
             val edited = replaceExact(raw, text, old, new, count).let { (refusal, out) -> out ?: return refusal!! }
@@ -810,8 +787,10 @@ internal class SandboxTools(
                 }
             } }
         }
-        val saved = sandbox.share(f, name)
-        return ToolExecution(okObj { put("savedAs", saved) })
+        val download = a.bool("download", false)
+        val saved = sandbox.share(f, name, download)
+        // 存到「下载」时回存到哪;放进对话时回对话里显示的名字。没有对话可放时 share 自己存到「下载」,路径照样回
+        return ToolExecution(okObj { if (download || saved.startsWith("Download/")) put("savedAs", saved) else put("shown", saved) })
     }
 
     private fun notText(path: String, size: Long, type: String, why: String) = ToolExecution(buildJsonObject {

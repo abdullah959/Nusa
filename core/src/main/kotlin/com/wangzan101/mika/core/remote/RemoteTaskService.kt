@@ -173,7 +173,8 @@ class RemoteTaskService(
     private fun conflict(message: String): Nothing = throw RemoteTaskError.General(RemoteTaskError.Code.CONFLICT, message)
 
     companion object {
-        const val DEFAULT_WAIT_S = 30
+        /** 不传 timeout_s 时等多久:比常见的 30 秒请求超时短一截(加上公网中转的一两秒),否则等满时对方已经放弃,结果白等。 */
+        const val DEFAULT_WAIT_S = 20
         const val MAX_WAIT_S = 50
         const val DEFAULT_LIST = 10
         const val MAX_LIST = 50

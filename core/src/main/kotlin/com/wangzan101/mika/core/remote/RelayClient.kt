@@ -61,7 +61,7 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
         val url = RelayGateway.parse(pairing.gateway, allowLoopbackHttp).newBuilder().encodedPath("/device").build()
         identity = key
         val request = Request.Builder().url(url).header("Authorization", "Bearer ${pairing.deviceToken}")
-            .header("Sec-WebSocket-Protocol", PROTOCOL).build()
+            .header("Sec-WebSocket-Protocol", "$PROTOCOL, $PROTOCOL_V2").build()
         running = scope.launch {
             var attempts = 0
             while (true) {
@@ -102,7 +102,7 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
         private val seen = HashSet<String>()
 
         override fun onOpen(webSocket: WebSocket, response: Response) {
-            if (response.header("Sec-WebSocket-Protocol") != PROTOCOL) { incompatible = true; webSocket.cancel(); finished.complete(true); return }
+            if (response.header("Sec-WebSocket-Protocol") !in setOf(PROTOCOL, PROTOCOL_V2)) { incompatible = true; webSocket.cancel(); finished.complete(true); return }
             synchronized(this@RelayClient) {
                 if (current !== this) { webSocket.cancel(); return }
                 opened = true; mutable.value = RelayState.Online
@@ -165,15 +165,17 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
     }
 
     companion object {
-        const val PROTOCOL = "mika-relay.v2"
+        /** v3 比 v2 多转发授权路径([RemoteOAuth.owns]);旧网关只会 v2,照样连得上,只是网页版 AI 连不进来。 */
+        const val PROTOCOL = "mika-relay.v3"
+        const val PROTOCOL_V2 = "mika-relay.v2"
         const val MAX_BODY = 1_048_576
         private const val MAX_FRAME = 2 * MAX_BODY
         private val json = Json { encodeDefaults = false }
-        private val REQUEST_HEADERS = setOf("authorization", "origin", "x-mika-client", "content-type", "accept", "mcp-protocol-version", "mcp-method", "mcp-name", "mcp-session-id", "last-event-id")
-        private val RESPONSE_HEADERS = setOf("content-type", "allow", "retry-after", "www-authenticate", "mcp-protocol-version")
+        private val REQUEST_HEADERS = setOf("authorization", "origin", "x-mika-client", "content-type", "accept", "mcp-protocol-version", "mcp-method", "mcp-name", "mcp-session-id", "last-event-id", "accept-language")
+        private val RESPONSE_HEADERS = setOf("content-type", "allow", "retry-after", "www-authenticate", "mcp-protocol-version", "location")
         /** 网关看到的调用方:IPv4 地址或 IPv6 的 /64 前缀;网关没给时为空,这些调用方共用一份冷却。 */
         private val CLIENT = Regex("[0-9A-Fa-f.:/]{0,64}")
-        private fun relayPath(path: String) = path == "/mcp" || path == "/api/v1" || path.startsWith("/api/v1/")
+        private fun relayPath(path: String) = path == "/mcp" || path == "/api/v1" || path.startsWith("/api/v1/") || RemoteOAuth.owns(path)
         private fun validHeaders(headers: Map<String, String>): Boolean = headers.size <= 16 &&
             headers.entries.sumOf { it.key.length + it.value.length } <= 8192 &&
             headers.all { (k, v) -> k in REQUEST_HEADERS && '\r' !in v && '\n' !in v }

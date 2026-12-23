@@ -25,9 +25,21 @@ class HttpRequest(
     val source: String = remote.hostAddress ?: "?",
     /** 已认证连接的任务归属;未经过 RemoteAccess 的适配器调用只使用兼容作用域。 */
     val accessOwner: String? = null,
+    /** 凭网页版 AI 授权来的:是哪个授权过的客户端(编号和它报的名字);凭令牌来的为 null。 */
+    val accessClient: RemoteOAuth.ClientRef? = null,
+    /** 这次请求的连接还在不在(对方放弃时关掉连接);经网关转来的没有连接可看,为 null。 */
+    val watch: ConnectionWatch? = null,
+    /** 凭自己的令牌([TokenClients] 发的)来的:是哪个 AI 的令牌(它的编号);别的令牌为 null。 */
+    val accessGrant: String? = null,
 ) {
     fun header(name: String): String? = headers[name.lowercase()]
-    fun ownedBy(owner: String) = HttpRequest(method, path, headers, body, remote, query, source, owner)
+    /** 独立令牌用鉴权得到的编号认客户端。网关不转 User-Agent,同一来源可能有多个客户端。 */
+    internal val grantKey: String? = accessGrant?.let { "grant:$it" }
+    /** 没有独立令牌时,仍按来源和 User-Agent 记住握手时的名字。 */
+    val connection: String get() = grantKey ?: header("user-agent")?.take(80)?.let { "$source|$it" } ?: source
+    fun ownedBy(owner: String, client: RemoteOAuth.ClientRef? = null, grant: String? = null) =
+        HttpRequest(method, path, headers, body, remote, query, source, owner, client, watch, grant)
+    fun watched(watch: ConnectionWatch) = HttpRequest(method, path, headers, body, remote, query, source, accessOwner, accessClient, watch, accessGrant)
 }
 
 class HttpResponse(val status: Int, val body: ByteArray = ByteArray(0), val headers: Map<String, String> = emptyMap()) {
@@ -112,7 +124,9 @@ class MiniHttpServer(
                     write(output, HttpResponse.empty(e.status), close = true)
                     return
                 }
-                val response = try { handler(request) } catch (e: Exception) { onError(e); HttpResponse.empty(500) }
+                val watcher = Watcher(socket, input, readTimeoutMs)
+                val response = try { handler(request.watched(watcher.watch)) } catch (e: Exception) { onError(e); HttpResponse.empty(500) }
+                    finally { watcher.stop() }
                 val close = request.header("connection")?.split(',')
                     ?.any { it.trim().equals("close", ignoreCase = true) } == true
                 write(output, response, close, headOnly = request.method == "HEAD")
@@ -122,6 +136,47 @@ class MiniHttpServer(
         } catch (_: java.net.SocketTimeoutException) {
         } catch (e: IOException) {
             onError(e)
+        }
+    }
+
+    /**
+     * 盯着一次请求的连接:处理它的那段时间里,对方关掉连接(读到结尾)就算放弃了。要等的调用问起时([ConnectionWatch.awaitGone])
+     * 才开一个线程,一小段一小段地读;读到对方又发来的字节(下一个请求)就放回去、不再盯。处理完先停下它,再接着读下一个请求。
+     */
+    private class Watcher(private val socket: Socket, private val input: BufferedInputStream, private val readTimeoutMs: Int) {
+        @Volatile private var stopped = false
+        private var thread: Thread? = null
+        val watch = ConnectionWatch { w ->
+            synchronized(this) {
+                if (stopped || thread != null) return@synchronized
+                thread = Thread({ loop(w) }, "remote-watch").apply { isDaemon = true; start() }
+            }
+        }
+
+        private fun loop(w: ConnectionWatch) {
+            try {
+                socket.soTimeout = TICK_MS
+                while (!stopped) {
+                    input.mark(1)
+                    val b = try { input.read() } catch (_: java.net.SocketTimeoutException) { continue }
+                    if (b < 0) { w.markGone(); return }
+                    input.reset()
+                    return
+                }
+            } catch (_: IOException) {
+                w.markGone()
+            }
+        }
+
+        fun stop() {
+            val t = synchronized(this) { stopped = true; thread } ?: return
+            t.join()
+            runCatching { socket.soTimeout = readTimeoutMs }
+        }
+
+        companion object {
+            /** 一小段读多久:停下它最多多等这么久。 */
+            const val TICK_MS = 100
         }
     }
 

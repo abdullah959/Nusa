@@ -2,6 +2,7 @@ package com.wangzan101.mika.core.frontdesk
 
 import com.wangzan101.mika.core.agent.FailKind
 import com.wangzan101.mika.core.agent.GateReason
+import com.wangzan101.mika.core.agent.RunProgress
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.safety.gate.ConfirmationRequest
 import com.wangzan101.mika.core.safety.gate.IrrevAction
@@ -27,7 +28,7 @@ class FrontDeskTest {
 
         fun add(taskId: String, state: TaskState = TaskState.Idle) = MutableStateFlow(state).also { states[taskId] = it }
 
-        override fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome = error("unused")
+        override fun dispatch(words: String, note: String, parentConversation: String, resultOf: String?): DispatchOutcome = error("unused")
         override fun state(taskId: String): StateFlow<TaskState>? = states[taskId]
         override fun queuePosition(taskId: String): Int? = positions[taskId]
         override fun steer(taskId: String, words: String) = false
@@ -208,7 +209,7 @@ class FrontDeskTest {
         desk.attach(surface)
         desk.track("t1", "订会议室")
         runCurrent()
-        assertEquals(DeskTaskView("t1", "订会议室", DeskTaskPhase.Running, "打开日历", null, listOf("打开日历"), startedAt = 0L, steps = listOf(DeskStep("打开日历", 0L))), desk.active.value.single())
+        assertEquals(DeskTaskView("t1", "订会议室", DeskTaskPhase.Running, "打开日历", null, startedAt = 0L, steps = listOf(DeskStep("打开日历", 0L))), desk.active.value.single())
 
         state.value = TaskState.Succeeded("订好了")
         runCurrent()
@@ -245,26 +246,23 @@ class FrontDeskTest {
         assertEquals(listOf(DeskEvent.Progress("t1", "选时间")), surface.delivered.map { it.event })
     }
 
+    // 进展是原话(引号里的名字留着),一步不丢,不截:任务板上列的是全程
     @Test
-    fun activeKeepsLastThreeDistinctCleanedProgressLines() = runTest {
+    fun activeKeepsEveryVerbatimStepOnTheBoard() = runTest {
         val state = port.add("t1", running("打开「日历」 [10,20]"))
         val desk = desk()
         desk.track("t1", "订会议室")
         runCurrent()
-        assertEquals(listOf("打开"), desk.active.value.single().recent)
-
-        // 只差坐标、引号细节的不算新的一行;重复出现的挪到最后,不重复记。
-        for (narration in listOf("打开「日程」 [1,2]", "找日程", "选时间", "找日程", "填标题")) {
+        val narrations = (1..120).map { "第 $it 步:查「北京南」到「上海虹桥」12 月 19 日早上出发的车次" }
+        for (narration in narrations) {
             state.value = running(narration)
             runCurrent()
         }
         val view = desk.active.value.single()
-        assertEquals(listOf("选时间", "找日程", "填标题"), view.recent)
-        assertEquals("填标题", view.line)
-
-        state.value = TaskState.WaitingInput("要订哪一间?", null)
-        runCurrent()
-        assertEquals(listOf("找日程", "填标题", "要订哪一间?"), desk.active.value.single().recent)
+        assertEquals(listOf("打开「日历」") + narrations, view.steps.map { it.text })
+        assertEquals(narrations.last(), view.line)
+        val board = DeskBoard.render(desk.active.value)!!
+        assertTrue(board, board.contains("打开「日历」 → 第 1 步") && board.endsWith(narrations.last()))
     }
 
     @Test
@@ -287,10 +285,10 @@ class FrontDeskTest {
         val view = desk.active.value.single()
         assertEquals("帮我订明天十点的会议室", view.goal)
         assertEquals(1_000L, view.startedAt)
-        // 只差细节的不算新的一步;隔开了又说回来的算新的一步
+        // 只差坐标的不算新的一步;隔开了又说回来的算新的一步
         assertEquals(
-            listOf(DeskStep("打开", 1_000L), DeskStep("找日程", 5_000L), DeskStep("选时间", 9_000L), DeskStep("找日程", 12_000L),
-                DeskStep("要订还是那间?", 15_000L)),
+            listOf(DeskStep("打开「日历」", 1_000L), DeskStep("打开「日程」", 3_000L), DeskStep("找日程", 5_000L), DeskStep("选时间", 9_000L),
+                DeskStep("找日程", 12_000L), DeskStep("要订「三楼」还是「五楼」那间?", 15_000L)),
             view.steps,
         )
         assertEquals(DeskNeed("要订「三楼」还是「五楼」那间?", listOf("三楼", "五楼")), view.need)
@@ -303,11 +301,69 @@ class FrontDeskTest {
         runCurrent()
         assertEquals(DeskNeed("要你本人确认付款", action = ActionKind.Takeover), desk.active.value.single().need)
 
-        state.value = TaskState.Succeeded("x".repeat(DESK_RESULT_MAX_CHARS + 5))
+        state.value = TaskState.Succeeded("x".repeat(20_000))
         runCurrent()
         val done = desk.active.value.single()
         assertEquals(null, done.need)
-        assertEquals(6, done.steps.size)
+        assertEquals(7, done.steps.size)
+    }
+
+    @Test
+    fun confirmationOnTheBoardTracksTheRequestAndClearsWhenAnswered() = runTest {
+        val request = confirmation().copy(amount = "¥28", app = "com.calendar")
+        val state = port.add("t1", TaskState.WaitingConfirmation(request))
+        val desk = desk()
+        desk.track("t1", "订会议室")
+        runCurrent()
+        fun board() = DeskBoard.render(desk.active.value)!!
+        assertEquals(ActionKind.Confirm, desk.active.value.single().need?.action)
+        assertTrue(board(), board().endsWith("waiting on the user for: order 会议室 十点 ¥28"))
+        assertFalse("com.calendar" in board())
+
+        now = 1_000
+        state.value = TaskState.WaitingConfirmation(ConfirmationRequest(IrrevAction.other, "12345", "拨号 12345", null, "calls"))
+        runCurrent()
+        assertTrue(board(), board().endsWith("waiting on the user for: 拨号 12345"))
+        assertEquals(now, desk.active.value.single().updatedAt)
+        state.value = running()
+        runCurrent()
+        assertEquals(null, desk.active.value.single().need)
+        assertFalse("12345" in board())
+    }
+
+    @Test
+    fun waitingForTheNextReplyKeepsTheLastProgressAndItsTime() = runTest {
+        val state = port.add("t1", running(" [1,2] ").copy(reason = "核对「明天」 （30，40）"))
+        val desk = desk()
+        desk.track("t1", "查日程")
+        runCurrent()
+        val first = desk.active.value.single()
+        assertEquals("核对「明天」", first.line)
+        now = 1_000
+        state.value = TaskState.Running(2, "phone_observe", preview = "还没说完")
+        runCurrent()
+        assertEquals(first, desk.active.value.single())
+
+        now = 2_000
+        val progress = RunProgress.Task("已核对", 2, 4, "下午")
+        state.value = TaskState.Running(2, "", progress = progress)
+        runCurrent()
+        assertEquals(first, desk.active.value.single())
+
+        state.value = TaskState.Running(3, "", progress = progress, narration = "查下午的安排")
+        runCurrent()
+        val updated = desk.active.value.single()
+        assertEquals(2_000L, updated.updatedAt)
+        assertEquals("查下午的安排", updated.line)
+        now = 3_000
+        state.value = TaskState.Running(4, "task_progress", progress = progress.copy(done = 3))
+        runCurrent()
+        assertEquals(updated, desk.active.value.single())
+        assertTrue(DeskBoard.render(desk.active.value)!!.endsWith("核对「明天」 → 查下午的安排"))
+
+        state.value = TaskState.Held(GateReason.queued("等候"))
+        runCurrent()
+        assertEquals(null, desk.active.value.single().line)
     }
 
     @Test

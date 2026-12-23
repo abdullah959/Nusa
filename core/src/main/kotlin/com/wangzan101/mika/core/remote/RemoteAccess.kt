@@ -1,6 +1,5 @@
 package com.wangzan101.mika.core.remote
 
-import com.wangzan101.mika.core.mcp.McpRpc
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
@@ -13,6 +12,8 @@ import java.security.MessageDigest
  * 冷却期间正确令牌也不放行:放行就等于告诉猜的人「这回猜对了」,冷却就挡不住猜令牌。
  * 经网关转发的请求按网关看到的调用方分开记,一个匿名调用方猜错只冷却它自己。
  * [token] 从哪里来的连接都认;[loopbackToken](经 USB 的电脑连接用的那个)只认本机回环来的连接。
+ * [oauth] 给了时,它发出的访问令牌也认(网页版 AI 经网关连进来),归属和 [token] 一样;401 带上去哪授权的提示。
+ * [grants] 给了时,复制连接说明、配置时发给每个 AI 的令牌也认,归属和 [token] 一样,请求上带着是哪个 AI 的。
  */
 class RemoteAccess(
     private val token: () -> String?,
@@ -21,9 +22,14 @@ class RemoteAccess(
     private val windowMs: Long = 60_000,
     private val lockMs: Long = 60_000,
     private val loopbackToken: () -> String? = { null },
+    private val oauth: RemoteOAuth? = null,
+    /** 门后并列的 MCP 入口:拒绝它路径上的请求时按它的格式回错误。 */
+    private val protocol: ProtocolEndpoint? = null,
+    /** 发给每个 AI 的令牌:对上了是哪个 AI 的编号,对不上为 null。 */
+    private val grants: ((String) -> String?)? = null,
 ) {
     sealed interface Verdict {
-        data class Pass(val owner: String) : Verdict
+        data class Pass(val owner: String, val client: RemoteOAuth.ClientRef? = null, val grant: String? = null) : Verdict
         data class Reject(val status: Int, val message: String, val headers: Map<String, String> = emptyMap()) : Verdict
     }
 
@@ -47,22 +53,25 @@ class RemoteAccess(
         // 两个都比,不因对上了第一个就少比一次。
         val networkMatch = given != null && matches(given, token())
         val usbMatch = given != null && matches(given, loopback)
-        if (given == null || !(networkMatch || usbMatch)) {
+        val grant = if (given != null && !networkMatch && !usbMatch) grants?.invoke(given) else null
+        val client = if (given != null && !networkMatch && !usbMatch && grant == null) oauth?.clientFor(given) else null
+        val oauthMatch = client != null
+        if (given == null || !(networkMatch || usbMatch || grant != null || oauthMatch)) {
             fail(who, now)
-            return Verdict.Reject(401, "Missing or wrong access token", mapOf("WWW-Authenticate" to "Bearer"))
+            return Verdict.Reject(401, "Missing or wrong access token", mapOf("WWW-Authenticate" to (oauth?.challenge() ?: "Bearer")))
         }
         synchronized(failures) { failures.remove(who) }
 
         // 归属认令牌位,不认令牌值:换令牌后旧任务仍归这个令牌位([RemoteOwnership])。
-        return Verdict.Pass(if (networkMatch) RemoteOwnership.NETWORK else RemoteOwnership.USB)
+        return Verdict.Pass(if (networkMatch || oauthMatch || grant != null) RemoteOwnership.NETWORK else RemoteOwnership.USB, client, grant)
     }
 
     /** 本地监听与远程转发共用鉴权和协议错误;只有通过后才进入任务层。 */
     fun handle(req: HttpRequest, next: (HttpRequest) -> HttpResponse): HttpResponse = when (val verdict = check(req)) {
-        is Verdict.Reject -> if (req.path == McpRpc.PATH)
-            McpRpc.transportError(verdict.status, verdict.message, verdict.headers)
+        is Verdict.Reject -> if (protocol != null && req.path == protocol.path)
+            protocol.rejected(verdict.status, verdict.message, verdict.headers)
         else RemoteTaskApi.error(verdict.status, "access_denied", verdict.message, verdict.headers)
-        is Verdict.Pass -> next(req.ownedBy(verdict.owner))
+        is Verdict.Pass -> next(req.ownedBy(verdict.owner, verdict.client, verdict.grant))
     }
 
     private fun presented(req: HttpRequest) = req.header("authorization")?.let { h ->

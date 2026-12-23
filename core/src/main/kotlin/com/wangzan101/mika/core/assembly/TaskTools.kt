@@ -14,7 +14,6 @@ import com.wangzan101.mika.core.cap.sandbox.SANDBOX
 import com.wangzan101.mika.core.cap.sandbox.SANDBOX_BUDGET_MS
 import com.wangzan101.mika.core.cap.sandbox.SandboxGroup
 import com.wangzan101.mika.core.cap.sandbox.SandboxPort
-import com.wangzan101.mika.core.cap.sandbox.FolderFileImporter
 import com.wangzan101.mika.core.cap.devicefiles.DEVICE_FILES
 import com.wangzan101.mika.core.cap.devicefiles.DeviceFilesCapability
 import com.wangzan101.mika.core.cap.devicefiles.DeviceFilesGroup
@@ -55,8 +54,6 @@ import com.wangzan101.mika.core.trigger.ScheduleAdmin
 import com.wangzan101.mika.core.run.ChildRunHost
 import com.wangzan101.mika.core.screen.user.UserScreenSource
 import java.io.File
-
-private val helperFileTools = DeviceFilesGroup.withSearchAndCopy(searchAndCopyTools(DEVICE_FILES))
 
 /**
  * 一个任务的工具:装上手机、网页、沙箱三种能力和核心工具。这是唯一同时认识几种能力的地方。
@@ -116,7 +113,7 @@ fun toolDispatcher(
     onSandboxPreparing: () -> Unit = {},
     /** 开始跑技能脚本时;不给就按 [onSandboxCommand] 报。 */
     onSandboxScript: ((String) -> Unit)? = null,
-    /** 这个任务里沙箱命令累计最多跑多久(设置 › 干活时的档位);默认 [SANDBOX_BUDGET_MS]。 */
+    /** 这个任务里沙箱命令累计最多跑多久;默认 [SANDBOX_BUDGET_MS]。 */
     sandboxBudgetMs: Long = SANDBOX_BUDGET_MS,
     /** 发给主模型的图统一编码用;为空时原样发。 */
     imageOps: ImageOps? = vision?.ops,
@@ -185,7 +182,7 @@ fun toolDispatcher(
     taskMemory: com.wangzan101.mika.core.learn.memory.TaskMemoryStore? = null,
     /** 这两天的通知原文和存着的各天、各周、各月的归纳(主动能力攒下的、够格带进任务的);给了才提供 notices_read。 */
     notices: com.wangzan101.mika.core.proactive.NoticeSource? = null,
-    /** 用户在 UI 发起任务时可访问的设备文件。 */
+    /** 机主任务可访问的手机文件夹。 */
     deviceFiles: com.wangzan101.mika.core.cap.devicefiles.DeviceFilesPort? = null,
     /** 把任务结果投递到机主绑定渠道的出口;为空(任务没明确要发到渠道)时不提供 channel_send_owner。没绑定时出口照样在,发送照实回报不可用。 */
     channelOwner: com.wangzan101.mika.core.cap.channel.ChannelOwnerPort? = null,
@@ -195,16 +192,18 @@ fun toolDispatcher(
     pluginScriptRunner: ScriptRunner? = null,
     /** 插件脚本参数临时文件放哪;App 用 cacheDir,JVM 测试用 java.io.tmpdir。 */
     pluginArgsDir: File = File(System.getProperty("java.io.tmpdir"), "mika-plugin-args"),
-    /** Streams a document from a system-granted folder to this task's workspace. */
-    folderFileImporter: FolderFileImporter? = null,
     /** 小应用;为空(条件检查的 Run、取不到端口)时不装 miniapp 能力。 */
     miniapps: com.wangzan101.mika.core.miniapp.MiniAppPort? = null,
     /** 下载别人分享的技能;给了才提供 skill_import。 */
     skillFetch: com.wangzan101.mika.core.learn.skills.SkillFetch? = null,
+    /** 登录了 ChatGPT Skydive 才给:提供 skydive_operate,把手机屏上的一段操作交给它。 */
+    skydive: com.wangzan101.mika.core.cap.phone.skydive.SkydivePort? = null,
 ): ToolDispatcher {
     // 设备文件、授权文件夹:机主自己的任务(手机上、私聊渠道、定时)都能用
-    val ownerTask = runSpec.provenance.ownerTask
-    val helper = deviceFiles?.takeIf { ownerTask && (runSpec.capabilities == null || DEVICE_FILES in runSpec.capabilities) }
+    val phoneFiles = deviceFiles?.takeIf {
+        runSpec.provenance.ownerTask && runSpec.provenance.origin != com.wangzan101.mika.core.run.RunOrigin.Child &&
+            !runSpec.readOnly && (runSpec.capabilities == null || DEVICE_FILES in runSpec.capabilities)
+    }
     val screenshotStore = sandbox?.takeIf {
         it.status() !is com.wangzan101.mika.core.cap.sandbox.SandboxStatus.Unsupported &&
             !runSpec.readOnly && runSpec.provenance.origin != com.wangzan101.mika.core.run.RunOrigin.Child &&
@@ -226,10 +225,7 @@ fun toolDispatcher(
             override val id = SANDBOX
             override fun open(spec: RunSpec) = SandboxCapability(sandbox, workspace, visionEnabled,
                 onSandboxCommand, onSandboxProgress, onSandboxPreparing, onSandboxScript,
-                folderAccess = ownerTask && !spec.readOnly,
-                folderFileImporter = folderFileImporter,
-                // When both sources are available, the helper group already registers the shared tools.
-                folderTools = if (helper == null) searchAndCopyTools(SANDBOX) else emptyList(),
+                folderAccess = phoneFiles != null,
                 budgetMs = sandboxBudgetMs)
         },
         // 端口为空时整个能力不进装配(任务没明确要发到渠道)
@@ -276,10 +272,10 @@ fun toolDispatcher(
             override fun open(spec: RunSpec) = com.wangzan101.mika.core.cap.phonedata.PhoneDataCapability(port, mediaImporter,
                 if (mediaImporter != null) listOf(CopyMediaToWorkspace) else emptyList())
         }
-    }, helper?.let { port ->
+    }, phoneFiles?.let { port ->
         object : CapabilityProvider {
             override val id = DEVICE_FILES
-            override fun open(spec: RunSpec) = DeviceFilesCapability(port, workspace, helperFileTools)
+            override fun open(spec: RunSpec) = DeviceFilesCapability(port, workspace)
         }
     }, miniapps?.let { port ->
         object : CapabilityProvider {
@@ -290,6 +286,11 @@ fun toolDispatcher(
         object : CapabilityProvider {
             override val id = "plugin"
             override fun open(spec: RunSpec) = PluginCapability(pluginTools.map { PluginScriptTool(it, runner, pluginArgsDir) })
+        }
+    }, skydive?.let { port ->
+        object : CapabilityProvider {
+            override val id = com.wangzan101.mika.core.cap.phone.skydive.SKYDIVE
+            override fun open(spec: RunSpec) = com.wangzan101.mika.core.cap.phone.skydive.SkydiveCapability(port, screen)
         }
     }) + mcpServers.map(::McpClientProvider)
     return RunAssembler(providers).assemble(runSpec, config, stableRefs, FORMER_PREFIX, RENAMED, RETIRED, MOVED)
@@ -321,6 +322,8 @@ private val MOVED: Map<String, List<String>> = mapOf(
     "user_takeover" to listOf("hand_to_user"),
     "recall_screenshot" to listOf("view_past_screens"),
     "wechat_send_owner" to listOf("channel_send_owner"),
+    "list_folder_files" to listOf("list_device_files"),
+    "list_device_directory_hints" to listOf("list_device_files"),
 ) + SCREEN_VERBS_MOVED.flatMap { (old, now) -> listOf(PHONE, WEB).map { "${it}_$old" to listOf("${it}_$now") } }
 
 /** 去掉了、没有替代工具的(以前的名字 → 现在怎么做):以前用工具交结果,现在不带调用的回复就是回答。 */
@@ -338,7 +341,7 @@ fun recordedTools(): ToolIndex = legacyNames().let { legacy -> ToolIndex(allTool
 
 /** Mika 所有可能提供的工具,按发给模型的顺序。 */
 internal fun allTools(): List<AgentTool> =
-    GeneralGroup.tools + PhoneCapability.tools() + WebGroup.tools + SandboxGroup.tools + com.wangzan101.mika.core.cap.audio.AudioGroup.tools + com.wangzan101.mika.core.cap.transcribe.TranscribeGroup.tools + com.wangzan101.mika.core.cap.image.ImageGroup.tools + com.wangzan101.mika.core.cap.video.VideoGroup.tools + com.wangzan101.mika.core.miniapp.MiniAppGroup.tools + RootGroup.tools + com.wangzan101.mika.core.calls.callAgentTools + com.wangzan101.mika.core.cap.phonedata.PhoneDataGroup.tools + CopyMediaToWorkspace + helperFileTools + com.wangzan101.mika.core.cap.channel.channelOwnerAgentTools
+    GeneralGroup.tools + PhoneCapability.tools() + WebGroup.tools + SandboxGroup.tools + com.wangzan101.mika.core.cap.audio.AudioGroup.tools + com.wangzan101.mika.core.cap.transcribe.TranscribeGroup.tools + com.wangzan101.mika.core.cap.image.ImageGroup.tools + com.wangzan101.mika.core.cap.video.VideoGroup.tools + com.wangzan101.mika.core.miniapp.MiniAppGroup.tools + RootGroup.tools + com.wangzan101.mika.core.calls.callAgentTools + com.wangzan101.mika.core.cap.phonedata.PhoneDataGroup.tools + CopyMediaToWorkspace + DeviceFilesGroup.tools + com.wangzan101.mika.core.cap.channel.channelOwnerAgentTools + com.wangzan101.mika.core.cap.phone.skydive.SkydiveGroup.tools
 
 /** Mika 所有可能提供的工具的声明。 */
 fun knownTools(): ToolIndex = ToolIndex(allTools())

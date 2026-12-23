@@ -33,8 +33,10 @@ import okhttp3.Request
  * 回复上限只在模型资料写明了上限时发 `max_tokens`([OutputLimit.known]),没写明的按服务端默认。各家对它认法不一
  * (o 系列只认 `max_completion_tokens`,有的服务商有自己的上限)。调用方每轮只执行一个工具调用时([SingleToolCall])
  * 带工具的请求发 `parallel_tool_calls: false`,不少非官方服务商不认。显式缓存的 `cache_control` 标记同理:
- * OpenRouter 一类网关后面的个别上游不认。这类可有可无的字段([OPTIONAL_FIELDS])服务端回 400
+ * OpenRouter 一类网关后面的个别上游不认。这类可有可无的字段([OPTIONAL_FIELDS])服务端回 400(或 422,如 Mistral 不收多余字段)
  * 点了名时去掉再发一次,这个模型之后都不带(见 [withoutRejectedFields]),不会因为它们让请求失败。
+ * 给了 [promptCacheKey](对话的会话号)时发 `prompt_cache_key`,OpenAI 一系据此把同一段对话的请求路由到一处、命中提示词缓存;
+ * 它也是可选字段,不认的服务商照上面去掉。
  */
 class OpenAiCompatModel(
     baseUrl: String,
@@ -50,6 +52,8 @@ class OpenAiCompatModel(
     private val keySupplier: (() -> String?)? = null,
     /** 每把密钥的结果交给密钥池记账:被拒(429/401/403)带上 HTTP 状态码,用成功了报一声(见 [KeyLedger])。 */
     private val keyLedger: KeyLedger? = null,
+    /** 发作 `prompt_cache_key` 的对话会话号;null 不发。 */
+    private val promptCacheKey: String? = null,
 ) : StreamingChatModel {
     override val name: String get() = model
     private val endpoint = baseUrl.trimEnd('/') + "/chat/completions"
@@ -73,9 +77,10 @@ class OpenAiCompatModel(
         const val STREAM_DONE = "[DONE]"
         const val MAX_TOKENS = "max_tokens"
         const val PARALLEL_TOOL_CALLS = "parallel_tool_calls"
+        const val PROMPT_CACHE_KEY = "prompt_cache_key"
         const val CACHE_CONTROL = "cache_control"
         /** 不发也能用、服务端不认时可以去掉的字段。`cache_control` 在消息内容块里,去掉即不再标缓存。 */
-        val OPTIONAL_FIELDS = listOf(MAX_TOKENS, PARALLEL_TOOL_CALLS, CACHE_CONTROL)
+        val OPTIONAL_FIELDS = listOf(MAX_TOKENS, PARALLEL_TOOL_CALLS, PROMPT_CACHE_KEY, CACHE_CONTROL)
     }
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
@@ -140,7 +145,7 @@ class OpenAiCompatModel(
     }
 
     /**
-     * 发一次;这次带了的可选字段([OPTIONAL_FIELDS])被服务端回 400 点了名(不认这个字段,或数超过这个模型的上限)时,
+     * 发一次;这次带了的可选字段([OPTIONAL_FIELDS])被服务端回 400 或 422 点了名(不认这个字段,或数超过这个模型的上限)时,
      * 去掉它再发,之后的请求都不带,按服务端默认。每个字段最多去一次。[send] 收到的是这次不发的字段。
      */
     private suspend fun withoutRejectedFields(
@@ -150,6 +155,7 @@ class OpenAiCompatModel(
             when (field) {
                 MAX_TOKENS -> maxTokens != null
                 PARALLEL_TOOL_CALLS -> single && tools.isNotEmpty()
+                PROMPT_CACHE_KEY -> promptCacheKey != null
                 CACHE_CONTROL -> capabilities.promptCaching == PromptCaching.Explicit
                 else -> false
             }
@@ -157,7 +163,7 @@ class OpenAiCompatModel(
         while (true) {
             val omit = rejectedFields.toSet()
             val response = send(omit)
-            if (response.status != 400) return response
+            if (response.status != 400 && response.status != 422) return response
             val named = sent.firstOrNull { it !in omit && response.body.contains(it) } ?: return response
             rejectedFields += named
         }
@@ -182,6 +188,7 @@ class OpenAiCompatModel(
             put("messages", JsonArray((if (markCache) withCacheMarks(wire) else wire) + tail))
             if (tools.isNotEmpty()) putJsonArray("tools") { tools.forEach { add(toolJson(it)) } }
             if (single && tools.isNotEmpty() && PARALLEL_TOOL_CALLS !in omit) put(PARALLEL_TOOL_CALLS, false)
+            if (PROMPT_CACHE_KEY !in omit) promptCacheKey?.let { put(PROMPT_CACHE_KEY, it) }
             if (stream) {
                 put("stream", true)
                 if (includeUsage) putJsonObject("stream_options") { put("include_usage", true) }
@@ -191,11 +198,9 @@ class OpenAiCompatModel(
             }
         }
         return Request.Builder().url(endpoint)
-            .withHeaders(headers)
             .header("Accept", if (stream) "text/event-stream" else "application/json")
-            .apply { if (!key.isNullOrEmpty()) headerOrReject("Authorization", "Bearer $key") }
             .postInference(InferenceProtocol.Chat, payload)
-            .build()
+            .build().withHeaders(headers, key)
     }
 
     /**

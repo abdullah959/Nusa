@@ -189,7 +189,7 @@ internal class Interfaces(
         val readsAtAction = session.reads
         var result = raw
         val ok = result.content["ok"] == JsonPrimitive(true)
-        if (inlineScreen && tool.showsScreenAfter && ok) result = session.withScreen(result)
+        if (inlineScreen && tool.showsScreenAfter && ok) result = session.withScreen(result, tap = tool.verb == Verb.Tap)
         // 旧模式的视觉主模型直接看动作后画面；分级模式只在界面差异或下次 observe 需要时补图。
         if (tool.showsScreenAfter && ok && !config.adaptiveVision && result.images.isEmpty() && "screen" !in result.content) result = session.withFrame(result)
         val probe = prep.probe
@@ -342,21 +342,17 @@ internal class Interfaces(
     /** 上一次写操作前的那一屏受系统防截屏保护。 */
     fun lastActionProtected(): Boolean = gateView.capture?.snapshot?.protected == true
 
-    /** 上一次写操作之后此刻读一屏(不登记编号),取动作后新出现的文字;不是写操作或读不到为 null。 */
-    suspend fun actionAfter(): Anchors? {
-        if (gateView.capture == null) return null
-        return peek()?.let(::anchorsAfter)
-    }
-
-    /** 同上,用调用方已经读好的动作后一屏。 */
+    /** 上一次写操作之后新出现的文字,用调用方已经读好的动作后一屏;不是写操作为 null。 */
     fun anchorsAfter(after: ScreenSnapshot): Anchors? = gateView.anchorsAfter(after)
 
     /** 此刻重新读最近操作的那块屏,不登记编号、不改模型手里的读屏;读不到为 null。 */
     suspend fun peek(): ScreenSnapshot? = session.peek()
 
     /** 等最近操作的那块屏稳定,最多 [timeoutMs];读不到状态也照常返回。 */
-    override suspend fun settle(timeoutMs: Long) {
-        screenAttempt { session.screen.waitStable(timeoutMs) }
+    override suspend fun settle(timeoutMs: Long, stableRevision: Long?) {
+        val screen = session.screen
+        if (stableRevision != null && screenAttempt { screen.uiRevision() } == stableRevision) return
+        screenAttempt { screen.waitStable(timeoutMs) }
     }
 
     /** 最近操作的那块屏此刻的一帧(原图)和它的画面编号,登记进回看;受保护页面、付款页不截,截不到为 null。 */

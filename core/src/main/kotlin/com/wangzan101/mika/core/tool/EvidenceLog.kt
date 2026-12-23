@@ -62,8 +62,8 @@ internal class EvidenceLog(private val clock: () -> Long = System::currentTimeMi
         while (userFacts.size > USER_FACTS) userFacts.removeFirst()
     }
 
-    fun noteTakeover(line: String) {
-        ledger.noteTakeover()
+    fun noteTakeover(line: String, handedOver: Boolean = true) {
+        if (handedOver) ledger.noteTakeover()
         takeovers += line
         actionLog.addLast(line)
         while (actionLog.size > MAX_ACTION_LOG) actionLog.removeFirst()

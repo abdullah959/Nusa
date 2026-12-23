@@ -2,7 +2,6 @@ package com.wangzan101.mika.core.mcp
 
 import com.wangzan101.mika.core.remote.HttpResponse
 import com.wangzan101.mika.core.remote.HttpRequest
-import com.wangzan101.mika.core.agent.TaskState
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
@@ -19,9 +18,9 @@ import java.net.InetAddress
 import java.util.Base64
 
 class McpRpcTest {
-    private val fake = FakeRemoteTasks()
+    private val desk = FakeDesk()
     private val seen = mutableListOf<String?>()
-    private val rpc = McpRpc(McpTaskTools(fake), "0.1.test") { _, name -> seen += name }
+    private val rpc = McpRpc(McpDeskTools(desk), "0.1.test") { _, name -> seen += name }
 
     private fun post(body: String, headers: Map<String, String> = emptyMap(), method: String = "POST"): HttpResponse =
         rpc.handle(HttpRequest(method, "/mcp",
@@ -63,32 +62,57 @@ class McpRpcTest {
         val list = post("""{"jsonrpc":"2.0","id":"a","method":"tools/list"}""", mapOf("MCP-Protocol-Version" to "2025-06-18"))
         assertEquals(200, list.status)
         val names = list.json()["result"]!!.jsonObject["tools"]!!.jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content }
-        assertTrue("mika_run_task" in names && "mika_answer" in names)
+        assertEquals(listOf("mika_send", "mika_read", "mika_file"), names)
         assertEquals("a", list.json()["id"]!!.jsonPrimitive.content)
 
-        val call = post("""{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"mika_run_task","arguments":{"goal":"check battery"}}}""")
+        val call = post("""{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"mika_send","arguments":{"text":"check battery"}}}""")
         val result = call.json()["result"]!!.jsonObject
         assertFalse(result["isError"]!!.jsonPrimitive.boolean)
-        assertEquals("t1", result["structuredContent"]!!.jsonObject["task_id"]!!.jsonPrimitive.content)
+        assertEquals("c1", result["structuredContent"]!!.jsonObject["conversation"]!!.jsonPrimitive.content)
         val text = result["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content
-        assertEquals("t1", Json.parseToJsonElement(text).jsonObject["task_id"]!!.jsonPrimitive.content)
+        assertTrue(text.contains("check battery"))
+        assertEquals("check battery", desk.sent.single()[1])
     }
 
     @Test fun badArgumentsAreToolErrorsNotProtocolErrors() {
-        val r = post("""{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"mika_task_status","arguments":{}}}""")
+        val r = post("""{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"mika_file","arguments":{"conversation":"c1"}}}""")
         assertEquals(200, r.status)
         val result = r.json()["result"]!!.jsonObject
         assertTrue(result["isError"]!!.jsonPrimitive.boolean)
-        assertTrue(result["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content.contains("task_id"))
+        assertTrue(result["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content.contains("file_id"))
     }
 
-    @Test fun answeringAConfirmationIsAToolError() {
-        fake.start("pay", null)
-        fake.set("t1", TaskState.WaitingTakeover("payment", "Pay now"))
-        val r = post("""{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"mika_answer","arguments":{"task_id":"t1","text":"approve"}}}""")
+    @Test fun aRefusalFromMikaIsAToolError() {
+        desk.refuse = "Mika 还没设置模型"
+        val r = post("""{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"mika_send","arguments":{"text":"approve"}}}""")
+        assertEquals(200, r.status)
         val result = r.json()["result"]!!.jsonObject
         assertTrue(result["isError"]!!.jsonPrimitive.boolean)
-        assertTrue(fake.answers.isEmpty())
+        assertEquals("Mika 还没设置模型", result["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content)
+        assertTrue(desk.sent.isEmpty())
+    }
+
+    @Test fun unknownToolIsAProtocolErrorNotAToolError() {
+        // 旧的任务工具已经不在了:按不认得的工具回协议错误
+        val r = post("""{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"mika_run_task","arguments":{"goal":"x"}}}""")
+        assertEquals(200, r.status)
+        assertEquals(McpRpc.INVALID_PARAMS, r.errorCode())
+        assertTrue(r.json()["error"]!!.jsonObject["message"]!!.jsonPrimitive.content.contains("Unknown tool"))
+        assertTrue(desk.sent.isEmpty())
+    }
+
+    @Test fun withoutADeskTheProtocolAnswersWithNoTools() {
+        // 手机没接前台:握手、列工具照常应答,一件工具也没有;调用任何工具都是协议错误
+        val endpoints = com.wangzan101.mika.core.remote.RemoteEndpoints(FakeRemoteTasks(), "0.1.test", protocol = McpEndpoint)
+        fun call(body: String) = endpoints.handle(HttpRequest("POST", "/mcp", mapOf("content-type" to "application/json"),
+            body.toByteArray(), InetAddress.getLoopbackAddress()))
+        val init = call("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{}}}""")
+        assertEquals(200, init.status)
+        assertTrue(init.json()["result"]!!.jsonObject["instructions"]!!.jsonPrimitive.content.isNotBlank())
+        assertEquals(0, call("""{"jsonrpc":"2.0","id":2,"method":"tools/list"}""").json()["result"]!!.jsonObject["tools"]!!.jsonArray.size)
+        val r = call("""{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"mika_send","arguments":{"text":"hi"}}}""")
+        assertEquals(McpRpc.INVALID_PARAMS, r.errorCode())
+        assertTrue(r.json()["error"]!!.jsonObject["message"]!!.jsonPrimitive.content.contains("Unknown tool"))
     }
 
     @Test fun protocolErrors() {
@@ -102,7 +126,7 @@ class McpRpcTest {
         }
         assertEquals(McpRpc.INVALID_PARAMS, post("""{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"rm_rf"}}""").errorCode())
         assertEquals(McpRpc.INVALID_PARAMS,
-            post("""{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"mika_list_tasks","arguments":[1]}}""").errorCode())
+            post("""{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"mika_read","arguments":[1]}}""").errorCode())
         assertEquals(405, post("", method = "GET").status)
         assertEquals(405, post("", method = "DELETE").status)
         assertEquals(415, post("{}", mapOf("content-type" to "text/plain")).status)
@@ -120,7 +144,7 @@ class McpRpcTest {
         assertEquals("mika", result["_meta"]!!.jsonObject[McpRpc.META_SERVER]!!.jsonObject["name"]!!.jsonPrimitive.content)
 
         val l = post("""{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{${modernMeta()}}}""", modernHeaders("tools/list"))
-        assertEquals(7, l.json()["result"]!!.jsonObject["tools"]!!.jsonArray.size)
+        assertEquals(3, l.json()["result"]!!.jsonObject["tools"]!!.jsonArray.size)
 
         // 新一代规定这两种完整结果必须带缓存提示,缺了客户端(如 Claude Code)整个拒收
         for (r in listOf(result, l.json()["result"]!!.jsonObject)) {
@@ -130,19 +154,19 @@ class McpRpcTest {
     }
 
     @Test fun modernToolCallChecksMirroredHeaders() {
-        val body = """{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"mika_list_tasks","arguments":{},${modernMeta()}}}"""
-        post(body, modernHeaders("tools/call", name = "mika_list_tasks")).let {
+        val body = """{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"mika_read","arguments":{},${modernMeta()}}}"""
+        post(body, modernHeaders("tools/call", name = "mika_read")).let {
             assertEquals(200, it.status)
             assertFalse("工具调用的结果不可缓存,不带缓存提示", "ttlMs" in it.json()["result"]!!.jsonObject)
         }
-        val encoded = "=?base64?" + Base64.getEncoder().encodeToString("mika_list_tasks".toByteArray()) + "?="
+        val encoded = "=?base64?" + Base64.getEncoder().encodeToString("mika_read".toByteArray()) + "?="
         assertEquals(200, post(body, modernHeaders("tools/call", name = encoded)).status)
-        post(body, modernHeaders("tools/call", name = "mika_run_task")).let {
+        post(body, modernHeaders("tools/call", name = "mika_send")).let {
             assertEquals(400, it.status); assertEquals(McpRpc.HEADER_MISMATCH, it.errorCode())
         }
         assertEquals(McpRpc.HEADER_MISMATCH, post(body, modernHeaders("tools/call")).errorCode())
-        assertEquals(McpRpc.HEADER_MISMATCH, post(body, modernHeaders("tools/list", name = "mika_list_tasks")).errorCode())
-        assertEquals(McpRpc.HEADER_MISMATCH, post(body, mapOf("Mcp-Method" to "tools/call", "Mcp-Name" to "mika_list_tasks")).errorCode())
+        assertEquals(McpRpc.HEADER_MISMATCH, post(body, modernHeaders("tools/list", name = "mika_read")).errorCode())
+        assertEquals(McpRpc.HEADER_MISMATCH, post(body, mapOf("Mcp-Method" to "tools/call", "Mcp-Name" to "mika_read")).errorCode())
     }
 
     @Test fun modernUnsupportedVersionListsSupportedOnes() {

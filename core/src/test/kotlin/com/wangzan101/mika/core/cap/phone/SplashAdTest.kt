@@ -121,6 +121,23 @@ class SplashAdTest {
         assertEquals(1, seen.size)
     }
 
+    @Test fun backgroundWatchRetriesWhenCoordinateTapIsNotSent() = runTest {
+        val frames = ArrayDeque(listOf(scan(node("跳过 1")), scan(node("跳过 2"))))
+        var tapAttempts = 0
+        var settles = 0
+        val screen = object : ScreenPort by FakeScreen() {
+            override suspend fun skipScan(thorough: Boolean, ids: List<String>) = frames.removeFirstOrNull()
+            override suspend fun clickSkip(key: Int) = false
+            override suspend fun tapSkip(x: Int, y: Int) = ++tapAttempts > 1
+            override suspend fun awaitChange(timeoutMs: Long): Boolean { settles++; return true }
+        }
+        val seen = mutableListOf<SplashAd.Target>()
+        SplashAdSkipper.watch(this, screen, "com.shop") { seen += it }.join()
+        assertEquals(2, tapAttempts)
+        assertEquals(1, settles)
+        assertEquals(listOf("跳过 2"), seen.map { it.label })
+    }
+
     @Test fun backgroundWatchEndsQuietlyWhenABlockedAppComesToTheFront() = runTest {
         // 盯着的时候前台换成了用户禁用的 App:端口拒绝,盯的协程不能把异常抛给没人接的作用域
         var probes = 0

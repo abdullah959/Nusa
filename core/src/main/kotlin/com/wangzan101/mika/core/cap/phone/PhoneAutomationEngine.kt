@@ -93,12 +93,48 @@ internal object PhoneAutomationEngine {
     fun appendPage(accumulated: List<String>, page: List<String>): List<String> {
         if (page.isEmpty()) return accumulated
         val overlap = (minOf(accumulated.size, page.size) downTo 1).firstOrNull { n -> accumulated.takeLast(n) == page.take(n) } ?: 0
+        if (overlap == 0) contentOverlapAppend(accumulated, page)?.let { return it }
         return accumulated + page.drop(overlap)
     }
 
     fun prependPage(accumulated: List<String>, page: List<String>): List<String> {
         if (page.isEmpty()) return accumulated
         val overlap = (minOf(accumulated.size, page.size) downTo 1).firstOrNull { n -> page.takeLast(n) == accumulated.take(n) } ?: 0
+        if (overlap == 0) contentOverlapPrepend(accumulated, page)?.let { return it }
         return page.dropLast(overlap) + accumulated
     }
+
+    // 聊天室里同一条气泡的「已读」和时间,两屏读出来的先后可能不一样(按纵坐标排,气泡挪了位置就换序),
+    // 整行比对找不到重叠 → 第二屏整段接上,中间一段消息出现两次,数条数、找最后一条都会错。
+    // 整行比对为 0 时才退一步:去掉状态行(空白 / 零宽、hh:mm、2 字以内如「已读」)只比内容行,连续至少 2 行内容相同才算重叠;其余照旧。
+    private fun statusLine(s: String): Boolean {
+        val t = s.replace("\u200B", "").trim()
+        return t.length <= 2 || CLOCK.matches(t)
+    }
+
+    private fun contentOverlapAppend(accumulated: List<String>, page: List<String>): List<String>? {
+        val acc = accumulated.filterNot(::statusLine)
+        val idx = page.indices.filterNot { statusLine(page[it]) }
+        val keys = idx.map { page[it] }
+        val n = (minOf(acc.size, keys.size) downTo MIN_CONTENT_OVERLAP).firstOrNull { acc.takeLast(it) == keys.take(it) } ?: return null
+        var cut = idx[n - 1] + 1
+        // 只丢上一屏末尾已经有的那几行状态(次序可能不同);「好的」这样的短消息看着也像状态行,上一屏没有就是新内容
+        val seen = accumulated.takeLastWhile(::statusLine).toMutableList()
+        while (cut < page.size && seen.remove(page[cut])) cut++
+        return accumulated + page.drop(cut)
+    }
+
+    private fun contentOverlapPrepend(accumulated: List<String>, page: List<String>): List<String>? {
+        val acc = accumulated.filterNot(::statusLine)
+        val idx = page.indices.filterNot { statusLine(page[it]) }
+        val keys = idx.map { page[it] }
+        val n = (minOf(acc.size, keys.size) downTo MIN_CONTENT_OVERLAP).firstOrNull { keys.takeLast(it) == acc.take(it) } ?: return null
+        var cut = idx[keys.size - n]
+        val seen = accumulated.takeWhile(::statusLine).toMutableList()
+        while (cut > 0 && seen.remove(page[cut - 1])) cut--
+        return page.take(cut) + accumulated
+    }
+
+    private val CLOCK = Regex("""\d{1,2}:\d{2}""")
+    private const val MIN_CONTENT_OVERLAP = 2
 }

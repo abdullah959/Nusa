@@ -6,7 +6,7 @@ import com.wangzan101.mika.core.tool.ToolDispatcher
 
 /**
  * 用户一句话里他自己的话(开局、插话、回答追问、前台核对派单的话一个口径)。语言提示和回答的语言检查只看他这次打的字([typed]);
- * 记忆、技能的引文、前台派单时核对的原话还认他引的自己说过的话([said]),引的 Mika 的回答不算。
+ * 记忆、技能的引文、前台派单时核对的原话还认用户写的批注和引的自己说过的话([said]),引的 Mika 的回答不算。
  * 小应用页面填进派活目标的值([PageValues])在这里一律去掉,哪个调用方都一样(任务里、前台、引的自己那段里)。
  */
 object UserWords {
@@ -16,7 +16,7 @@ object UserWords {
      */
     fun typed(text: String, tools: ToolDispatcher): String = typed(tools.userWords(text))
 
-    /** [typed] 之外,引的是用户自己说过的话时连引的那段一起算(对话页引的是他当时打的字),放在前面;引的是 Mika 的回答时只有 [typed]。 */
+    /** [typed] 之外,还认用户引的自己的话和亲手写的批注。旧批注和 Mika 原文的缩进行无法区分。 */
     fun said(text: String, tools: ToolDispatcher): String = said(tools.userWords(text))
 
     /**
@@ -30,7 +30,17 @@ object UserWords {
 
     private fun said(text: String): String {
         val words = PageValues.ownWords(text)
-        val own = QuoteMessage.parse(words).quote?.takeIf { it.from == QuoteMessage.From.You }?.text
-        return listOfNotNull(own, typed(words)).filter { it.isNotBlank() }.joinToString("\n")
+        val parsed = QuoteMessage.parseQuotes(words)
+        val quotes = parsed.quotes
+        return buildList {
+            if (quotes != null) {
+                val own = quotes.from == QuoteMessage.From.You
+                for (item in quotes.items) {
+                    if (own) add(item.text)
+                    if (own || !item.legacyNote) add(item.note)
+                }
+            }
+            add(AttachmentLines.words(parsed.words))
+        }.filter { it.isNotBlank() }.joinToString("\n")
     }
 }

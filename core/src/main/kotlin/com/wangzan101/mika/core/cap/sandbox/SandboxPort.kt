@@ -72,8 +72,12 @@ interface SandboxPort {
     /** 规范化后的沙箱路径 → (宿主根目录, 根下相对路径),交给 [files];技能目录只读,越界为 null。工作区目录不存在时建上。 */
     fun hostRoot(workspace: String, normalized: String, forWrite: Boolean): Pair<File, String>?
 
-    /** 存到手机的「下载/Nusa」,返回 "Download/Nusa/<名字>"。 */
-    suspend fun share(file: File, name: String): String
+    /**
+     * 把文件交给用户:默认放进这段对话(文件卡片,在 Nusa 里打开),返回文件名;
+     * [download] 为真(用户要存到手机)时存到「下载/Nusa」,返回 "Download/Nusa/<名字>"。
+     * 没有对话可放(比如终端里)时也存到「下载/Nusa」。
+     */
+    suspend fun share(file: File, name: String, download: Boolean = false): String
 
     fun freeBytes(): Long
     fun workspaceBytes(workspace: String): Long

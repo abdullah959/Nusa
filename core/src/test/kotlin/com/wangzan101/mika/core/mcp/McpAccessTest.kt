@@ -11,7 +11,7 @@ import java.net.InetAddress
 
 class McpAccessTest {
     private var now = 0L
-    private val access = RemoteAccess({ TOKEN }, { now })
+    private val access = RemoteAccess({ TOKEN }, { now }, protocol = McpEndpoint)
     private val pass = RemoteAccess.Verdict.Pass(RemoteOwnership.NETWORK)
 
     private fun req(headers: Map<String, String> = emptyMap(), path: String = "/mcp", from: String = "192.168.1.20", source: String? = null) =
@@ -32,7 +32,7 @@ class McpAccessTest {
     }
 
     @Test fun noTokenConfiguredRejectsEverything() {
-        val none = RemoteAccess({ null })
+        val none = RemoteAccess({ null }, protocol = McpEndpoint)
         assertEquals(401, status(none.check(req(mapOf("Authorization" to "Bearer ")))))
         assertEquals(401, status(none.check(req(mapOf("Authorization" to "Bearer null")))))
     }
@@ -61,7 +61,7 @@ class McpAccessTest {
     }
 
     @Test fun relayedCallersCoolDownSeparatelyAndALockedCallerLearnsNothing() {
-        val relay = RemoteAccess({ TOKEN }, { now })
+        val relay = RemoteAccess({ TOKEN }, { now }, protocol = McpEndpoint)
         val guesser = "relay|203.0.113.9"; val owner = "relay|198.51.100.7"
         repeat(5) { assertEquals(401, status(relay.check(req(from = "0.0.0.0", source = guesser)))) }
         // 冷却中连正确令牌也是 429:放行就会把「猜对了」告诉猜的人

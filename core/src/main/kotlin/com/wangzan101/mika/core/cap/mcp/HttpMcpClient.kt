@@ -162,8 +162,6 @@ class HttpMcpEndpoint private constructor(
             (this["id"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() == id
 
     companion object {
-        const val PROTOCOL_VERSION = "2025-03-26"
-        private const val MAX_TOOL_PAGES = 20
         private val json = Json { ignoreUnknownKeys = true }
 
         /**
@@ -178,7 +176,7 @@ class HttpMcpEndpoint private constructor(
             timeoutSec: Int = 60,
             clientName: String = "Nusa",
             clientVersion: String = "1",
-            protocolVersion: String = PROTOCOL_VERSION,
+            protocolVersion: String = MCP_PROTOCOL_VERSION,
             headerSource: (suspend () -> Map<String, String>)? = null,
         ): Result<HttpMcpEndpoint> = runCatching {
             val parsed = url.toHttpUrlOrNull() ?: throw McpClientException("invalid MCP server URL")
@@ -187,108 +185,54 @@ class HttpMcpEndpoint private constructor(
             val source: suspend () -> Map<String, String> = headerSource ?: { headers }
             @Suppress("NAME_SHADOWING") val headers = source()
             val ids = AtomicLong(0)
-            val initId = ids.incrementAndGet()
-            val initBody = buildJsonObject {
-                put("jsonrpc", "2.0")
-                put("id", initId)
-                put("method", "initialize")
-                putJsonObject("params") {
-                    put("protocolVersion", protocolVersion)
-                    putJsonObject("capabilities") {}
-                    putJsonObject("clientInfo") {
-                        put("name", clientName)
-                        put("version", clientVersion)
-                    }
-                }
-            }
-            val init = postRaw(parsed, initBody.toString(), headers, timeoutSec, http)
-            if (init.code !in 200..299) throw McpClientException("MCP initialize returned HTTP ${init.code}")
-            val initMsg = parseMessages(init.body).firstOrNull { it.matchesId(initId) }
-                ?: throw McpClientException("MCP initialize returned no response")
-            val initError = initMsg["error"]
-            if (initError != null) {
-                val msg = (initError as? JsonObject)?.get("message")?.jsonPrimitive?.contentOrNull ?: "JSON-RPC error"
-                throw McpClientException("MCP initialize rejected: $msg")
-            }
-            val initResult = initMsg["result"] as? JsonObject
-                ?: throw McpClientException("MCP initialize returned no result")
-            val negotiated = (initResult["protocolVersion"] as? JsonPrimitive)?.contentOrNull ?: protocolVersion
-            val session = init.sessionId
-            val serverInfo = initResult["serverInfo"] as? JsonObject
-            val serverName = (serverInfo?.get("name") as? JsonPrimitive)?.contentOrNull
-            val instructions = (initResult["instructions"] as? JsonPrimitive)?.contentOrNull
-
-            val initialized = buildJsonObject {
-                put("jsonrpc", "2.0")
-                put("method", "notifications/initialized")
-                putJsonObject("params") {}
-            }
-            runCatching { postRaw(parsed, initialized.toString(), headers, timeoutSec, http, session, negotiated) }
-                .onFailure { if (it is CancellationException) throw it }
-
-            val tools = mutableListOf<McpToolDescriptor>()
-            var cursor: String? = null
-            var pages = 0
-            do {
-                val requestId = ids.incrementAndGet()
-                val listBody = buildJsonObject {
+            // initialize 不带会话和版本头;它的回复给出会话编号和协商好的版本,之后每个请求都带上
+            var session: String? = null
+            var negotiated: String? = null
+            val request: suspend (String, JsonObject) -> JsonObject = { method, params ->
+                val id = ids.incrementAndGet()
+                val body = buildJsonObject {
                     put("jsonrpc", "2.0")
-                    put("id", requestId)
-                    put("method", "tools/list")
-                    putJsonObject("params") { cursor?.let { put("cursor", it) } }
+                    put("id", id)
+                    put("method", method)
+                    put("params", params)
                 }
-                val response = postRaw(parsed, listBody.toString(), headers, timeoutSec, http, session, negotiated)
-                if (response.code !in 200..299) throw McpClientException("MCP tools/list returned HTTP ${response.code}")
-                val message = parseMessages(response.body).firstOrNull { it.matchesId(requestId) }
-                    ?: throw McpClientException("MCP tools/list returned no response")
-                val error = message["error"]
-                if (error != null) {
-                    val msg = (error as? JsonObject)?.get("message")?.jsonPrimitive?.contentOrNull ?: "JSON-RPC error"
-                    throw McpClientException("MCP tools/list rejected: $msg")
+                val response = postRaw(parsed, body.toString(), headers, timeoutSec, http, session, negotiated)
+                if (response.code !in 200..299) throw McpClientException("MCP $method returned HTTP ${response.code}")
+                val message = parseMessages(response.body).firstOrNull { it.matchesId(id) }
+                    ?: throw McpClientException("MCP $method returned no response")
+                message["error"]?.let { throw McpClientException("MCP $method rejected: ${mcpErrorMessage(it)}") }
+                val result = message["result"] as? JsonObject ?: throw McpClientException("MCP $method returned no result")
+                if (method == "initialize") {
+                    session = response.sessionId
+                    negotiated = (result["protocolVersion"] as? JsonPrimitive)?.contentOrNull ?: protocolVersion
                 }
-                val result = message["result"] as? JsonObject ?: throw McpClientException("MCP tools/list returned no result")
-                (result["tools"] as? JsonArray)?.forEach { element ->
-                    (element as? JsonObject)?.let { tools += mcpToolDescriptor(it) }
+                result
+            }
+            val notify: suspend (String) -> Unit = { method ->
+                val body = buildJsonObject {
+                    put("jsonrpc", "2.0")
+                    put("method", method)
+                    putJsonObject("params") {}
                 }
-                cursor = (result["nextCursor"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
-                pages++
-            } while (cursor != null && pages < MAX_TOOL_PAGES)
-
-            // resources/prompts 是可选能力:服务端自称支持却报错时,工具照常可用,不让整个连接失败
-            val caps = initResult["capabilities"] as? JsonObject
-            val resources = if (caps?.get("resources") is JsonObject) {
-                try {
-                    listResources(parsed, headers, timeoutSec, http, session, negotiated, ids)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    emptyList()
-                }
-            } else emptyList()
-            val prompts = if (caps?.get("prompts") is JsonObject) {
-                try {
-                    listPrompts(parsed, headers, timeoutSec, http, session, negotiated, ids)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    emptyList()
-                }
-            } else emptyList()
+                runCatching { postRaw(parsed, body.toString(), headers, timeoutSec, http, session, negotiated) }
+                    .onFailure { if (it is CancellationException) throw it }
+            }
+            val handshake = mcpHandshake(protocolVersion, clientName, clientVersion, request, notify)
 
             HttpMcpEndpoint(
                 serverId = serverId,
                 url = parsed,
                 http = http,
                 headers = source,
-                protocolVersion = negotiated,
+                protocolVersion = handshake.protocolVersion,
                 sessionId = session,
                 ids = ids,
-                tools = tools,
-                resources = resources,
-                prompts = prompts,
+                tools = handshake.tools,
+                resources = handshake.resources,
+                prompts = handshake.prompts,
                 timeoutSec = timeoutSec,
-                serverName = serverName,
-                instructions = instructions,
+                serverName = handshake.serverName,
+                instructions = handshake.instructions,
                 lastHeaders = headers,
             )
         }.onFailure { if (it is CancellationException) throw it }
@@ -296,82 +240,6 @@ class HttpMcpEndpoint private constructor(
         private fun JsonObject.matchesId(id: Long): Boolean =
             "method" !in this && ("result" in this || "error" in this) &&
                 (this["id"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() == id
-
-        private suspend fun listResources(
-            url: HttpUrl,
-            headers: Map<String, String>,
-            timeoutSec: Int,
-            http: OkHttpClient,
-            session: String?,
-            protocolVersion: String,
-            ids: AtomicLong,
-        ): List<McpResourceDescriptor> {
-            val resources = mutableListOf<McpResourceDescriptor>()
-            var cursor: String? = null
-            var pages = 0
-            do {
-                val requestId = ids.incrementAndGet()
-                val body = buildJsonObject {
-                    put("jsonrpc", "2.0")
-                    put("id", requestId)
-                    put("method", "resources/list")
-                    putJsonObject("params") { cursor?.let { put("cursor", it) } }
-                }
-                val response = postRaw(url, body.toString(), headers, timeoutSec, http, session, protocolVersion)
-                if (response.code !in 200..299) throw McpClientException("MCP resources/list returned HTTP ${response.code}")
-                val message = parseMessages(response.body).firstOrNull { it.matchesId(requestId) }
-                    ?: throw McpClientException("MCP resources/list returned no response")
-                message["error"]?.let {
-                    throw McpClientException("MCP resources/list rejected: ${mcpErrorMessage(it)}")
-                }
-                val result = message["result"] as? JsonObject
-                    ?: throw McpClientException("MCP resources/list returned no result")
-                (result["resources"] as? JsonArray)?.forEach { element ->
-                    (element as? JsonObject)?.let { resources += mcpResourceDescriptor(it) }
-                }
-                cursor = (result["nextCursor"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
-                pages++
-            } while (cursor != null && pages < MAX_TOOL_PAGES)
-            return resources
-        }
-
-        private suspend fun listPrompts(
-            url: HttpUrl,
-            headers: Map<String, String>,
-            timeoutSec: Int,
-            http: OkHttpClient,
-            session: String?,
-            protocolVersion: String,
-            ids: AtomicLong,
-        ): List<McpPromptDescriptor> {
-            val prompts = mutableListOf<McpPromptDescriptor>()
-            var cursor: String? = null
-            var pages = 0
-            do {
-                val requestId = ids.incrementAndGet()
-                val body = buildJsonObject {
-                    put("jsonrpc", "2.0")
-                    put("id", requestId)
-                    put("method", "prompts/list")
-                    putJsonObject("params") { cursor?.let { put("cursor", it) } }
-                }
-                val response = postRaw(url, body.toString(), headers, timeoutSec, http, session, protocolVersion)
-                if (response.code !in 200..299) throw McpClientException("MCP prompts/list returned HTTP ${response.code}")
-                val message = parseMessages(response.body).firstOrNull { it.matchesId(requestId) }
-                    ?: throw McpClientException("MCP prompts/list returned no response")
-                message["error"]?.let {
-                    throw McpClientException("MCP prompts/list rejected: ${mcpErrorMessage(it)}")
-                }
-                val result = message["result"] as? JsonObject
-                    ?: throw McpClientException("MCP prompts/list returned no result")
-                (result["prompts"] as? JsonArray)?.forEach { element ->
-                    (element as? JsonObject)?.let { prompts += mcpPromptDescriptor(it) }
-                }
-                cursor = (result["nextCursor"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
-                pages++
-            } while (cursor != null && pages < MAX_TOOL_PAGES)
-            return prompts
-        }
 
         private fun parseMessages(body: String): List<JsonObject> {
             if (body.trimStart().startsWith("{")) {

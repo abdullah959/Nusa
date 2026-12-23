@@ -26,7 +26,7 @@ class RemoteTaskApi(
     private val history: RemoteHistory? = null,
     private val companion: Boolean = false,
     /** 亮屏/解锁、通话、小应用:和 MCP 同一份工具([PhoneTools.HTTP_ROUTES])。 */
-    private val phone: com.wangzan101.mika.core.mcp.PhoneTools? = null,
+    private val phone: PhoneTools? = null,
 ) {
     fun handle(req: HttpRequest): HttpResponse = try {
         req.header("accept")?.lowercase()?.let {
@@ -37,7 +37,7 @@ class RemoteTaskApi(
         route(req)
     } catch (e: ApiError) {
         error(e.status, e.code, e.message.orEmpty(), e.headers)
-    } catch (e: com.wangzan101.mika.core.mcp.McpTaskTools.ToolError) {
+    } catch (e: RemoteToolError) {
         error(400, "invalid_argument", e.message.orEmpty())
     } catch (e: RemoteTaskError) {
         val status = when (e.code) {
@@ -72,16 +72,17 @@ class RemoteTaskApi(
                 putJsonArray("capabilities") {
                     add("tasks"); add("task_steer"); add("task_recovery")
                     if (device != null) add("device_state")
-                    if (phone?.has(com.wangzan101.mika.core.mcp.McpDeviceTools.WAKE) == true) add("device_control")
-                    if (phone?.has(com.wangzan101.mika.core.mcp.McpCallTools.STATE) == true) add("calls")
-                    if (phone?.has(com.wangzan101.mika.core.mcp.McpMiniAppTools.LIST) == true) add("miniapps")
-                    if (phone?.has(com.wangzan101.mika.core.mcp.McpMiniAppTools.IMPORT) == true) add("miniapp_import")
+                    if (phone?.has(DeviceTools.WAKE) == true) add("device_control")
+                    if (phone?.has(CallTools.STATE) == true) add("calls")
+                    if (phone?.has(MiniAppTools.LIST) == true) add("miniapps")
+                    if (phone?.has(MiniAppTools.IMPORT) == true) add("miniapp_import")
                     if (service.fileAccess != null) add("task_files")
                     if (service.exportEnabled) { add("run_export"); add("run_export_chunks") }
                     if (history != null) add("history")
                     if (companion) { add("conversations"); add("running") }
                 }
-                if (history != null) put("history_enabled", history.enabled)
+                // 历史一直开着;字段留着给旧版电脑端看
+                if (history != null) put("history_enabled", true)
                 putJsonObject("limits") {
                     put("max_wait_s", RemoteTaskService.MAX_WAIT_S)
                     put("max_goal", RemoteTaskService.MAX_GOAL)
@@ -90,7 +91,7 @@ class RemoteTaskApi(
                 }
             })
         }
-        com.wangzan101.mika.core.mcp.PhoneTools.HTTP_ROUTES[req.path.removePrefix(ROOT)]?.let { (verb, tool) ->
+        PhoneTools.HTTP_ROUTES[req.path.removePrefix(ROOT)]?.let { (verb, tool) ->
             val tools = phone?.takeIf { it.has(tool) } ?: throw ApiError(404, "not_found", "No such endpoint")
             method(req, verb)
             val args = if (verb == "GET") JsonObject(emptyMap()) else body(req, null)
@@ -213,7 +214,6 @@ class RemoteTaskApi(
     private fun history(req: HttpRequest, query: Map<String, String>): HttpResponse {
         method(req, "GET")
         val source = history ?: throw ApiError(404, "not_found", "History is not supported by this phone")
-        if (!source.enabled) throw ApiError(403, "history_disabled", "Allow history viewing in Connect a computer on the phone")
         if (query.keys.any { it !in setOf("offset", "limit") }) invalid("Only offset and limit are supported")
         val parts = req.path.removePrefix("$ROOT/history/").split('/')
         if (parts.firstOrNull() != "conversations" || parts.drop(1).any { !HISTORY_ID.matches(it) })
@@ -234,7 +234,6 @@ class RemoteTaskApi(
         } catch (_: IOException) {
             throw ApiError(503, "history_unavailable", "This record could not be read; try again")
         } ?: throw ApiError(404, "not_found", "The conversation, run or request is no longer available")
-        if (!source.enabled) throw ApiError(403, "history_disabled", "History viewing was turned off on the phone")
         return ok(result)
     }
 

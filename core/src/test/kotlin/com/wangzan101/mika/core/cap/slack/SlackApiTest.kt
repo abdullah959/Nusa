@@ -92,12 +92,6 @@ class SlackApiTest {
         }
     }
 
-    @Test fun pairCodeExtraction() {
-        assertTrue(SlackApi.extractPairCode("!pair ab23cd", "AB23CD"))
-        assertTrue(SlackApi.extractPairCode("/pair AB23CD", "AB23CD"))
-        assertFalse(SlackApi.extractPairCode("!pair WRONG", "AB23CD"))
-    }
-
     @Test fun socketLeavesTheEnvelopeUnacknowledgedWhenSavingFails() = runTest {
         val closed = CountDownLatch(1)
         val acks = mutableListOf<String>()
@@ -217,6 +211,49 @@ class SlackApiTest {
             assertEquals(1, msgs.size)
             assertEquals("Ev2", msgs.single().message.eventId)
             assertEquals("hello mika", msgs.single().message.text)
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    /** 历史接口保留已有回复的消息列元数据;replies 接口按 next_cursor 跨页拉取(含页序从新到旧回退),剔除父消息与过期项并按 ts 去重排序。 */
+    @Test fun historyAfterWithThreadsAndRepliesAfterPaginateWithCursorAndExcludeParent() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val api = SlackApi(OkHttpClient(), baseUrl = server.url("/api").toString().trimEnd('/'))
+            val bot = "xoxb-1234567890-1234567890-abcdefghij"
+            server.enqueue(MockResponse().setBody("""{"ok":true,"messages":[
+                {"type":"message","user":"U_OWNER","text":"top","ts":"102.0"},
+                {"type":"message","user":"U_BOT","bot_id":"B1","text":"Which one?","ts":"101.0","thread_ts":"101.0","reply_count":3,"latest_reply":"105.0"}
+            ]}"""))
+            val batch = api.historyAfterWithThreads(bot, "D1", "100.0")
+            assertEquals(listOf("top"), batch.messages.map { it.text })
+            assertEquals(mapOf("101.0" to "105.0"), batch.activeThreads)
+            assertEquals(setOf("102.0", "101.0"), batch.inspectedParentTs)
+            assertEquals("/api/conversations.history?channel=D1&oldest=100.0&limit=100", server.takeRequest().path)
+
+            // 第一页返回较新回复并给 next_cursor,第二页回退到更早回复(且含父消息、<= oldest 的旧回复与重复 ts),第三页重复游标即停
+            server.enqueue(MockResponse().setBody("""{"ok":true,"has_more":true,"response_metadata":{"next_cursor":"cur-2="},"messages":[
+                {"type":"message","user":"U_BOT","bot_id":"B1","text":"Which one?","ts":"101.0","thread_ts":"101.0"},
+                {"type":"message","user":"U_OWNER","text":"later reply","ts":"105.0","thread_ts":"101.0"},
+                {"type":"message","user":"U_BOT","bot_id":"B1","text":"noted","ts":"104.0","thread_ts":"101.0"}
+            ]}"""))
+            server.enqueue(MockResponse().setBody("""{"ok":true,"has_more":true,"response_metadata":{"next_cursor":"cur-2="},"messages":[
+                {"type":"message","user":"U_BOT","bot_id":"B1","text":"Which one?","ts":"101.0","thread_ts":"101.0"},
+                {"type":"message","user":"U_OWNER","text":"too old","ts":"101.5","thread_ts":"101.0"},
+                {"type":"message","user":"U_OWNER","text":"earlier reply","ts":"102.5"},
+                {"type":"message","user":"U_OWNER","text":"later reply dup","ts":"105.0","thread_ts":"101.0"}
+            ]}"""))
+            val replies = api.repliesAfter(bot, "D1", "101.0", "101.5", limit = 2)
+            assertEquals(listOf("earlier reply", "later reply"), replies.map { it.text })
+            assertEquals(listOf("101.0", "101.0"), replies.map { it.threadTs })
+            assertEquals("/api/conversations.replies?channel=D1&ts=101.0&oldest=101.5&limit=2", server.takeRequest().path)
+            assertEquals(
+                "/api/conversations.replies?channel=D1&ts=101.0&oldest=101.5&limit=2&cursor=cur-2%3D",
+                server.takeRequest().path,
+            )
+            assertEquals(3, server.requestCount)
         } finally {
             server.shutdown()
         }

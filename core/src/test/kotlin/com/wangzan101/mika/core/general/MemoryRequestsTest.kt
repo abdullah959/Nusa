@@ -28,7 +28,7 @@ class MemoryRequestsTest {
     }
 
     @Test fun languages() {
-        assertEquals(listOf("zh", "en", "ja", "ko", "ru", "es", "pt", "tr", "ar", "fa", "vi", "id"), MemoryRequests.languages)
+        assertEquals(listOf("zh", "en", "ja", "ko", "ru", "es", "pt", "tr", "ar", "fa", "ug", "vi", "id"), MemoryRequests.languages)
     }
 
     @Test fun japanese() {
@@ -671,6 +671,23 @@ class MemoryRequestsTest {
         // 汉字同形:中文的「除去」是「除了」,日文的「を除いて」是「除了」,「短く答えて」是答短点,都不是让它改删
         assertEdit("delete", Sample("除去周末以外都提醒我", false, "除了周末"), Sample("これを除いて全部教えて", false, "除了这个全告诉我"))
         assertEdit("update", Sample("短く答えて", false, "回答短一点"))
+    }
+
+    @Test fun uyghur() {
+        assertRemember(
+            Sample("ئادرېسىمنى ئەستە تۇت", true, "记住我的地址"),
+            Sample("بۇنى خاتىرىلەپ قويۇڭ", true, "把这个记下来"),
+            Sample("بۇنى ئۇنتۇپ قالما", true, "别忘了这个"),
+            Sample("Adrësimni este tut", true, "记住我的地址(拉丁维文)"),
+            Sample("Buni saqlap qoyung", true, "把这个存起来(拉丁维文)"),
+            Sample("بۇنى ئەستە تۇتما", false, "这个别记"),
+            Sample("بۇنى خاتىرىلىمەڭ", false, "这个不要记"),
+            Sample("Buni este tutma", false, "这个别记(拉丁维文)"),
+            Sample("ئادرېسىم ئېسىڭدىمۇ؟", false, "你还记得我的地址吗"),
+            Sample("ئەستە ساقلاش ئىقتىدارى قانداق ئىشلەيدۇ", false, "记忆功能怎么工作"),
+        )
+        assertEdit("delete", Sample("بۇنى ئۆچۈرۈۋەت", true, "把这条删掉"), Sample("بۇنى ئۆچۈرمە", false, "这条别删"), Sample("Buni öchürüwet", true, "把这条删掉(拉丁维文)"))
+        assertEdit("update", Sample("ئادرېسنى ئۆزگەرت", true, "把地址改一下"), Sample("ئادرېسنى ئۆزگەرتمە", false, "地址别改"), Sample("Adrësni özgert", true, "把地址改一下(拉丁维文)"))
     }
 
     /** 界面每种语言(app 的 values-<语言> 目录,加上默认的英文)都有一块说法;加了界面语言没加说法,或反过来,这里会提醒。 */

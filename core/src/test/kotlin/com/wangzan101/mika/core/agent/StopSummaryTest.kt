@@ -281,6 +281,8 @@ class StopSummaryTest {
             "ru" to "Остановлено. До остановки:",
             "ar" to "تم الإيقاف. قبل التوقف:",
             "fa" to "متوقف شد. قبل از توقف:",
+            "ug" to "توختىتىلدى. توختىتىلىشتىن بۇرۇن:",
+            "ug-Latn" to "Toxtitildi. Toxtitilishtin burun:",
             "tr" to "Durduruldu. Durdurulmadan önce:",
             "id" to "Dihentikan. Sebelum berhenti:",
             "in" to "Dihentikan. Sebelum berhenti:",

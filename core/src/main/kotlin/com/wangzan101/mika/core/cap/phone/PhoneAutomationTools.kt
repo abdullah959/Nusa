@@ -106,8 +106,16 @@ internal object PhoneCollect : PhoneTool {
             val scroll = sub.run(Part.ToolCall("${ctx.callId}.scroll${page + 1}", "phone_scroll", buildJsonObject {
                 put("direction", direction); put("amount", 3)
             }.toString()))
-            if (scroll.content["ok"] != JsonPrimitive(true)) {
-                stopped = (scroll.content["error"] as? JsonPrimitive)?.contentOrNull ?: "scroll_failed"
+            // Some app views mark a node as scrollable but reject the accessibility scroll action.
+            // A gesture at the center of the requested content area is the equivalent manual fallback.
+            val effectiveScroll = if (scroll.content["ok"] == JsonPrimitive(true) ||
+                (scroll.content["error"] as? JsonPrimitive)?.contentOrNull != "action_failed") scroll
+            else sub.run(Part.ToolCall("${ctx.callId}.scroll${page + 1}.gesture", "phone_scroll", buildJsonObject {
+                put("direction", direction); put("amount", 3)
+                put("x", 500); put("y", (fromY + toY) / 2)
+            }.toString()))
+            if (effectiveScroll.content["ok"] != JsonPrimitive(true)) {
+                stopped = (effectiveScroll.content["error"] as? JsonPrimitive)?.contentOrNull ?: "scroll_failed"
                 break
             }
             scrolled++

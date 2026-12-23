@@ -190,7 +190,7 @@ data class DeviceFacts(
     val rom: String? = null,
 ) {
     /** 机型:型号里已带厂商名时只写型号。 */
-    val modelName: String get() = if (model.startsWith(manufacturer, ignoreCase = true)) model.trim() else "$manufacturer $model".trim()
+    val modelName: String get() = com.wangzan101.mika.core.device.DeviceIdentity.modelName(manufacturer, model)
 
     val arm64: Boolean get() = ARM64 in abis
 

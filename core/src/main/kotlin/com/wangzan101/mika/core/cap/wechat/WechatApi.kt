@@ -144,7 +144,7 @@ data class WechatMessage(
             .joinToString("\n")
         val images = items.filter { it.type == 2 }.map { it.imageItem ?: WechatImage() }
         val references = if (items.all { it.type == 1 }) items.mapNotNull { it.reference } else emptyList()
-        val unsupported = items.any { it.type > 2 }
+        val unsupported = items.any { it.type > 2 || it.reference?.item?.type?.let { type -> type > 2 } == true }
         return WechatUserContent(text, images, references, unsupported)
             .takeIf { text.isNotBlank() || images.isNotEmpty() || references.isNotEmpty() || unsupported }
     }

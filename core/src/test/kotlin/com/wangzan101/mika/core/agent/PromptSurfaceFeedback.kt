@@ -1,5 +1,6 @@
 package com.wangzan101.mika.core.agent
 
+import com.wangzan101.mika.core.safety.guard.GuardCode
 import com.wangzan101.mika.core.learn.memory.MemoryItem
 import com.wangzan101.mika.core.learn.memory.MemoryPersistence
 import com.wangzan101.mika.core.learn.memory.MemoryStore
@@ -167,7 +168,7 @@ internal object PromptSurfaceFeedback {
         val final = TurnPolicy.finalTurn()
         val completed = TurnPolicy.closeout(Closeout.Completed)
         val noNewData = TurnPolicy.closeout(Closeout.NoNewData, RunProgress.Task("已收集", 12, null, "2026-10-31"))
-        val stuck = GuardVerdict("no_progress", Severity.Warn, JsonObject(emptyMap()))
+        val stuck = GuardVerdict(GuardCode.NoProgress, Severity.Warn, JsonObject(emptyMap()))
         val giveUp = StuckAdvice.next(StuckState(warnings = 1), StuckInput(listOf(stuck), null, null)).second!!
         val typedAgain = StuckAdvice.next(StuckState(typed = mapOf("null\u0000外卖" to 2)), StuckInput(listOf(stuck), "外卖", null)).second!!
         val items = listOf(

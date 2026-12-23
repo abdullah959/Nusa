@@ -7,6 +7,9 @@ import com.wangzan101.mika.core.model.Part
 import com.wangzan101.mika.core.model.Role
 import com.wangzan101.mika.core.model.StopReason
 import com.wangzan101.mika.core.model.ToolSpec
+import com.wangzan101.mika.core.run.RunId
+import com.wangzan101.mika.core.run.RunInbox
+import com.wangzan101.mika.core.run.RunSpec
 import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.core.learn.replay.Events
 import com.wangzan101.mika.core.learn.replay.MemRoutes
@@ -39,7 +42,7 @@ class AgentLoopReplayTest {
     private fun run(
         screen: ScreenPort = Notes.screen(), store: MemRoutes = MemRoutes(Notes.route()), main: FakeModel = FakeModel(finish),
         matcher: ChatModel = FakeModel(text(pick)), flags: SpeedFlags = SpeedFlags(replay = true), verifier: Verifier? = null,
-        task: String = goal,
+        task: String = goal, replay: Boolean = true,
         /** 交出回答后判的结局(产品里在结果交给用户之后才判);路线只在办成时记成功。 */
         outcome: RunOutcome = RunOutcome.Done,
     ): Run {
@@ -47,7 +50,7 @@ class AgentLoopReplayTest {
         runBlocking {
             val agent = AgentLoop(main, toolDispatcher(screen), "BASE", sink = sink, flags = flags, verifier = verifier,
                 routes = RouteMatcher(matcher, store, null))
-            agent.run(task)
+            if (replay) agent.run(task) else agent.run(RunSpec(RunId("r${++seq}"), task, "t", replay = false), RunInbox())
             agent.noteOutcome(outcome)
         }
         return Run(sink, main, store, screen)
@@ -62,11 +65,21 @@ class AgentLoopReplayTest {
         }
     }
 
-    @Test fun goalsThatNameTheWebAreNotReplayed() {
+    /** 运行说了不回放(评测强制网页渠道)就一开始交给模型,连路线都不去匹配;怎么说的目标都一样。 */
+    @Test fun runsThatTurnReplayOffAreNotReplayed() {
+        for (task in listOf(goal, "用网页$goal", "use the browser: $goal")) {
+            val matcher = FakeModel(text(pick))
+            val r = run(matcher = matcher, task = task, replay = false)
+            assertTrue(task, r.sink.all.filterIsInstance<RunEvent.Replay>().isEmpty())
+            assertTrue(task, matcher.requests.isEmpty())
+        }
+    }
+
+    /** 目标里的说法不决定回不回放:产品里用户说「用网页」照样先看有没有学过的路线。 */
+    @Test fun goalWordingDoesNotTurnReplayOff() {
         val matcher = FakeModel(text(pick))
-        val r = run(matcher = matcher, task = "用网页$goal")
-        assertTrue(r.sink.all.filterIsInstance<RunEvent.Replay>().isEmpty())
-        assertTrue(matcher.requests.isEmpty())
+        run(matcher = matcher, task = "用网页$goal")
+        assertTrue(matcher.requests.isNotEmpty())
     }
 
     @Test fun divergedHandsBackWithSummaryAndFullScreen() {

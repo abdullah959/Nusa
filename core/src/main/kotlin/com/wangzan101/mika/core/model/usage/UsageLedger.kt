@@ -133,10 +133,6 @@ class UsageLedger(
         UsageSnapshot(hours.map { (c, n) -> UsageRow(c.hour, c.key, n) }, HashMap(names))
     }
 
-    /** 这家服务商在当前本地日历日的已报告输入加输出;主动能力的用量有自己的预算,不算在内。 */
-    fun providerTokensToday(providerId: String): Long =
-        tokensToday { it.providerId == providerId && it.purpose != UsagePurpose.Proactive }
-
     /** 主动能力在当前本地日历日的已报告输入加输出,各服务商合计。 */
     fun proactiveTokensToday(): Long = tokensToday { it.purpose == UsagePurpose.Proactive }
 

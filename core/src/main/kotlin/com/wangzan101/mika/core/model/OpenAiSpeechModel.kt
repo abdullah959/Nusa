@@ -75,7 +75,7 @@ class OpenAiSpeechModel(
         if (source.request(MAX_TTS_BYTES.toLong() + 1)) throw TtsError.TooLarge(source.buffer.size)
         val bytes = source.readByteArray()
         if (format == "pcm") {
-            return TtsResponse(wrapPcm16Wav(bytes, 24_000), "audio/wav", 24_000)
+            return TtsResponse(Pcm16.wav(bytes, 24_000), "audio/wav", 24_000)
         }
         val mime = audioMimeOrBad(bytes, header("Content-Type"))
         if (mime == "audio/wav") finalizeStreamingWavHeader(bytes)
@@ -123,10 +123,8 @@ class OpenAiSpeechModel(
             request.speed?.let { put("speed", it) }
         }
         return Request.Builder().url(endpoint)
-            .withHeaders(headers)
-            .apply { if (!key.isNullOrEmpty()) headerOrReject("Authorization", "Bearer $key") }
             .post(payload.toString().toRequestBody(json))
-            .build()
+            .build().withHeaders(headers, key)
     }
 
     /** 返回 false 时，尚未交付音频，可以用普通合成请求回退。 */

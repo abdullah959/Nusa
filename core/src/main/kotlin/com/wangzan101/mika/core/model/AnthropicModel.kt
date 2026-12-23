@@ -176,11 +176,9 @@ class AnthropicModel(
             }
         }
         return Request.Builder().url(endpoint)
-            .withHeaders(headers)
-            .headerOrReject("x-api-key", key)
             .header("anthropic-version", "2023-06-01")
             .postInference(InferenceProtocol.Anthropic, payload)
-            .build()
+            .build().withHeaders(headers, key, "x-api-key")
     }
 
     private fun mapError(status: Int, retryAfter: String?, body: String): ModelError = ModelAccessErrors.of(status, body, model) ?: when {

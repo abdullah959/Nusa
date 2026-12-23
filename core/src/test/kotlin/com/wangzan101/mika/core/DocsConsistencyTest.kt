@@ -21,7 +21,7 @@ import java.io.File
  *    不带 / 的,只有代码类扩展名(kt、py、xml 等)才查,json、md、txt 这类常是运行时产物;
  *    查的时候:根目录下直接存在,或「模块/包路径/文件」的简写(`app/task/X.kt`),或中间用 ... 省略(`core/.../X.kt`),或短文件名在仓库任意位置;
  *  - 类名:大驼峰且至少两个大写字母(`Mika` 这样的单词不当类名);在 core、app 的源码(含测试)里有 class/object/interface/typealias
- *    声明或同名文件;源码里从本仓库以外的包导入过的(安卓、JDK、库的类)不归本仓库管;
+ *    或 fun/val 声明、或同名文件;源码里从本仓库以外的包导入过的(安卓、JDK、库的类)不归本仓库管;
  *  - 工具名:只查「第一段是现有工具名的第一段」的 snake_case(`max_seconds` 这样的参数名不查),对照 [knownToolNames],
  *    那是工具注册处的名单,不是金样快照。
  */
@@ -46,9 +46,9 @@ class DocsConsistencyTest {
     private val sourceText: String by lazy { sourceFiles.joinToString("\n") { it.readText() } }
     private val sourceNames: Set<String> by lazy { sourceFiles.map { it.nameWithoutExtension }.toSet() }
 
-    /** 源码里 class/object/interface/typealias 声明过的名字。先扫一遍成集合,不为每个类名重扫整份源码。 */
+    /** 源码里 class/object/interface/typealias 或 fun/val 声明过的名字。先扫一遍成集合,不为每个类名重扫整份源码。 */
     private val declaredNames: Set<String> by lazy {
-        Regex("""\b(?:class|object|interface|typealias)\s+(\w+)\b""").findAll(sourceText).map { it.groupValues[1] }.toSet()
+        Regex("""\b(?:class|object|interface|typealias|fun|val)\s+(\w+)\b""").findAll(sourceText).map { it.groupValues[1] }.toSet()
     }
 
     /** 从本仓库以外的包导入过的名字:`import a.b.C.D` 里第一段以后的每一段(C、D)。 */
@@ -93,9 +93,10 @@ class DocsConsistencyTest {
      * 电脑/远程 API 的名字,不是发给模型的工具名。`mika_` 现在是自身工具的前缀,文档里这些
      * 远程调用名不能再靠「前缀不认识」自动放过,逐个列出来。
      */
-    /** 电脑经 MCP 调的工具名:从 core/mcp 源码里的 `"mika_…"` 字面量取,新增工具不用再回来登记。 */
+    /** 电脑经 MCP / HTTP 调的工具名:从 core/mcp、core/remote 源码里的 `"mika_…"` 字面量取,新增工具不用再回来登记。 */
     private val mcpToolNames: Set<String> by lazy {
-        File(root, "core/src/main/kotlin/com/wangzan101/mika/core/mcp").walkTopDown().filter { it.extension == "kt" }
+        listOf("mcp", "remote").asSequence().flatMap { File(root, "core/src/main/kotlin/com/wangzan101/mika/core/$it").walkTopDown() }
+            .filter { it.extension == "kt" }
             .flatMap { Regex("\"(mika_[a-z_]+)\"").findAll(it.readText()).map { m -> m.groupValues[1] } }.toSet()
     }
 

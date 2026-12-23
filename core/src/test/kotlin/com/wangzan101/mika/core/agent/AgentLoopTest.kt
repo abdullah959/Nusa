@@ -279,30 +279,6 @@ class AgentLoopTest {
         assertEquals(4, m.requests.size)
     }
 
-    @Test fun tokenBudgetExhaustionEndsAsTokenLimitEvenDuringCloseout() = runTest {
-        val raw = FakeModel(tools(call("wait", """{"seconds":0.2}""")).copy(usage = Usage(3, 2)), finish())
-        val model = raw.metered(UsageSource("p", "P", "m", UsagePurpose.Main), sink = { _, _ -> })
-        val events = mutableListOf<RunEvent>()
-        val end = loop(model, maxSteps = 1, sink = object : RunSink {
-            override fun event(e: RunEvent) { events += e }
-        }).run(RunSpec(RunId("budget"), "t", "test", tokenBudget = 5), RunInbox())
-        assertTrue("$end", end is TaskState.Failed && end.kind == FailKind.TokenLimit)
-        assertTrue(end is TaskState.Failed && "5" in end.reason)
-        assertEquals("达到预算后不能另发收尾请求", 1, raw.requests.size)
-        assertEquals(5L, (events.first() as RunEvent.TaskStarted).tokenBudget)
-    }
-
-    @Test fun dailyBudgetExhaustionEndsAsTokenLimitWithoutARequestOrCloseout() = runTest {
-        val raw = FakeModel(finish())
-        val model = raw.metered(UsageSource("p", "服务商甲", "m", UsagePurpose.Main), { _, _ -> }) {
-            throw ModelError.DailyBudgetExceeded("服务商甲", 10_000, 10_000)
-        }
-        val end = loop(model).run("t")
-        assertTrue("$end", end is TaskState.Failed && end.kind == FailKind.TokenLimit)
-        assertTrue(end is TaskState.Failed && "服务商甲" in end.reason)
-        assertEquals(0, raw.requests.size)
-    }
-
 
     private fun waits(n: Int) = (1..n).map { tools(call("wait", """{"seconds":${1 + it / 10.0}}""")) }.toTypedArray()
 

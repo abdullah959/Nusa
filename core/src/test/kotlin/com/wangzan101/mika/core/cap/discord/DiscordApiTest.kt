@@ -27,14 +27,6 @@ class DiscordApiTest {
         assertFalse(DiscordApi.isValidTokenFormat("short.seg.tiny"))
     }
 
-    @Test fun pairCodeExtractionHandlesPrefixesAndCase() {
-        assertTrue(DiscordApi.extractPairCode("!pair ab23cd", "AB23CD"))
-        assertTrue(DiscordApi.extractPairCode("/pair AB23CD", "AB23CD"))
-        assertTrue(DiscordApi.extractPairCode("AB23CD", "AB23CD"))
-        assertFalse(DiscordApi.extractPairCode("!pair WRONG1", "AB23CD"))
-        assertFalse(DiscordApi.extractPairCode("", "AB23CD"))
-    }
-
     @Test fun verifyBotAndSendMessageWithRateLimitRetry() = runTest {
         val server = MockWebServer()
         server.start()

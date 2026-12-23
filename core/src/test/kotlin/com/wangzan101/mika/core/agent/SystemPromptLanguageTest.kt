@@ -51,6 +51,8 @@ class SystemPromptLanguageTest {
             "ru" to "русском",
             "ar" to "العربية",
             "fa" to "فارسی",
+            "ug" to "ئۇيغۇرچە (ئەرەب يېزىقىدا)",
+            "ug-Latn" to "Uyghur Latin Yëziqi (ULY)",
             "id" to "bahasa Indonesia",
             "tr" to "Türkçe",
         )

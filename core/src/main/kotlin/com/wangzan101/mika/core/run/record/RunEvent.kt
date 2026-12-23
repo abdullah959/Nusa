@@ -26,7 +26,10 @@ sealed interface RunEvent {
         val succeeded: Boolean = true, val source: String = "model",
     ) : RunEvent
 
-    /** [origin] 是谁发起的这次运行(`RunOrigin` 的小写名);手机上发起的不写。两个预算不限制时都为 null。 */
+    /**
+     * [origin] 是谁发起的这次运行(`RunOrigin` 的小写名);手机上发起的不写。[stepLimit] 不限制时为 null。
+     * [tokenBudget] 只为读旧记录留着(早先的任务级 Token 预算),现在不再写。
+     */
     @Serializable @SerialName("task_started")
     data class TaskStarted(
         override val atMs: Long, val goal: String, val model: String,
@@ -192,7 +195,17 @@ sealed interface RunEvent {
     ) : RunEvent
 
     @Serializable @SerialName("state")
-    data class State(override val atMs: Long, val name: String, val detail: String) : RunEvent
+    data class State(override val atMs: Long, val name: String, val detail: String) : RunEvent {
+        /** 界面按名字跟着做事的几种状态(插话协调);其余名字只进记录和时间线。 */
+        companion object {
+            /** 插话撤掉了正在说的回复;[detail] 是已经说出的那段。 */
+            const val REPLY_INTERRUPTED = "reply_interrupted"
+            /** 插话到时回复已经说完;[detail] 是那段回复。 */
+            const val REPLY_FINISHED_BEFORE_STEER = "reply_finished_before_steer"
+            /** 插话已交给模型;[detail] 是插话的消息编号。 */
+            const val STEER_RECEIVED = "steer_received"
+        }
+    }
 
     @Serializable @SerialName("confirmation")
     data class Confirmation(

@@ -7,13 +7,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DeskBoardTest {
+    private fun steps(vararg s: String) = s.map { DeskStep(it, 0L) }
+
     @Test
     fun rendersEachPhaseOnItsOwnLine() {
         val views = listOf(
-            DeskTaskView("t1", "订会议室", DeskTaskPhase.Running, "找日程", null, listOf("打开日历", "找日程")),
+            DeskTaskView("t1", "订会议室", DeskTaskPhase.Running, "找日程", null, steps = steps("打开日历", "找日程")),
             DeskTaskView("t2", "查快递", DeskTaskPhase.Queued, null, 2),
-            DeskTaskView("t3", "订餐", DeskTaskPhase.NeedsYou, "要订哪一间?", null, listOf("a", "b", "要订哪一间?")),
-            DeskTaskView("t4", "叫车", DeskTaskPhase.Done, "订好了 A 间", null, listOf("叫车中", "订好了 A 间")),
+            DeskTaskView("t3", "订餐", DeskTaskPhase.NeedsYou, "要订哪一间?", null, steps = steps("a", "b", "要订哪一间?")),
+            DeskTaskView("t4", "叫车", DeskTaskPhase.Done, "订好了 A 间", null, steps = steps("叫车中", "订好了 A 间")),
             DeskTaskView("t5", "买票", DeskTaskPhase.Failed, "会议室都满了", null),
             DeskTaskView("t6", "发邮件", DeskTaskPhase.Cancelled, null, null),
         )
@@ -30,11 +32,11 @@ class DeskBoardTest {
         )
     }
 
-    // 要用户做的事(问题、接手、前提)原文照列:进展行剥了引号、截到 40 字,引号里的按钮名正是用户要照着点的
+    // 要用户做的事(问题、接手、前提)原文照列,带选项时连选项
     @Test
     fun whatTheTaskIsWaitingOnIsListedInFull() {
         val question = "小应用已经建好了（t27e-取件码，版本 1）。通知来源只能你自己开：打开小应用，菜单里点「数据来源」，把「取件码通知」打开，再点「去开通知使用权」给 Nusa 通知使用权。要现在去开吗？"
-        val asking = DeskTaskView("t1", "取件码", DeskTaskPhase.NeedsYou, deskLine(question), null, listOfNotNull(deskLine(question)),
+        val asking = DeskTaskView("t1", "取件码", DeskTaskPhase.NeedsYou, deskLine(question), null, steps = steps(*listOfNotNull(deskLine(question)).toTypedArray()),
             need = DeskNeed(question, listOf("现在去开", "先不开")))
         val board = DeskBoard.render(listOf(asking))!!
         assertTrue(board, "waiting on the user for: $question (options: 现在去开 | 先不开)" in board)

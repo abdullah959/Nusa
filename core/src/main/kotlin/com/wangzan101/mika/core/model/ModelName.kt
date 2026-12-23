@@ -34,9 +34,6 @@ object ModelName {
         return t
     }
 
-    /** 以前超长的回复被截到正好上限存下:这样长度的旧名字多半是截出来的半句,清理旧数据时用。 */
-    fun looksCut(name: String, limit: Limit): Boolean = name.trim().length == limit.of(name.trim())
-
     /** 按码点认文字体系,含兼容汉字和基本多文种平面以外的汉字。 */
     private fun hasCjk(text: String): Boolean {
         var index = 0

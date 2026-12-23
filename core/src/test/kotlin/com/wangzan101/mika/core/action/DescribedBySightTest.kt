@@ -100,10 +100,11 @@ class DescribedBySightTest {
             uiEl("@e9", "消息输入区", listOf(0, 880, 800, 940)).copy(role = "View", editable = false))
         val screen = Blind(inner)
         val box = """{"bbox_2d":[0,880,800,940],"seen":"消息输入区"}"""
-        val vision = model(box, "是", box, "是")
+        val vision = model(box, "是")
         val c = content(type(executor(screen, vision), """{"element":"消息输入区","text":"明天见"}"""))
         assertEquals(c.toString(), "true", c.s("ok"))
         assertEquals(listOf("typeAt 432,2183 明天见"), screen.calls)
-        assertEquals(4, vision.requests.size)
+        // 框落在树里那个能点的节点上,它就是佐证:一次框选加一次复看,不再多问一轮
+        assertEquals(2, vision.requests.size)
     }
 }

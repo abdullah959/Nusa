@@ -6,7 +6,6 @@ import com.wangzan101.mika.core.model.HttpSupport
 import com.wangzan101.mika.core.model.KeyRejection
 import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.ModelHttp
-import com.wangzan101.mika.core.model.headerOrReject
 import com.wangzan101.mika.core.model.keyRejectionOf
 import com.wangzan101.mika.core.model.withHeaders
 import com.wangzan101.mika.core.model.withKeyRotation
@@ -116,9 +115,8 @@ class GoogleGroundingSearch private constructor(
         }
         val request = try {
             baseRequestBuilder(url)
-                .headerOrReject("x-goog-api-key", key)
                 .post(SearchHttp.json(payload))
-                .build()
+                .build().withHeaders(headers, key, "x-goog-api-key")
         } catch (_: ModelError.IllegalHeader) {
             return ExecuteResult.Failure(
                 WebSearchResult.Failure("authentication_failed", "The configured request header contains unusable characters."),
@@ -130,7 +128,6 @@ class GoogleGroundingSearch private constructor(
     private fun baseRequestBuilder(url: HttpUrl): Request.Builder {
         val builder = Request.Builder()
             .url(url)
-            .withHeaders(headers)
             .header("Accept", "application/json")
         if (headers.keys.none { it.equals("User-Agent", ignoreCase = true) }) {
             builder.header("User-Agent", DEFAULT_USER_AGENT)

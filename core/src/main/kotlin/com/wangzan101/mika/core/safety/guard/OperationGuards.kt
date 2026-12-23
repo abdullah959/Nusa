@@ -15,11 +15,36 @@ import kotlin.math.floor
 enum class Severity(val wire: String) { Warn("warn"), Stop("stop") }
 
 /**
+ * 守卫的码:发出方、叫停说明、卡住提醒、时间线标签都按它认。[wire] 是写进工具结果和运行记录的名字,不变。
+ */
+enum class GuardCode(val wire: String) {
+    /** 动作没有效果(动过之后界面不变)。 */
+    NoProgress("no_progress"),
+    /** 回到同一个界面状态。 */
+    SameState("same_state"),
+    /** 在两三个界面状态之间兜圈。 */
+    StateCycle("state_cycle"),
+    /** 连续多个动作没到过新状态(只提醒,不叫停)。 */
+    NoNewState("no_new_state"),
+    /** 页面没变时反复读。 */
+    ReadLoop("read_loop"),
+    /** 工具连续失败。 */
+    TooManyFailures("too_many_failures"),
+    /** 沙箱里同一条命令原样重复仍失败(见 SandboxGuard)。 */
+    SandboxLoop("sandbox_loop");
+
+    companion object {
+        /** 按 [wire] 认;不认得(更旧或更新版本写的)为 null。 */
+        fun of(wire: String?): GuardCode? = entries.firstOrNull { it.wire == wire }
+    }
+}
+
+/**
  * 守卫的一条结论。提醒([Severity.Warn])带 [nudge]:说清卡在哪、给几条出路的一段话(发给模型);叫停的没有。
  */
-data class GuardVerdict(val code: String, val severity: Severity, val evidence: JsonObject, val nudge: String? = null) {
+data class GuardVerdict(val code: GuardCode, val severity: Severity, val evidence: JsonObject, val nudge: String? = null) {
     fun toJson(): JsonObject = buildJsonObject {
-        put("code", code); put("severity", severity.wire); put("evidence", evidence)
+        put("code", code.wire); put("severity", severity.wire); put("evidence", evidence)
         nudge?.let { put("nudge", it) }
     }
 }
@@ -101,7 +126,7 @@ class OperationGuards(private val stepBudget: Int? = null) {
         private set
 
     /** 提醒附上卡在哪(guard.<code> 那条,填 [count])和出路;叫停的不附。 */
-    private fun verdict(code: String, severity: Severity, evidence: JsonObject, count: Int, waysOut: Boolean = true, period: Int? = null): List<GuardVerdict> {
+    private fun verdict(code: GuardCode, severity: Severity, evidence: JsonObject, count: Int, waysOut: Boolean = true, period: Int? = null): List<GuardVerdict> {
         val nudge = if (severity == Severity.Warn) listOfNotNull(
             if (period != null) Feedback.format(LEADS.getValue(code), "count" to count, "states" to period) else Feedback.format(LEADS.getValue(code), "count" to count),
             Feedback["guard.ways_out"].takeIf { waysOut },
@@ -112,12 +137,6 @@ class OperationGuards(private val stepBudget: Int? = null) {
     }
 
     private fun <T> ArrayDeque<T>.pushCapped(v: T, cap: Int = 10) { addLast(v); if (size > cap) removeFirst() }
-
-    /** 保留调用入口；动作签名不参与停滞判定。 */
-    fun beforeAction(tool: String, args: JsonObject, diagnostic: Boolean = false, scope: GuardScope = reads): List<GuardVerdict> {
-        // 相同动作可以逐页读取新内容；仅凭动作签名不能判断任务停滞。
-        return emptyList()
-    }
 
     /** 一个会改变界面的动作要做了。 */
     fun noteAction() {
@@ -153,13 +172,13 @@ class OperationGuards(private val stepBudget: Int? = null) {
 
     private fun noProgress(): List<GuardVerdict> {
         if (treeBlindActions >= 2) {
-            return verdict("no_progress", if (unchanged >= 3) Severity.Stop else Severity.Warn, buildJsonObject {
+            return verdict(GuardCode.NoProgress, if (unchanged >= 3) Severity.Stop else Severity.Warn, buildJsonObject {
                 put("unchanged", unchanged); put("treeBlind", true); put("treeBlindActions", treeBlindActions)
             }, unchanged)
         }
         val rung = GuardRules.climb(unchanged, GuardRules.NO_EFFECT_LADDER, unchangedWarnedAt, canStop = true) ?: return emptyList()
         unchangedWarnedAt = rung.threshold
-        return verdict("no_progress", rung.severity, buildJsonObject { put("unchanged", unchanged) }, unchanged)
+        return verdict(GuardCode.NoProgress, rung.severity, buildJsonObject { put("unchanged", unchanged) }, unchanged)
     }
 
     /**
@@ -200,7 +219,7 @@ class OperationGuards(private val stepBudget: Int? = null) {
         if (GuardRules.cycle(trail.toList()) != null) return emptyList()
         val rung = GuardRules.climb(n, GuardRules.sameStateLadder(stepBudget), visitsWarnedAt[hash] ?: 0, canStop = true) ?: return emptyList()
         visitsWarnedAt[hash] = rung.threshold
-        return verdict("same_state", rung.severity, buildJsonObject { put("visits", n) }, n)
+        return verdict(GuardCode.SameState, rung.severity, buildJsonObject { put("visits", n) }, n)
     }
 
     private fun cycle(): List<GuardVerdict> {
@@ -208,13 +227,13 @@ class OperationGuards(private val stepBudget: Int? = null) {
         if (c == null) { cycleWarnedAt = 0; return emptyList() }
         val rung = GuardRules.climb(c.rounds, GuardRules.cycleLadder(stepBudget), cycleWarnedAt, canStop = true) ?: return emptyList()
         cycleWarnedAt = rung.threshold
-        return verdict("state_cycle", rung.severity, buildJsonObject { put("states", c.period); put("rounds", c.rounds) }, c.rounds, period = c.period)
+        return verdict(GuardCode.StateCycle, rung.severity, buildJsonObject { put("states", c.period); put("rounds", c.rounds) }, c.rounds, period = c.period)
     }
 
     private fun noNewState(): List<GuardVerdict> {
         val rung = GuardRules.climb(sinceNewState, GuardRules.noNewStateLadder(stepBudget), sinceNewWarnedAt, canStop = false) ?: return emptyList()
         sinceNewWarnedAt = rung.threshold
-        return verdict("no_new_state", rung.severity, buildJsonObject { put("actions", sinceNewState) }, sinceNewState)
+        return verdict(GuardCode.NoNewState, rung.severity, buildJsonObject { put("actions", sinceNewState) }, sinceNewState)
     }
 
     /**
@@ -233,7 +252,7 @@ class OperationGuards(private val stepBudget: Int? = null) {
         val n = window.rereads
         val rung = GuardRules.climb(n, GuardRules.REREAD_LADDER, window.warnedAt, window.canStop) ?: return emptyList()
         window.warnedAt = rung.threshold
-        return verdict("read_loop", rung.severity, buildJsonObject {
+        return verdict(GuardCode.ReadLoop, rung.severity, buildJsonObject {
             put("tool", tool); put("rereadsOfUnchangedPage", n)
         }, n)
     }
@@ -254,7 +273,7 @@ class OperationGuards(private val stepBudget: Int? = null) {
         resetNoEffect()
         sinceNewState = 0
         sinceNewWarnedAt = 0
-        if (stop?.code == "no_progress" || stop?.code == "read_loop") stop = null
+        if (stop?.code == GuardCode.NoProgress || stop?.code == GuardCode.ReadLoop) stop = null
     }
 
     fun result(tool: String, content: JsonObject, neutral: Boolean = false): List<GuardVerdict> {
@@ -273,7 +292,7 @@ class OperationGuards(private val stepBudget: Int? = null) {
             (content["error"] as? JsonPrimitive)?.takeIf { it.isString }?.let { put("error", it.content) }
         })
         val severity = GuardRules.failures(consecutiveFailures, unrecoverableFailures) ?: return emptyList()
-        return verdict("too_many_failures", severity, buildJsonObject {
+        return verdict(GuardCode.TooManyFailures, severity, buildJsonObject {
             put("consecutive", consecutiveFailures)
             put("unrecoverable", unrecoverableFailures)
             put("recent", JsonArray(recentFailures.toList().takeLast(5)))
@@ -285,22 +304,20 @@ class OperationGuards(private val stepBudget: Int? = null) {
         /** 记最近多少个状态(够看出最长的兜圈安全网)。 */
         const val TRAIL_KEEP = 64
 
-        /** 各条提醒开头说卡在哪的那句(prompts/feedback/tools.md)。 */
+        /** 各条提醒开头说卡在哪的那句(prompts/feedback/tools.md)。沙箱的守卫另管,不在这里。 */
         val LEADS = mapOf(
-            "repeating_action" to "guard.repeating_action", "no_progress" to "guard.no_progress", "same_state" to "guard.same_state",
-            "state_cycle" to "guard.state_cycle", "no_new_state" to "guard.no_new_state", "read_loop" to "guard.read_loop",
-            "too_many_failures" to "guard.too_many_failures",
+            GuardCode.NoProgress to "guard.no_progress", GuardCode.SameState to "guard.same_state",
+            GuardCode.StateCycle to "guard.state_cycle", GuardCode.NoNewState to "guard.no_new_state", GuardCode.ReadLoop to "guard.read_loop",
+            GuardCode.TooManyFailures to "guard.too_many_failures",
         )
     }
 }
 
 /**
- * 一段计数:最近的动作签名(重复操作),读到过的结果指纹、又读了一遍没变的页面的次数。
+ * 一段读的计数:读到过的结果指纹、又读了一遍没变的页面的次数。
  * [canStop] 为 false 时最多提醒,不叫停任务。读的计数在画面变了([OperationGuards.pageChanged])时作废重计。
  */
 class GuardScope(val canStop: Boolean) {
-    internal val loop = ArrayDeque<String>()
-    internal var loopWarnedAt = 0
     internal val seen = HashSet<Long>()
     internal var rereads = 0
     internal var warnedAt = 0

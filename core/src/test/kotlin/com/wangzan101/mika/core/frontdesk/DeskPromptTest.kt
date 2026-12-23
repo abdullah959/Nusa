@@ -7,6 +7,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DeskPromptTest {
+    @Test fun aMessageFromAnotherAssistantSaysTheUserSeesOnlyTheWords() {
+        val via = DeskPrompt.user(spoken = false, via = "Claude")
+        assertTrue(via.contains("through Claude, another AI"))
+        assertTrue(via.contains("no progress bar, no\ncards"))
+        assertTrue(via.startsWith(DeskPrompt.user(spoken = false)))
+        // 洗完什么都不剩的名字不能落成默认的 Mika
+        assertTrue(DeskPrompt.user(spoken = false, via = "{{}}").contains("through another assistant, another AI"))
+        assertFalse(DeskPrompt.user(spoken = false).contains("another AI"))
+    }
+
     @Test fun spokenUserPromptCarriesTheSpokenStyle() {
         assertTrue(DeskPrompt.user(spoken = true).contains(LlmBrain.SPOKEN_STYLE))
         assertFalse(DeskPrompt.user(spoken = false).contains(LlmBrain.SPOKEN_STYLE))
@@ -25,6 +35,15 @@ class DeskPromptTest {
         val prompt = DeskPrompt.user(spoken = false)
         for (can in listOf("shell", "curl", "Python", "download files", "tests code")) assertTrue("missing $can", prompt.contains(can))
         assertTrue(prompt.contains("never means it cannot be done"))
+    }
+
+    /** 有任务在等用户回答时,下一句默认就是回答,读起来像新请求也一样:提示词和回答工具的说明都写明(真机:「the battery level」被派成新任务)。 */
+    @Test fun aWaitingQuestionTakesTheNextMessageAsItsAnswer() {
+        val prompt = DeskPrompt.user(spoken = true)
+        assertTrue(prompt.contains("next message is their reply to that question"))
+        assertTrue(prompt.contains("even when it reads like a new request"))
+        val answer = DeskTools.specs(DeskToolSet.User).single { it["name"].toString().contains(DeskTools.ANSWER) }.toString()
+        assertTrue(answer.contains("even when it reads like a new request"))
     }
 
     @Test fun phonePromptCarriesTheBriefAndPolicyVerbatim() {

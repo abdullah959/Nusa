@@ -28,6 +28,8 @@ enum class AutoOnSkip {
     Declined,
     /** Mika 没有修改系统设置的授权。 */
     NoPermission,
+    /** 这台手机没有无线调试(华为 EMUI/HarmonyOS 删了入口,写也开不了)。 */
+    Unsupported,
     /** 没连 Wi-Fi:系统不会在没有 Wi-Fi 时打开无线调试(写了也会被拨回)。 */
     NoWifi,
     /** 已经停下了,见 [AutoOnBlock]。 */
@@ -60,6 +62,8 @@ class WirelessDebuggingAutoOn(
     private val read: () -> Boolean?,
     /** 把无线调试开关写成打开;系统不让写时返回 false 或抛异常。 */
     private val write: () -> Boolean,
+    /** 这台手机有没有无线调试(见 [WirelessDebuggingAvailability])。 */
+    private val usable: () -> Boolean = { true },
     private val now: () -> Long = System::currentTimeMillis,
     private val settleMs: Long = SETTLE_MS,
     private val pollMs: Long = POLL_MS,
@@ -82,7 +86,7 @@ class WirelessDebuggingAutoOn(
     @Synchronized
     fun gate(wifi: Boolean): AutoOnGate {
         if (_blocked.value == null && writes >= MAX_WRITES) _blocked.value = AutoOnBlock.GaveUp
-        return decide(wants(), canWrite(), wifi, _blocked.value, writes, now() - lastWriteAt)
+        return decide(wants(), canWrite(), wifi, _blocked.value, writes, now() - lastWriteAt, usable())
     }
 
     /** 写打开并等系统处理完。开关保持打开返回 true;被拒或被拨回返回 false,并记下原因停下。 */
@@ -134,9 +138,10 @@ class WirelessDebuggingAutoOn(
         fun gapAfter(writes: Int): Long =
             if (writes <= 0) 0L else (BASE_GAP_MS shl (writes - 1).coerceAtMost(20)).coerceAtMost(MAX_GAP_MS)
 
-        fun decide(wants: Boolean, canWrite: Boolean, wifi: Boolean, blocked: AutoOnBlock?, writes: Int, sinceLastMs: Long): AutoOnGate {
+        fun decide(wants: Boolean, canWrite: Boolean, wifi: Boolean, blocked: AutoOnBlock?, writes: Int, sinceLastMs: Long, usable: Boolean = true): AutoOnGate {
             if (!wants) return AutoOnGate.Skip(AutoOnSkip.Declined)
             if (!canWrite) return AutoOnGate.Skip(AutoOnSkip.NoPermission)
+            if (!usable) return AutoOnGate.Skip(AutoOnSkip.Unsupported)
             if (blocked != null || writes >= MAX_WRITES) return AutoOnGate.Skip(AutoOnSkip.Blocked)
             if (!wifi) return AutoOnGate.Skip(AutoOnSkip.NoWifi)
             val gap = gapAfter(writes)

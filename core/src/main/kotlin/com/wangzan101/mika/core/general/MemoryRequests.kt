@@ -447,6 +447,51 @@ internal object MemoryRequests {
         ),
     )
 
+    // ئۇيغۇرچە(阿拉伯字母和拉丁字母 ULY 两种写法都认):ئەستە تۇت、ئېسىڭدە تۇت、خاتىرىلەپ قوي、ساقلاپ قوي、ئۇنتۇپ قالما。「ئېسىڭدىمۇ؟」是问它记不记得
+    private val ug = Phrases(
+        languages = listOf("ug"),
+        prepare = { it.lowercase() },
+        save = Regex(
+            "ئەستە\\s*(?:تۇت(?!ۇش)|ساقلا(?!ش)|قالدۇر(?!ۇش))|ئېسى(?:ڭدە|ڭىزدە)\\s*(?:تۇت(?!ۇش)|ساقلا(?!ش)|بولسۇن)|خاتىرىل(?:ە(?!ش)|ىۋال)|يېزىۋال|يېزىپ\\s*قوي|ساقلاپ\\s*قوي|ساقلىۋال|" +
+                "ئۇنتۇپ\\s*قالما|ئۇنتۇما|" +
+                "este\\s*(?:tut(?!ush)|saqla(?!sh)|qaldur(?!ush))|[ëe]si(?:ngde|ngizde)\\s*(?:tut(?!ush)|saqla(?!sh)|bolsun)|xatiril(?:e(?!sh)|iwal)|y[ëe]ziwal|y[ëe]zip\\s*qoy|saqlap\\s*qoy|saqliwal|" +
+                "untup\\s*qalma|untuma",
+        ),
+        recallQuestion = Regex(
+            "ئېسى(?:ڭدىمۇ|ڭىزدىمۇ)|ئېسى(?:ڭدە|ڭىزدە)\\s*(?:بارمۇ|قالدىمۇ)|ئەستە\\s*(?:تۇتتۇڭمۇ|تۇتتىڭىزمۇ|قالدىمۇ)|" +
+                "[ëe]si(?:ngdimu|ngizdimu)|[ëe]si(?:ngde|ngizde)\\s*(?:barmu|qaldimu)|este\\s*(?:tuttungmu|tuttingizmu|qaldimu)",
+        ),
+        saveNegation = Regex(
+            "ئەستە\\s*(?:تۇتما|ساقلىما|قالدۇرما)|ئېسى(?:ڭدە|ڭىزدە)\\s*(?:تۇتما|ساقلىما)|خاتىرىلىمە|يېزىۋالما|ساقلىما|ساقلاپ\\s*قويما|ساقلىۋالما|" +
+                "(?:تۇتۇش|ساقلاش|خاتىرىلەش)(?:نىڭ)?\\s*(?:ھاجىتى\\s*يوق|كېرەك\\s*ئەمەس)|ئۇنتۇپ\\s*كەت|ئۇنتۇۋەت|" +
+                "este\\s*(?:tutma|saqlima|qaldurma)|[ëe]si(?:ngde|ngizde)\\s*(?:tutma|saqlima)|xatirilime|y[ëe]ziwalma|saqlima|saqlap\\s*qoyma|saqliwalma|" +
+                "(?:tutush|saqlash|xatirilesh)(?:ning)?\\s*(?:hajiti\\s*yoq|k[ëe]rek\\s*emes)|untup\\s*ket|untuwet",
+        ),
+        update = Regex(
+            "ئۆزگەرت|تۈزەت|يېڭىلا|تەھرىرلە|ئالماشتۇر|بىرلەشتۈر|قىسقارت|قايتا\\s*ياز|" +
+                "özgert|tüzet|y[ëe]ngila|tehrirle|almashtur|birleshtür|qisqart|qayta\\s*yaz",
+        ),
+        updateNegation = Regex(
+            "(?:ئۆزگەرت|تۈزەت|ئالماشتۇر|بىرلەشتۈر|قىسقارت)مە(?!ك)|يېڭىلىما|تەھرىرلىمە|قايتا\\s*يازما|" +
+                "(?:özgert|tüzet|almashtur|birleshtür|qisqart)me(?!k)|y[ëe]ngilima|tehrirlime|qayta\\s*yazma|" + UG_KEEP,
+        ),
+        delete = Regex(
+            "ئۆچۈر|چىقىرىۋەت|ئېلىۋەت|ئۇنتۇپ\\s*كەت|ئۇنتۇۋەت|öchür|chiqiriwet|[ëe]liwet|untup\\s*ket|untuwet",
+        ),
+        deleteNegation = Regex(
+            "ئۆچۈرمە(?!ك)|ئۆچۈرۈۋەتمە|چىقىرىۋەتمە|ئېلىۋەتمە|ئۇنتۇپ\\s*قالما|ئۇنتۇما|" +
+                "öchürme(?!k)|öchürüwetme|chiqiriwetme|[ëe]liwetme|untup\\s*qalma|untuma|" + UG_KEEP,
+        ),
+        hypothetical = Regex(
+            "(?:ئەگەر|مۇبادا|پەرەز\\s*قىل)[^.!?؟\\n]{0,60}?(?:دېسەم|دېگەن\\s*بولسام|تەلەپ\\s*قىلسام|بۇيرۇسام)|" +
+                "(?:eger|mubada|perez\\s*qil)[^.!?\\n]{0,60}?(?:d[ëe]sem|d[ëe]gen\\s*bolsam|telep\\s*qilsam|buyrusam)",
+        ),
+        askingHow = Regex(
+            "نېمە\\s*قىل(?:ىسىز|ىسەن|اتتىڭىز|اتتىڭ)|قانداق\\s*(?:قىل|بىر\\s*تەرەپ\\s*قىل|جاۋاب\\s*بېر)|نېمە\\s*(?:بولىدۇ|بولاتتى)|" +
+                "n[ëe]me\\s*qil(?:isiz|isen|attingiz|atting)|qandaq\\s*(?:qil|bir\\s*terep\\s*qil|jawab\\s*b[ëe]r)|n[ëe]me\\s*(?:bolidu|bolatti)",
+        ),
+    )
+
     // Tiếng Việt:hãy nhớ、nhớ giúp、ghi nhớ、lưu lại、đừng quên。「còn nhớ không?」「bạn có nhớ…?」是问它记不记得。必须带声调符号才认(去掉后 nhớ/nhờ/nhỏ 同形)
     private val vi = Phrases(
         languages = listOf("vi"),
@@ -526,7 +571,7 @@ internal object MemoryRequests {
     )
 
     /** 中英文以外的各块。新加一种语言:上面写一块,加进这里,再在 MemoryRequestsTest 里给它一组句子。 */
-    private val others = listOf(ja, ko, ru, es, pt, tr, ar, fa, vi, id)
+    private val others = listOf(ja, ko, ru, es, pt, tr, ar, fa, ug, vi, id)
 
     /** 认得哪几种界面语言;MemoryRequestsTest 拿它对照 app 的 values-<语言> 目录,两边不能脱节。 */
     internal val languages: List<String> get() = (listOf(zhEn) + others).flatMap { it.languages }
@@ -665,6 +710,9 @@ private const val AR_KEEP =
     "اترك(?:ه|ها|هم|هن|كم)?${W1}|احتفظ\\s+ب|(?:زي|كما|مثل)\\s+ما\\s+هو${W1}|على\\s+ما\\s+هو|لا\\s+تلمس"
 
 /** «همونجوری بذار»(原样放着)、「دست نزن」(别碰):不让改、不让删的通用说法。 */
+private const val UG_KEEP =
+    "تەگمە|شۇ\\s*پېتى\\s*(?:قالسۇن|تۇرسۇن|قويۇپ\\s*قوي)|ساقلاپ\\s*قال|tegme|shu\\s*p[ëe]ti\\s*(?:qalsun|tursun|qoyup\\s*qoy)|saqlap\\s*qal"
+
 private const val FA_KEEP =
     "نگهش\\s*دار|همونجوری\\s*(?:بذار|بمونه|نگهش\\s*دار)|همینجوری\\s*(?:بذار|بمونه)|همون\\s*طوری\\s*(?:بذار|بمونه)|همین\\s*طوری\\s*(?:بذار|بمونه)|" +
         "دست\\s*(?:رو\\s*)?نزن|دستت\\s*(?:رو\\s*)?نزن|بذار\\s*(?:همونجوری|همینجوری|همون\\s*طوری)\\s*(?:بمونه|بذار)"

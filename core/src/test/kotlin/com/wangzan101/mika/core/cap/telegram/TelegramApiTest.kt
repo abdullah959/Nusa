@@ -7,7 +7,6 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -35,14 +34,6 @@ class TelegramApiTest {
         assertEquals("123456:ABCdefGHIjklMNOpqrsTUVwxyz", TelegramApi.sanitizeToken("123456:ABCdefGHIjklMNOpqrsTUVwxyz"))
         assertTrue(TelegramApi.isValidTokenFormat("123456:ABCdefGHIjklMNOpqrsTUVwxyz"))
         assertFalse(TelegramApi.isValidTokenFormat("not-a-token"))
-    }
-
-    @Test
-    fun `extractStartPayload parses start command variants`() {
-        assertEquals("PAIR123", TelegramApi.extractStartPayload("/start PAIR123"))
-        assertEquals("PAIR123", TelegramApi.extractStartPayload("/start@mika_test_bot PAIR123"))
-        assertNull(TelegramApi.extractStartPayload("/start"))
-        assertNull(TelegramApi.extractStartPayload("hello world"))
     }
 
     @Test

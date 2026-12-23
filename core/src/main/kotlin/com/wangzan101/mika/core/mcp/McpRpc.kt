@@ -1,8 +1,13 @@
 package com.wangzan101.mika.core.mcp
 
+import com.wangzan101.mika.core.remote.ExternalDesk
 import com.wangzan101.mika.core.remote.RemoteAccess
 import com.wangzan101.mika.core.remote.HttpResponse
 import com.wangzan101.mika.core.remote.HttpRequest
+import com.wangzan101.mika.core.remote.PhoneTools
+import com.wangzan101.mika.core.remote.ProtocolEndpoint
+import com.wangzan101.mika.core.remote.RemoteTaskService
+import com.wangzan101.mika.core.remote.RemoteToolError
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -25,7 +30,7 @@ import java.util.Base64
  * 进到这里的请求已经过了 [RemoteAccess](令牌、来源、限流、路径)。
  */
 class McpRpc(
-    private val tools: McpTaskTools,
+    private val tools: McpTools,
     private val serverVersion: String,
     /** 每个过了门口、能读出来的请求:对方说自己是哪个客户端(没说时为空)。 */
     private val onRequest: (remote: java.net.InetAddress, clientName: String?) -> Unit = { _, _ -> },
@@ -80,16 +85,17 @@ class McpRpc(
             if (headerName != bodyName) return error(400, id, HEADER_MISMATCH, "Header mismatch: Mcp-Name does not match body")
         }
         if (meta[META_CAPABILITIES] !is JsonObject) return error(400, id, INVALID_PARAMS, "Missing $META_CAPABILITIES in _meta")
-        onRequest(req.remote, clientName(meta[META_CLIENT]))
+        val client = clientName(meta[META_CLIENT])
+        onRequest(req.remote, client)
         val result = when (method) {
             "server/discover" -> buildJsonObject {
                 putJsonArray("supportedVersions") { (MODERN_VERSIONS + LEGACY_VERSIONS).forEach { add(it) } }
                 put("capabilities", capabilities())
-                put("instructions", INSTRUCTIONS)
+                put("instructions", tools.instructions)
             }
             "ping" -> JsonObject(emptyMap())
             "tools/list" -> buildJsonObject { put("tools", tools.definitions()) }
-            "tools/call" -> when (val r = callTool(params)) {
+            "tools/call" -> when (val r = callTool(params, client)) {
                 is Call.Done -> r.result
                 is Call.Bad -> return error(400, id, INVALID_PARAMS, r.message)
             }
@@ -123,14 +129,14 @@ class McpRpc(
                     put("protocolVersion", if (asked in LEGACY_VERSIONS) asked!! else LEGACY_VERSIONS.first())
                     put("capabilities", capabilities())
                     put("serverInfo", serverInfo())
-                    put("instructions", INSTRUCTIONS)
+                    put("instructions", tools.instructions)
                 }
             }
             "ping" -> { onRequest(req.remote, null); JsonObject(emptyMap()) }
             "tools/list" -> { onRequest(req.remote, null); buildJsonObject { put("tools", tools.definitions()) } }
             "tools/call" -> {
                 onRequest(req.remote, null)
-                when (val r = callTool(params)) {
+                when (val r = callTool(params, null)) {
                     is Call.Done -> r.result
                     is Call.Bad -> return error(200, id, INVALID_PARAMS, r.message)
                 }
@@ -146,7 +152,7 @@ class McpRpc(
     }
 
     /** 工具名不认得、参数不是对象:协议错误。参数内容不对、任务找不到:工具执行出错(isError),交给对面的模型看着改。 */
-    private fun callTool(params: JsonObject): Call {
+    private fun callTool(params: JsonObject, client: String?): Call {
         val name = (params["name"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return Call.Bad("params.name must be a string")
         if (!tools.has(name)) return Call.Bad("Unknown tool: $name")
         val args = when (val a = params["arguments"]) {
@@ -155,18 +161,21 @@ class McpRpc(
             else -> return Call.Bad("params.arguments must be an object")
         }
         val out = try {
-            runBlocking { tools.call(name, args) }
-        } catch (e: McpTaskTools.ToolError) {
-            return Call.Done(toolResult(e.message ?: "error", null, isError = true))
+            runBlocking { tools.call(name, args, client) }
+        } catch (e: RemoteToolError) {
+            return Call.Done(toolResult(McpToolOutput(null, e.message ?: "error"), isError = true))
         } catch (e: Exception) {
-            return Call.Done(toolResult("Nusa could not do that: ${e.message ?: e::class.simpleName}", null, isError = true))
+            return Call.Done(toolResult(McpToolOutput(null, "Nusa could not do that: ${e.message ?: e::class.simpleName}"), isError = true))
         }
-        return Call.Done(toolResult(out.toString(), out, isError = false))
+        return Call.Done(toolResult(out, isError = false))
     }
 
-    private fun toolResult(text: String, structured: JsonObject?, isError: Boolean) = buildJsonObject {
-        putJsonArray("content") { add(buildJsonObject { put("type", "text"); put("text", text) }) }
-        structured?.let { put("structuredContent", it) }
+    private fun toolResult(out: McpToolOutput, isError: Boolean) = buildJsonObject {
+        putJsonArray("content") {
+            add(buildJsonObject { put("type", "text"); put("text", out.text) })
+            out.image?.let { (mime, data) -> add(buildJsonObject { put("type", "image"); put("mimeType", mime); put("data", data) }) }
+        }
+        out.structured?.let { put("structuredContent", it) }
         put("isError", isError)
     }
 
@@ -218,10 +227,6 @@ class McpRpc(
         const val META_CAPABILITIES = "io.modelcontextprotocol/clientCapabilities"
         const val META_SERVER = "io.modelcontextprotocol/serverInfo"
 
-        const val INSTRUCTIONS = "Nusa is an AI agent running on the user's Android phone. Hand it whole tasks with mika_run_task " +
-            "(it operates the phone's apps and browser itself), then follow them with mika_wait_task. Answer its questions with mika_answer. " +
-            "Payments, confirmations and steps handed to the user can only be done by the user on the phone."
-
         private val json = Json { ignoreUnknownKeys = true }
 
         private fun error(status: Int, id: JsonElement?, code: Int, message: String) = HttpResponse.json(status, buildJsonObject {
@@ -243,4 +248,52 @@ class McpRpc(
                 runCatching { String(Base64.getDecoder().decode(v.substring(9, v.length - 2)), Charsets.UTF_8) }.getOrNull()
             } else v
     }
+}
+
+/**
+ * MCP 的一组工具:说明、定义和调用。[call] 的 client 是对方这次报上的客户端名(新一代每个请求都带;老一代为 null)。
+ */
+interface McpTools {
+    val instructions: String
+    fun definitions(): JsonArray
+    fun has(name: String): Boolean
+    suspend fun call(name: String, args: JsonObject, client: String?): McpToolOutput
+}
+
+/** 一次工具调用的结果:[text] 给对方模型读,[structured] 是同一份的结构化版本,[image] 是 (mime, base64) 时另附一张图。 */
+class McpToolOutput(val structured: JsonObject?, val text: String = structured.toString(), val image: Pair<String, String>? = null)
+
+/**
+ * 把 MCP 挂到电脑连接的门后([com.wangzan101.mika.core.remote.RemoteEndpoints]):每个请求现搭一个 [McpRpc]。
+ * 对外只有三件工具([McpDeskTools]),话交给对话的前台;手机没接前台时([desk] 为 null)一件工具也没有,说明里说清楚。
+ * 老一代协议只在握手时报客户端名,这里按 [HttpRequest.connection] 记下,之后的调用接着用。
+ */
+object McpEndpoint : ProtocolEndpoint {
+    override val path = McpRpc.PATH
+
+    private val names = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    override fun rejected(status: Int, message: String, headers: Map<String, String>) = McpRpc.transportError(status, message, headers)
+
+    override fun handle(
+        req: HttpRequest, service: RemoteTaskService, phone: PhoneTools, desk: ExternalDesk?, serverVersion: String, onClient: (String?) -> Unit,
+    ): HttpResponse {
+        val connection = req.connection
+        val tools: McpTools = desk?.let { McpDeskTools(it, req.accessClient, req.watch, req.grantKey) { names[connection] } } ?: NoTools
+        return McpRpc(tools, serverVersion) { _, name ->
+            if (name != null) {
+                names[connection] = name
+                if (names.size > 256) names.keys.firstOrNull()?.let(names::remove)
+            }
+            onClient(name)
+        }.handle(req)
+    }
+}
+
+/** 手机没接前台时:协议照常应答,没有工具。 */
+private object NoTools : McpTools {
+    override val instructions = "Mika on this phone cannot take messages right now. Ask the user to open Mika on the phone."
+    override fun definitions() = JsonArray(emptyList())
+    override fun has(name: String) = false
+    override suspend fun call(name: String, args: JsonObject, client: String?): McpToolOutput = throw RemoteToolError("Unknown tool: $name")
 }

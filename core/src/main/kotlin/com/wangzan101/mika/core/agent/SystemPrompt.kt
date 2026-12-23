@@ -45,6 +45,10 @@ object SystemPrompt {
                 "## Communication & Reasoning Language\nYou must think, formulate all progress notes, tool call reasons, and final replies in English."
             tag.startsWith("zh") ->
                 "## 语言设定\n所有思考过程、动作用意、执行进度与最终回复均使用中文。"
+            tag.startsWith("ug-latn") ->
+                "## Til belgilimisi\nBarliq oylinish, ilgirilesh xatirisi, qoral ishlitish sewebi we axirqi jawabni Uyghur Latin Yëziqi (ULY) bilen Uyghurche yëzing. Ereb yëziqini ishletmeng."
+            tag.startsWith("ug") ->
+                "## تىل بەلگىلىمىسى\nبارلىق ئويلىنىش، ئىلگىرىلەش خاتىرىسى، قورال ئىشلىتىش سەۋەبى ۋە ئاخىرقى جاۋابنى ئۇيغۇرچە (ئەرەب يېزىقىدا) يېزىڭ."
             tag.startsWith("ja") ->
                 "## 言語設定\nすべての思考、進捗メモ、ツールの理由、および回答は日本語で行ってください。"
             tag.startsWith("es") ->

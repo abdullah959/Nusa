@@ -68,7 +68,7 @@ class ReadmeTranslationsTest {
     companion object {
         /** 译文都在 docs/ 下,core/build.gradle.kts 里测试的 docsDir 输入已经盖住;放到别处要另加输入。 */
         val TRANSLATIONS = listOf(ReadmeSections.README_ZH) +
-            listOf("zh-Hant", "ja", "ko", "es", "tr", "vi", "pt", "ru", "id", "ar", "fa").map { "docs/readme/README.$it.md" }
+            listOf("zh-Hant", "ja", "ko", "es", "tr", "vi", "pt", "ru", "id", "ar", "fa", "ug", "ug-Latn").map { "docs/readme/README.$it.md" }
         private val MARKER = Regex("""<!-- translated-from: README\.md @ ([0-9a-f]+) -->""")
         private val GENERATED = Regex("""<!-- generated:([\w-]+):start -->.*?<!-- generated:\1:end -->""", RegexOption.DOT_MATCHES_ALL)
 
@@ -88,7 +88,7 @@ class ReadmeTranslationsTest {
         private fun sections(text: String) = prose(text).count { it.startsWith("## ") }
 
         /** 图片文件名里的语言段,和 TRANSLATIONS 加英文对得上。 */
-        private val LANGUAGE = Regex("""\.(en|zh-CN|zh-Hant|ja|ko|es|tr|vi|pt|ru|id|ar|fa)\.(?=[^/]+$)""")
+        private val LANGUAGE = Regex("""\.(en|zh-CN|zh-Hant|ja|ko|es|tr|vi|pt|ru|id|ar|fa|ug-Latn|ug)\.(?=[^/]+$)""")
         private val IMAGE = Regex("""<img\s[^>]*\bsrc="([^"]+)"|!\[[^\]]*]\(([^)\s]+)""")
 
         /** [text] 里的本地图片,按所在文件 [path](相对仓库根目录)的目录解析成仓库里的路径,各语言的相对写法不同也能比。 */

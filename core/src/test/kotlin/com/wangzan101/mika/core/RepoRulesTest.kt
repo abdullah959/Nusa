@@ -155,6 +155,25 @@ class RepoRulesTest {
             bad.joinToString("\n"), bad.isEmpty())
     }
 
+    /**
+     * 认厂商只经设备档案入口：App 进程里用 `DeviceProfiles.family` / `DeviceProfiles.current`，不再各自读 Build 字段、各传一部分
+     * （少传 PRODUCT 时官方模拟器会被认错）。shell 进程没有 App 上下文，`ShellCallAudio` 直接读三个字段交给 core；
+     * 诊断信息（设备信息、诊断包、自检、手机数据）只把厂商写进报告，不做判断。
+     */
+    @Test fun vendorBuildFieldsOnlyReadThroughDeviceProfiles() {
+        val read = Regex("""\bBuild\.(MANUFACTURER|BRAND)\b""")
+        val allowed = setOf(
+            "device/DeviceProfiles.kt", "cap/phone/shell/ShellCallAudio.kt",
+            "ui/MainActivity.kt", "about/DiagnosticsCollector.kt", "selfcheck/AndroidSelfCheck.kt", "cap/phonedata/DeviceData.kt",
+        ).map { File(app, it).canonicalFile }.toSet()
+        val bad = (kt(app) + kt(core)).filter { it.canonicalFile !in allowed }.flatMap { f ->
+            codeLines(f).filter { read.containsMatchIn(it.value) }.map { "${rel(f)}:${it.index + 1}: ${it.value.trim()}" }
+        }.toList()
+        assertTrue("Build.MANUFACTURER / Build.BRAND 只在设备档案入口（app/.../device/DeviceProfiles.kt）、shell 进程（ShellCallAudio）和诊断信息里读；" +
+            "按厂商分别处理改用 DeviceProfiles.family（只认厂商族）或 DeviceProfiles.current（带系统皮肤），测试时把 VendorFamily / DeviceProfile 当参数传进去：\n" +
+            bad.joinToString("\n"), bad.isEmpty())
+    }
+
     // ── 模型服务商 ──
 
     /** 新增服务商要先审：主流可信、用户真有需求、不是借项目曝光引流；小众服务商和三方中转、聚合平台不收。 */

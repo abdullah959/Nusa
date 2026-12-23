@@ -4,12 +4,8 @@ import com.wangzan101.mika.core.export.AnswerOutcome
 import com.wangzan101.mika.core.export.ExportAssetReader
 import com.wangzan101.mika.core.export.ExportBackend
 import com.wangzan101.mika.core.export.ExportBlock
-import com.wangzan101.mika.core.export.ExportCapability
-import com.wangzan101.mika.core.export.ExportDescriptor
 import com.wangzan101.mika.core.export.ExportDocument
-import com.wangzan101.mika.core.export.ExportKind
 import com.wangzan101.mika.core.export.ExportPhase
-import com.wangzan101.mika.core.export.ExportPresentation
 import com.wangzan101.mika.core.export.ExportProgress
 import com.wangzan101.mika.core.export.ExportSink
 import kotlinx.serialization.json.Json
@@ -23,22 +19,10 @@ import kotlinx.serialization.json.put
 
 /** 机器可读的导出;块类型和字段名保持稳定英文,不随界面语言变化。 */
 class JsonExportBackend : ExportBackend {
-    override val descriptor = ExportDescriptor(
-        id = "core-json",
-        formatId = "json",
-        extension = "json",
-        mime = "application/json",
-        kind = ExportKind.SingleFile,
-        capabilities = setOf(
-            ExportCapability.ToolSteps, ExportCapability.Attachments, ExportCapability.Screens,
-            ExportCapability.Timestamps, ExportCapability.ModelName, ExportCapability.Streaming,
-            ExportCapability.Background,
-        ),
-    )
+    override val extension = "json"
 
     override suspend fun render(
         document: ExportDocument,
-        presentation: ExportPresentation,
         assets: ExportAssetReader,
         sink: ExportSink,
         progress: (ExportProgress) -> Unit,
@@ -73,10 +57,10 @@ class JsonExportBackend : ExportBackend {
                 }
             })
             put("warnings", buildJsonArray {
-                document.warnings.forEach { w -> add(buildJsonObject { put("code", w.code); put("detail", w.detail) }) }
+                document.warnings.forEach { w -> add(buildJsonObject { put("code", w.code.wire); put("detail", w.detail) }) }
             })
         }
-        sink.open("document.json").bufferedWriter(Charsets.UTF_8).use { it.write(Json { prettyPrint = true }.encodeToString(JsonElement.serializer(), root)) }
+        sink.open("document.$extension").bufferedWriter(Charsets.UTF_8).use { it.write(Json { prettyPrint = true }.encodeToString(JsonElement.serializer(), root)) }
     }
 
     private fun blockJson(block: ExportBlock): JsonObject = when (block) {

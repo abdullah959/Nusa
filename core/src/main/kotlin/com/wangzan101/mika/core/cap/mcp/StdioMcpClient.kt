@@ -108,7 +108,6 @@ class StdioMcpEndpoint private constructor(
     }
 
     companion object {
-        const val PROTOCOL_VERSION = "2025-03-26"
         private const val MAX_LINE_CHARS = 4 * 1024 * 1024
         private val json = Json { ignoreUnknownKeys = true }
 
@@ -125,7 +124,7 @@ class StdioMcpEndpoint private constructor(
             timeoutSec: Int = 60,
             clientName: String = "Nusa",
             clientVersion: String = "1",
-            protocolVersion: String = PROTOCOL_VERSION,
+            protocolVersion: String = MCP_PROTOCOL_VERSION,
         ): Result<StdioMcpEndpoint> {
             require(command.isNotEmpty()) { "stdio command is empty" }
             require(timeoutSec in 1..3600) { "timeoutSec must be 1..3600" }

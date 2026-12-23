@@ -202,36 +202,10 @@ class KeyPoolManager(
     }
 
     /**
-     * Checks if at least one key for [providerId] is currently usable or about to recover.
-     */
-    @Synchronized
-    fun hasAvailableKey(providerId: String): Boolean {
-        val pool = providerPools[providerId] ?: return false
-        val now = clock()
-        return pool.keys.any { it.isUsable || (it.status == KeyStatus.RateLimited && now >= it.resetAtMillis) }
-    }
-
-    /**
-     * Returns all registered keys for [providerId].
-     */
-    fun allKeys(providerId: String): List<String> =
-        providerPools[providerId]?.keys?.map { it.key }.orEmpty()
-
-    /**
      * Total number of keys in the pool for [providerId].
      */
     fun keyCount(providerId: String): Int =
         providerPools[providerId]?.keys?.size ?: 0
-
-    /**
-     * Number of currently usable keys for [providerId].
-     */
-    @Synchronized
-    fun activeKeyCount(providerId: String): Int {
-        val pool = providerPools[providerId] ?: return 0
-        val now = clock()
-        return pool.keys.count { it.isUsable || (it.status == KeyStatus.RateLimited && now >= it.resetAtMillis) }
-    }
 
     /**
      * Resets status for all keys under [providerId] (or all providers if null).

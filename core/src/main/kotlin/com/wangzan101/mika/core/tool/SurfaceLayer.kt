@@ -42,7 +42,7 @@ internal interface SurfaceLayer {
     fun setVisible(ids: Set<String>)
 
     /** 等最近操作的那块屏稳定,最多 [timeoutMs];读不到状态也照常返回。 */
-    suspend fun settle(timeoutMs: Long)
+    suspend fun settle(timeoutMs: Long, stableRevision: Long?)
 
     /** 最近操作的那块屏此刻看得到的字(每个元素一条,不登记编号);读不到为空。 */
     suspend fun visibleText(): List<String>
@@ -75,7 +75,7 @@ internal object NoSurfaces : SurfaceLayer {
     override var captureTargets: Boolean = false
     override fun portRecord(tool: AgentTool?, args: JsonObject) = JsonObject(emptyMap())
     override fun setVisible(ids: Set<String>) {}
-    override suspend fun settle(timeoutMs: Long) {}
+    override suspend fun settle(timeoutMs: Long, stableRevision: Long?) {}
     override suspend fun visibleText(): List<String> = emptyList()
     override suspend fun waitUntil(until: Until, clock: () -> Long, interrupted: () -> Boolean) = UntilOutcome(false, UntilOutcome.TIMEOUT, 0)
     override suspend fun imageNow(): Pair<ByteArray, Int>? = null

@@ -68,9 +68,6 @@ fun nextExecutionWindowAt(windows: List<ExecutionWindow>, zone: String, atMs: Lo
     return checkNotNull(best) { "execution window has no future opening" }
 }
 
-fun isWithinExecutionWindow(windows: List<ExecutionWindow>, zone: String, atMs: Long): Boolean =
-    windows.isNotEmpty() && nextExecutionWindowAt(windows, zone, atMs) == atMs
-
 /** UI 与 schedule_task 共用的自定义 HH:mm 窗口；结束可写 24:00，起止相同会被拒绝。 */
 fun customExecutionWindow(start: String, end: String): ExecutionWindow {
     fun minute(raw: String, allowEndOfDay: Boolean): Int {

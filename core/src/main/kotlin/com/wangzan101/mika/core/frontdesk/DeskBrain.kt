@@ -2,7 +2,6 @@ package com.wangzan101.mika.core.frontdesk
 
 import com.wangzan101.mika.core.agent.ContextBuilder
 import com.wangzan101.mika.core.agent.ContextKind
-import com.wangzan101.mika.core.agent.DeskTurn
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.model.ChatModel
@@ -46,6 +45,12 @@ interface ReplyContext {
 
     /** Emits a tool call to the session's owner and waits for its result; null when it never arrives. */
     suspend fun callTool(name: String, arguments: JsonObject): JsonObject?
+
+    /**
+     * Another model round of the same reply begins (after tool results). A turn keeps one reply: text said from here on,
+     * if any, replaces what earlier rounds said — that was the way there. Rounds that say nothing leave it as it is.
+     */
+    suspend fun nextRound() {}
 }
 
 /** What the last user reply's follow-through guard saw (for diagnostics and tests). */
@@ -178,14 +183,11 @@ class LlmBrain(
         synchronized(lock) {
             if (history.isNotEmpty()) return
             val seeded = mutableListOf<Message>()
-            val latest = prior.indexOfLast { it.outcome.isNotBlank() }
-            for ((i, turn) in prior.withIndex()) {
-                if (turn.userText.isNotBlank()) seeded.addText(Role.User, turn.userText, Author.User)
-                // 写回会话的结果是完整原文:最近一条带全文(用户正看着它追问),更早的截短,只要知道办成了什么;
-                // 截了就标出来,是一件任务的汇报时写明怎么读剩下的
-                val cap = if (i == latest) DESK_SEED_LATEST_MAX_CHARS else DESK_RESULT_MAX_CHARS
-                val resultOf = turn.deskTasks.singleOrNull()?.takeIf { turn.status == DeskTurn.REPORT_STATUS }
-                if (turn.outcome.isNotBlank() && seeded.isNotEmpty()) seeded.addText(Role.Assistant, clipForDesk(turn.outcome, cap, resultOf), Author.Mika)
+            for (turn in prior) {
+                // 和外部入口看到的同一套写法(DeskTranscript):别的 AI 转来的话标明从哪来;
+                // 写回会话的结果原样给,不截;一件任务的汇报带上它的编号,追问细节时前台用它整篇读结果和文档
+                if (turn.userText.isNotBlank()) seeded.addText(Role.User, DeskTranscript.user(turn), Author.User)
+                if (turn.outcome.isNotBlank() && seeded.isNotEmpty()) seeded.addText(Role.Assistant, DeskTranscript.mika(turn), Author.Mika)
             }
             seeded.forEach(::add)
         }
@@ -229,6 +231,7 @@ class LlmBrain(
         }
         recordTrace()
         repeat(maxToolRounds) { round ->
+            if (round > 0) ctx.nextRound()
             // Hold the reply text until we know it is not a fake "task started" claim:
             // showing it first and then sending the model back is what produced the
             // duplicate message. Held text is flushed once the reply is accepted,

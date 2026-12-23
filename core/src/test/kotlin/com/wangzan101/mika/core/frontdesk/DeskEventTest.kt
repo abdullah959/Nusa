@@ -44,13 +44,13 @@ class DeskEventTest {
     @Test
     fun narrationChangeIsCleanedProgress() {
         val event = classify(running("打开设置"), running("点了「张三的生日会」 [120,340] 那一行"))
-        assertEquals(DeskEvent.Progress("t1", "点了 那一行"), event)
+        assertEquals(DeskEvent.Progress("t1", "点了「张三的生日会」 那一行"), event)
     }
 
     @Test
-    fun progressLineIsCappedAtLineLimit() {
-        val event = classify(running("a"), running("字".repeat(DESK_LINE_MAX_CHARS + 10))) as DeskEvent.Progress
-        assertEquals(DESK_LINE_MAX_CHARS, event.line.length)
+    fun progressLineIsNotCut() {
+        val event = classify(running("a"), running("字".repeat(500))) as DeskEvent.Progress
+        assertEquals(500, event.line.length)
     }
 
     @Test
@@ -60,7 +60,7 @@ class DeskEventTest {
 
     @Test
     fun narrationBlankAfterCleaningIsNull() {
-        assertNull(classify(running("打开设置"), running("「只有引号」")))
+        assertNull(classify(running("打开设置"), running("[120, 340]")))
         assertNull(classify(running("打开设置"), running(null)))
     }
 
@@ -114,8 +114,8 @@ class DeskEventTest {
 
     @Test
     fun succeededAnswerKeepsTheWholeResult() {
-        val event = classify(running("读"), TaskState.Succeeded("x".repeat(DESK_RESULT_MAX_CHARS + 5))) as DeskEvent.Succeeded
-        assertEquals(DESK_RESULT_MAX_CHARS + 5, event.answer.length)
+        val event = classify(running("读"), TaskState.Succeeded("x".repeat(20_000))) as DeskEvent.Succeeded
+        assertEquals(20_000, event.answer.length)
     }
 
     @Test
@@ -132,7 +132,7 @@ class DeskEventTest {
     }
 
     @Test
-    fun stripDetailsRemovesCoordinatesAndQuotedSegments() {
-        assertEquals("点 再点", stripDetails("点 [1, 2]（3，4） 『标题』 \"x\" 再点"))
+    fun stripDetailsRemovesCoordinatesOnly() {
+        assertEquals("点 『标题』 \"x\" 再点", stripDetails("点 [1, 2]（3，4） 『标题』 \"x\" 再点"))
     }
 }

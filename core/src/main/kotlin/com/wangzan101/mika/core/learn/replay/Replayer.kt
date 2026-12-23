@@ -110,7 +110,7 @@ class Replayer(
             val out = when (val o = executor.run(Part.ToolCall(id, step.tool, call.toString()), Origin.Replay)) {
                 is ActionOutcome.Ran -> o
                 is ActionOutcome.Refused -> when (o.code) {
-                    "guard_stopped", "guard_warning" -> return diverged("the action guard raised a warning", seen)
+                    "guard_stopped" -> return diverged("the action guard stopped the task", seen)
                     "confirmation_required", "confirmation_mismatch" -> {
                         event(i, false, "irreversible action, handed back to the model for confirmation")
                         return ReplayOutcome.StoppedForConfirmation(i)

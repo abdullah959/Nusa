@@ -283,7 +283,7 @@ class HttpMcpEndpointTest {
         assertEquals("Bearer test", delete.getHeader("Authorization"))
         assertEquals("test-key", delete.getHeader("X-Api-Key"))
         assertEquals("authenticated-session", delete.getHeader("Mcp-Session-Id"))
-        assertEquals(HttpMcpEndpoint.PROTOCOL_VERSION, delete.getHeader("MCP-Protocol-Version"))
+        assertEquals(MCP_PROTOCOL_VERSION, delete.getHeader("MCP-Protocol-Version"))
     }
 
     @Test fun bodyReadsStayOffTheCallerThreadDuringConnectAndCall() = runBlocking {

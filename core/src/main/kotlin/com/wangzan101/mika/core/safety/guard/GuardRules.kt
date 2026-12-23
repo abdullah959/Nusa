@@ -1,16 +1,14 @@
 package com.wangzan101.mika.core.safety.guard
 
 /**
- * 操作守卫的判定规则。每条规则看的都是同一种事实:做了什么动作、作用在哪个目标(两者合成动作签名 [actionSignature]),
- * 动作的实际效果(effect),以及之后界面到了哪个状态;[OperationGuards] 按这些事实记计数,这里只把计数换成该给的级别。纯函数。
+ * 操作守卫的判定规则。每条规则看的都是同一种事实:动作的实际效果(effect)、读到的内容是不是新的、工具成没成,
+ * 以及之后界面到了哪个状态;[OperationGuards] 按这些事实记计数,这里只把计数换成该给的级别。纯函数。
  *
  * 走进死胡同时先提醒(nudge):说清卡在哪,并给三条出路(换一条明显不同的路、问用户、把已有的交出来并说明缺什么)。
  * 每条阶梯的最后一级才叫停,它只是最后的安全网,门槛远在提醒之后;慢慢兜圈子的几条按本次任务的步数上限定(见 [lateStop]):
  *
  * | 信号 | 提醒 | 叫停(安全网) |
  * |---|---|---|
- * | 同一动作 + 同一目标重复(最近 [LOOP_WINDOW] 次里) | 3、6 | 12 |
- * | 同上,诊断类看界面的工具(按工具计) | 6、9 | 15 |
  * | 动作没有效果(effect 为 no_effect,或动过之后界面不变),连续 | 3、6、9 | 12 |
  * | 页面没变时又读了一遍、没读出新内容 | 5、8 | 12 |
  * | 连续失败(第 4 次起附出路) | 2、4 | 8 |
@@ -25,14 +23,8 @@ internal object GuardRules {
     /** 计数到了阶梯的哪一级:[threshold] 是这一级的门槛。 */
     data class Rung(val threshold: Int, val severity: Severity)
 
-    /** 重复动作看最近多少次动作。 */
-    const val LOOP_WINDOW = 16
-
     /** 不知道任务的步数上限时按这么多步算。 */
     const val DEFAULT_BUDGET = 60
-
-    /** 重复动作的阶梯:提醒、再提醒、叫停。诊断类看界面本来就常重复,门槛更高。 */
-    fun repeatLadder(diagnostic: Boolean): List<Int> = if (diagnostic) listOf(6, 9, 15) else listOf(3, 6, 12)
 
     /** 动作没有效果的阶梯。 */
     val NO_EFFECT_LADDER = listOf(3, 6, 9, 12)

@@ -15,6 +15,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
@@ -63,6 +64,15 @@ data class SlackMessage(
     val ts: String = "",
     val threadTs: String? = null,
     val files: List<SlackFile> = emptyList(),
+)
+
+/** `conversations.history` 一次拉回的顶层私信,加上这批消息里已有回复的消息列元数据。 */
+data class SlackHistoryBatch(
+    val messages: List<SlackMessage>,
+    /** 顶层消息里查到已有回复的消息列:键为父消息 ts,值为 `latest_reply`(接口没给时为空串)。 */
+    val activeThreads: Map<String, String> = emptyMap(),
+    /** 这次翻页见到的所有顶层消息 ts(含机器人消息),用于判断某条追问是否已由历史接口确认过。 */
+    val inspectedParentTs: Set<String> = emptySet(),
 )
 
 /** 频道里 @机器人 的事件类型;转成的 [SlackMessage.channelType] 也记成它,和私信("im")分开。 */
@@ -177,38 +187,122 @@ class SlackApi(
      * (时间边界不含那条自己),翻到没有更多为止。先取完再按从旧到新交给调用方,任务照用户发的先后起。
      */
     suspend fun historyAfter(rawBotToken: String, channelId: String, oldestTs: String, limit: Int = 100): List<SlackMessage> =
-        withContext(Dispatchers.IO) {
-            val token = sanitizeToken(rawBotToken)
-            val collected = mutableListOf<SlackMessage>()
-            var latest: String? = null
-            while (true) {
-                val body = json.parseToJsonElement(
-                    executeSlackCall(
-                        Request.Builder()
-                            .url(buildString {
-                                append("$baseUrl/conversations.history?channel=${urlEncode(channelId)}&oldest=${urlEncode(oldestTs)}&limit=$limit")
-                                latest?.let { append("&latest=${urlEncode(it)}") }
-                            })
-                            .header("Authorization", "Bearer $token")
-                            .get()
-                            .build(),
-                    ),
-                ) as? JsonObject ?: break
-                val messages = body["messages"] as? JsonArray
-                if (messages != null) {
-                    collected += messages.mapNotNull { (it as? JsonObject)?.let { e -> slackImMessageOf(json, e, channelId, eventId = null, teamId = "") } }
+        historyAfterWithThreads(rawBotToken, channelId, oldestTs, limit).messages
+
+    /** 同 [historyAfter],额外返回这批顶层消息(含机器人发的追问)里已有回复的消息列元数据,供重连补收追回列里的回复。 */
+    suspend fun historyAfterWithThreads(
+        rawBotToken: String,
+        channelId: String,
+        oldestTs: String,
+        limit: Int = 100,
+    ): SlackHistoryBatch = withContext(Dispatchers.IO) {
+        val token = sanitizeToken(rawBotToken)
+        val collected = mutableListOf<SlackMessage>()
+        val activeThreads = linkedMapOf<String, String>()
+        val inspectedParents = linkedSetOf<String>()
+        var latest: String? = null
+        while (true) {
+            val body = json.parseToJsonElement(
+                executeSlackCall(
+                    Request.Builder()
+                        .url(buildString {
+                            append("$baseUrl/conversations.history?channel=${urlEncode(channelId)}&oldest=${urlEncode(oldestTs)}&limit=$limit")
+                            latest?.let { append("&latest=${urlEncode(it)}") }
+                        })
+                        .header("Authorization", "Bearer $token")
+                        .get()
+                        .build(),
+                ),
+            ) as? JsonObject ?: break
+            val messages = body["messages"] as? JsonArray
+            if (messages != null) {
+                for (item in messages) {
+                    val event = item as? JsonObject ?: continue
+                    val rawTs = event["ts"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                    if (rawTs != null) {
+                        inspectedParents += rawTs
+                        val replyCount = event["reply_count"]?.jsonPrimitive?.intOrNull ?: 0
+                        val latestReply = event["latest_reply"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                        if (replyCount > 0 || latestReply != null) {
+                            val rootTs = event["thread_ts"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: rawTs
+                            val prev = activeThreads[rootTs]
+                            if (prev == null || (latestReply != null && (prev.isEmpty() || slackTsAfter(latestReply, prev)))) {
+                                activeThreads[rootTs] = latestReply.orEmpty()
+                            }
+                        }
+                    }
+                    slackImMessageOf(json, event, channelId, eventId = null, teamId = "")?.let { collected += it }
                 }
-                // 没有更多、或者这一页没有能当边界的 ts,就到此为止
-                val oldest = messages?.mapNotNull { (it as? JsonObject)?.get("ts")?.jsonPrimitive?.contentOrNull }
-                    ?.minWithOrNull(compareBy<String> { it.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO })
-                if (body["has_more"]?.jsonPrimitive?.booleanOrNull != true || oldest == null) break
-                val previous = latest
-                latest = oldest
-                // 边界得往前走;没往前走就停,别让循环停不下来
-                if (previous != null && !slackTsAfter(previous, oldest)) break
             }
-            collected.filter { slackTsAfter(it.ts, oldestTs) }.sortedBy { it.ts.toBigDecimalOrNull() }
+            // 没有更多、或者这一页没有能当边界的 ts,就到此为止
+            val oldest = messages?.mapNotNull { (it as? JsonObject)?.get("ts")?.jsonPrimitive?.contentOrNull }
+                ?.minWithOrNull(compareBy<String> { it.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO })
+            if (body["has_more"]?.jsonPrimitive?.booleanOrNull != true || oldest == null) break
+            val previous = latest
+            latest = oldest
+            // 边界得往前走;没往前走就停,别让循环停不下来
+            if (previous != null && !slackTsAfter(previous, oldest)) break
         }
+        SlackHistoryBatch(
+            messages = collected.filter { slackTsAfter(it.ts, oldestTs) }.sortedBy { it.ts.toBigDecimalOrNull() },
+            activeThreads = activeThreads,
+            inspectedParentTs = inspectedParents,
+        )
+    }
+
+    /**
+     * 私信 [channelId] 里消息列 [threadTs] 中 [oldestTs] 之后的回复(不含父消息 [threadTs] 自身和 [oldestTs]),
+     * 按时间从旧到新。`conversations.replies` 固定带回父消息本身,跨页时通过 `response_metadata.next_cursor`
+     * 传 `cursor` 续翻(页序可能从新到旧),全部取完后按 ts 去重并从旧到新排序。
+     */
+    suspend fun repliesAfter(
+        rawBotToken: String,
+        channelId: String,
+        threadTs: String,
+        oldestTs: String,
+        limit: Int = 100,
+    ): List<SlackMessage> = withContext(Dispatchers.IO) {
+        val token = sanitizeToken(rawBotToken)
+        val collected = linkedMapOf<String, SlackMessage>()
+        val seenCursors = hashSetOf<String>()
+        var cursor: String? = null
+        var pages = 0
+        while (pages < MAX_REPLIES_PAGES) {
+            pages++
+            val body = json.parseToJsonElement(
+                executeSlackCall(
+                    Request.Builder()
+                        .url(buildString {
+                            append("$baseUrl/conversations.replies?channel=${urlEncode(channelId)}")
+                            append("&ts=${urlEncode(threadTs)}&oldest=${urlEncode(oldestTs)}&limit=$limit")
+                            cursor?.let { append("&cursor=${urlEncode(it)}") }
+                        })
+                        .header("Authorization", "Bearer $token")
+                        .get()
+                        .build(),
+                ),
+            ) as? JsonObject ?: break
+            val messages = body["messages"] as? JsonArray
+            if (messages != null) {
+                for (item in messages) {
+                    val event = item as? JsonObject ?: continue
+                    val rawTs = event["ts"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: continue
+                    if (rawTs == threadTs) continue
+                    val parsed = slackImMessageOf(json, event, channelId, eventId = null, teamId = "") ?: continue
+                    if (slackTsAfter(parsed.ts, oldestTs) && parsed.ts !in collected) {
+                        collected[parsed.ts] = parsed.copy(threadTs = parsed.threadTs ?: threadTs)
+                    }
+                }
+            }
+            if (body["has_more"]?.jsonPrimitive?.booleanOrNull != true) break
+            val nextCursor = (body["response_metadata"] as? JsonObject)
+                ?.get("next_cursor")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                ?: break
+            if (!seenCursors.add(nextCursor)) break
+            cursor = nextCursor
+        }
+        collected.values.sortedBy { it.ts.toBigDecimalOrNull() }
+    }
 
     suspend fun deleteMessage(rawBotToken: String, channelId: String, ts: String): Unit = withContext(Dispatchers.IO) {
         val token = sanitizeToken(rawBotToken)
@@ -342,6 +436,7 @@ class SlackApi(
         const val APPS_PORTAL_URL = "https://api.slack.com/apps"
         const val MAX_MESSAGE_CHARS = 3900
         const val MAX_DOWNLOAD_BYTES = 20L * 1024L * 1024L
+        private const val MAX_REPLIES_PAGES = 50
         /** token 被拒、被撤销、过期,或账号/工作区被停用:重试不会好,要重新绑定。 */
         val AUTH_ERRORS = setOf(
             "invalid_auth", "not_authed", "token_revoked", "token_expired", "account_inactive",
@@ -366,18 +461,6 @@ class SlackApi(
         fun dmDeepLink(teamId: String, botUserId: String): String =
             if (teamId.isNotBlank()) "https://slack.com/app_redirect?channel=${botUserId.trim()}&team=${teamId.trim()}"
             else "https://slack.com/app_redirect?channel=${botUserId.trim()}"
-
-        fun extractPairCode(text: String, expectedCode: String): Boolean {
-            val trimmed = text.trim()
-            if (trimmed.isEmpty() || expectedCode.isBlank()) return false
-            val normalized = when {
-                trimmed.startsWith("!pair ", ignoreCase = true) -> trimmed.substring(6).trim()
-                trimmed.startsWith("/pair ", ignoreCase = true) -> trimmed.substring(6).trim()
-                trimmed.startsWith("pair ", ignoreCase = true) -> trimmed.substring(5).trim()
-                else -> trimmed
-            }
-            return normalized.equals(expectedCode.trim(), ignoreCase = true)
-        }
 
         fun appManifestJson(): String = """
             {

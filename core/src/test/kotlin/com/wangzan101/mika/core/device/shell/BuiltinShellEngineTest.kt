@@ -107,16 +107,10 @@ class BuiltinShellEngineTest {
             return true
         }
 
-        var transportMode: ShellTransport = ShellTransport.Auto
         var shizuku = ShizukuPlatformState.Unavailable
         val shizukuResults = ArrayDeque<BuiltinShellFailure?>()
         var deliverOnShizukuLaunch = true
 
-        override fun transport() = transportMode
-        override fun setTransport(transport: ShellTransport) {
-            transportMode = transport
-            calls += "transport=$transport"
-        }
         override fun shizukuState() = shizuku
         override suspend fun launchHelperViaShizuku(): BuiltinShellFailure? {
             calls += "shizuku"
@@ -1033,18 +1027,7 @@ class BuiltinShellEngineTest {
         assertEquals(1, suCalls())
     }
 
-    // ---- Shizuku 通道与切换 ----
-
-    @Test
-    fun shellTransportParseDefaultsToAuto() {
-        assertEquals(ShellTransport.Auto, ShellTransport.parse(null))
-        assertEquals(ShellTransport.Auto, ShellTransport.parse(""))
-        assertEquals(ShellTransport.Auto, ShellTransport.parse("unknown"))
-        assertEquals(ShellTransport.Auto, ShellTransport.parse("auto"))
-        assertEquals(ShellTransport.WirelessDebugging, ShellTransport.parse("WirelessDebugging"))
-        assertEquals(ShellTransport.WirelessDebugging, ShellTransport.parse("wirelessdebugging"))
-        assertEquals(ShellTransport.Shizuku, ShellTransport.parse(" shizuku "))
-    }
+    // ---- Shizuku ----
 
     @Test
     fun shizukuPlatformStateMapsReadyAndFailures() {
@@ -1074,7 +1057,6 @@ class BuiltinShellEngineTest {
         platform.pairedFlag = false
         platform.shizuku = ShizukuPlatformState(installed = true, running = true, permissionGranted = true)
         val e = engine()
-        assertEquals(ShellTransport.Auto, e.transport)
         assertTrue(e.shizukuStart)
         assertEquals(HelperRestart.Shizuku, e.restart)
         assertEquals(BuiltinShellStatus.Connecting, e.status.value)
@@ -1175,121 +1157,5 @@ class BuiltinShellEngineTest {
         advanceUntilIdle()
         assertEquals(2, shizukuCalls())
         assertEquals(BuiltinShellStatus.Running, e.status.value)
-    }
-
-    @Test
-    fun shizukuModeReportsAllShizukuFailuresWithoutWirelessOrRootFallback() = runTest {
-        platform.transportMode = ShellTransport.Shizuku
-        platform.pairedFlag = true
-        platform.enableRoot()
-
-        platform.shizuku = ShizukuPlatformState.Unavailable
-        val notInstalled = engine()
-        assertEquals(HelperRestart.Shizuku, notInstalled.restart)
-        assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.ShizukuNotInstalled), notInstalled.status.value)
-        notInstalled.start()
-        advanceUntilIdle()
-        notInstalled.retry()
-        advanceUntilIdle()
-        assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.ShizukuNotInstalled), notInstalled.status.value)
-        assertEquals(0, launches())
-        assertEquals(0, suCalls())
-        assertEquals(0, shizukuCalls())
-
-        platform.shizuku = ShizukuPlatformState(installed = true, running = false, permissionGranted = false)
-        val notRunning = engine()
-        assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.ShizukuNotRunning), notRunning.status.value)
-
-        platform.shizuku = ShizukuPlatformState(installed = true, running = true, permissionGranted = false)
-        val noPerm = engine()
-        assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.ShizukuPermissionNeeded), noPerm.status.value)
-
-        platform.shizuku = ShizukuPlatformState(installed = true, running = true, permissionGranted = true)
-        platform.shizukuResults += List(10) { BuiltinShellFailure.ShizukuBindFailed }
-        val bindFailed = engine()
-        bindFailed.start()
-        advanceUntilIdle()
-        assertEquals(3, shizukuCalls())
-        assertEquals(0, launches())
-        assertEquals(0, suCalls())
-        assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.ShizukuBindFailed), bindFailed.status.value)
-        assertEquals("shizuku: ShizukuBindFailed", bindFailed.lastError)
-
-        // 调起返回 null 却一直没交接过来时,超时报 ShizukuBindFailed
-        platform.calls.clear()
-        platform.shizukuResults.clear()
-        platform.deliverOnShizukuLaunch = false
-        val handoffTimeout = engine(backoff = Backoff(maxAttempts = 1))
-        handoffTimeout.retry()
-        assertEquals(BuiltinShellStatus.Failed(BuiltinShellFailure.ShizukuBindFailed), handoffTimeout.status.value)
-        assertEquals("helper handoff timed out (shizuku)", handoffTimeout.lastError)
-        assertEquals(0, launches())
-        assertEquals(0, suCalls())
-    }
-
-    @Test
-    fun wirelessDebuggingModeIgnoresReadyShizuku() = runTest {
-        platform.transportMode = ShellTransport.WirelessDebugging
-        platform.shizuku = ShizukuPlatformState(installed = true, running = true, permissionGranted = true)
-        platform.pairedFlag = false
-        val unpaired = engine()
-        assertEquals(ShellTransport.WirelessDebugging, unpaired.transport)
-        assertFalse(unpaired.shizukuStart)
-        assertEquals(HelperRestart.None, unpaired.restart)
-        unpaired.start()
-        advanceUntilIdle()
-        assertEquals(BuiltinShellStatus.NotPaired, unpaired.status.value)
-        unpaired.shizukuChanged()
-        advanceUntilIdle()
-        assertEquals(BuiltinShellStatus.NotPaired, unpaired.status.value)
-        assertEquals(0, shizukuCalls())
-
-        platform.pairedFlag = true
-        val paired = engine()
-        assertFalse(paired.shizukuStart)
-        assertEquals(HelperRestart.Wireless, paired.restart)
-        paired.start()
-        advanceUntilIdle()
-        assertEquals(0, shizukuCalls())
-        assertEquals(1, launches())
-        assertEquals(BuiltinShellStatus.Running, paired.status.value)
-    }
-
-    @Test
-    fun selectTransportSwitchesBetweenShizukuAndWirelessDebugging() = runTest {
-        platform.pairedFlag = true
-        platform.shizuku = ShizukuPlatformState(installed = true, running = true, permissionGranted = true)
-        val e = engine()
-        e.start()
-        advanceUntilIdle()
-        assertEquals(BuiltinShellStatus.Running, e.status.value)
-        assertEquals("shizuku", helper.value)
-        assertEquals(1, shizukuCalls())
-
-        // 切到同一通道不重启助手
-        e.selectTransport(ShellTransport.Auto)
-        advanceUntilIdle()
-        assertEquals(0, platform.calls.count { it == "stop" })
-
-        // 切到仅无线调试:停掉 Shizuku 起的助手,立即经无线调试重起
-        e.selectTransport(ShellTransport.WirelessDebugging)
-        runCurrent()
-        assertEquals(1, launches())
-        assertEquals("binder", helper.value)
-        assertEquals(BuiltinShellStatus.Running, e.status.value)
-
-        // 切到仅 Shizuku:停掉无线调试助手,立即经 Shizuku 重起
-        e.selectTransport(ShellTransport.Shizuku)
-        runCurrent()
-        assertEquals(2, shizukuCalls())
-        assertEquals("shizuku", helper.value)
-        assertEquals(BuiltinShellStatus.Running, e.status.value)
-
-        // 没配对时切到仅无线调试:停掉助手,回到 NotPaired
-        platform.pairedFlag = false
-        e.selectTransport(ShellTransport.WirelessDebugging)
-        advanceUntilIdle()
-        assertEquals(null, helper.value)
-        assertEquals(BuiltinShellStatus.NotPaired, e.status.value)
     }
 }

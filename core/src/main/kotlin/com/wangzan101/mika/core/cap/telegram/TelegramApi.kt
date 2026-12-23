@@ -451,15 +451,5 @@ class TelegramApi(
         }
 
         fun isValidTokenFormat(raw: String): Boolean = TOKEN_REGEX.matches(sanitizeToken(raw))
-
-        /** Extracts the payload from `/start <code>` or `/start@botname <code>`. */
-        fun extractStartPayload(text: String): String? {
-            val trimmed = text.trim()
-            if (!trimmed.startsWith("/start")) return null
-            val parts = trimmed.split(Regex("\\s+"), limit = 2)
-            val cmd = parts[0]
-            if (cmd != "/start" && !cmd.startsWith("/start@")) return null
-            return parts.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() }
-        }
     }
 }

@@ -120,6 +120,47 @@ class PhoneAutomationToolsTest {
         assertFalse(result["truncated"]!!.jsonPrimitive.content.toBoolean())
     }
 
+    @Test fun collectRetriesAccessibilityScrollAtContentCenter() = runTest {
+        val dispatcher = toolDispatcher(FakeScreen())
+        val pages = listOf(listOf("甲", "乙"), listOf("乙", "丙"))
+        var reads = 0
+        val scrollCalls = mutableListOf<JsonObject>()
+        dispatcher.ctx.sub = SubActions { call ->
+            if (call.name == "phone_scroll") {
+                val args = Json.parseToJsonElement(call.argsJson).jsonObject
+                scrollCalls += args
+                if ("x" in args) ToolExecution(buildJsonObject { put("ok", true) })
+                else ToolExecution(buildJsonObject {
+                    put("ok", false); put("error", "action_failed"); put("recoverable", true)
+                })
+            } else {
+                val names = pages[reads++].mapIndexed { index, name -> buildJsonObject {
+                    put("name", name)
+                    put("center", buildJsonObject { put("x", 500); put("y", 145 + index * 100) })
+                    put("size", JsonArray(listOf(999, 90).map(::JsonPrimitive)))
+                } }
+                ToolExecution(buildJsonObject {
+                    put("ok", true); put("currentApp", "com.example.app"); put("snapshotId", "p$reads")
+                    put("elements", JsonArray(names))
+                })
+            }
+        }
+        val args = Args(PhoneCollect.def, Json.parseToJsonElement(
+            """{"direction":"down","pages":2,"fromY":100,"toY":900}"""
+        ).jsonObject)
+        val result = PhoneCollect.execute(args, dispatcher.ctx).content
+
+        assertEquals("true", result["ok"]!!.jsonPrimitive.content)
+        assertEquals("page_limit", result["stoppedBecause"]!!.jsonPrimitive.content)
+        assertEquals(2, result["pagesInspected"]!!.jsonPrimitive.content.toInt())
+        assertEquals(1, result["scrolls"]!!.jsonPrimitive.content.toInt())
+        assertTrue(result["text"]!!.jsonPrimitive.content.contains("甲\n乙\n丙"))
+        assertEquals(2, scrollCalls.size)
+        assertFalse("x" in scrollCalls.first())
+        assertEquals(500, scrollCalls.last()["x"]!!.jsonPrimitive.content.toInt())
+        assertEquals(500, scrollCalls.last()["y"]!!.jsonPrimitive.content.toInt())
+    }
+
     @Test fun collectInterleavesOcrOnlyLinesInVisualOrder() = runTest {
         val dispatcher = toolDispatcher(FakeScreen())
         dispatcher.ctx.sub = SubActions {

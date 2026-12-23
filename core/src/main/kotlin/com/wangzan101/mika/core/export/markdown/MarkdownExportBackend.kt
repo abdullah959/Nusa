@@ -6,48 +6,29 @@ import com.wangzan101.mika.core.export.ExportAsset
 import com.wangzan101.mika.core.export.ExportAssetReader
 import com.wangzan101.mika.core.export.ExportBackend
 import com.wangzan101.mika.core.export.ExportBlock
-import com.wangzan101.mika.core.export.ExportCapability
-import com.wangzan101.mika.core.export.ExportDescriptor
 import com.wangzan101.mika.core.export.ExportDocument
-import com.wangzan101.mika.core.export.ExportKind
 import com.wangzan101.mika.core.export.ExportLabels
 import com.wangzan101.mika.core.export.ExportPhase
-import com.wangzan101.mika.core.export.ExportPresentation
 import com.wangzan101.mika.core.export.ExportProgress
 import com.wangzan101.mika.core.export.ExportSink
 import com.wangzan101.mika.core.export.ToolStep
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 class MarkdownExportBackend(private val labels: ExportLabels = ExportLabels.English) : ExportBackend {
-    override val descriptor = ExportDescriptor(
-        id = "core-markdown",
-        formatId = "markdown",
-        extension = "md",
-        mime = "text/markdown",
-        kind = ExportKind.SingleFile,
-        capabilities = setOf(
-            ExportCapability.ToolSteps, ExportCapability.Attachments, ExportCapability.Screens,
-            ExportCapability.Timestamps, ExportCapability.ModelName, ExportCapability.Streaming,
-            ExportCapability.Background,
-        ),
-    )
+    override val extension = "md"
 
     override suspend fun render(
         document: ExportDocument,
-        presentation: ExportPresentation,
         assets: ExportAssetReader,
         sink: ExportSink,
         progress: (ExportProgress) -> Unit,
     ) {
         val total = document.blocks.size
         progress(ExportProgress(ExportPhase.Rendering, 0, total))
-        sink.open("document.md").bufferedWriter(Charsets.UTF_8).use { out ->
+        sink.open("document.$extension").bufferedWriter(Charsets.UTF_8).use { out ->
             out.appendLine("# ${MarkdownText.plain(oneLine(document.meta.title))}")
             out.appendLine()
-            out.appendLine("*${labels.exportedAt}: ${time(document.meta.exportedAtMs)}*")
+            out.appendLine("*${labels.exportedAt}: ${labels.time(document.meta.exportedAtMs)}*")
             out.appendLine()
             document.blocks.forEachIndexed { index, block ->
                 when (block) {
@@ -60,22 +41,13 @@ class MarkdownExportBackend(private val labels: ExportLabels = ExportLabels.Engl
             }
             if (document.warnings.isNotEmpty()) {
                 out.appendLine("> ${labels.warnings}:")
-                document.warnings.forEach {
-                    val line = when (it.code) {
-                        "run_record_missing" -> labels.runRecordMissing
-                        "asset_missing", "asset_unreadable" -> labels.missingAsset.format(it.detail)
-                        "asset_too_large", "asset_total_too_large" -> labels.tooLarge.format(it.detail)
-                        "timestamp_unknown" -> "${labels.unknown}: ${it.detail}"
-                        else -> it.detail
-                    }
-                    out.appendLine("> - ${MarkdownText.plain(line)}")
-                }
+                document.warnings.forEach { out.appendLine("> - ${MarkdownText.plain(labels.line(it))}") }
             }
         }
     }
 
     private fun user(out: Appendable, block: ExportBlock.UserMessage) {
-        out.appendLine("## ${labels.user}${block.atMs?.let { " · ${time(it)}" }.orEmpty()}")
+        out.appendLine("## ${labels.user}${block.atMs?.let { " · ${labels.time(it)}" }.orEmpty()}")
         block.quote?.let { q ->
             out.appendLine("> **${labels.quote}:**")
             q.text.lines().forEach { out.appendLine("> ${MarkdownText.plain(it)}") }
@@ -108,7 +80,7 @@ class MarkdownExportBackend(private val labels: ExportLabels = ExportLabels.Engl
     }
 
     private fun answer(out: Appendable, block: ExportBlock.Answer) {
-        out.appendLine("## ${labels.mika}${block.atMs?.let { " · ${time(it)}" }.orEmpty()}")
+        out.appendLine("## ${labels.mika}${block.atMs?.let { " · ${labels.time(it)}" }.orEmpty()}")
         block.model?.takeIf { it.isNotBlank() }?.let { out.appendLine("*${labels.model}: ${MarkdownText.plain(oneLine(it))}*"); out.appendLine() }
         when (val o = block.outcome) {
             AnswerOutcome.Succeeded -> Unit
@@ -167,11 +139,5 @@ class MarkdownExportBackend(private val labels: ExportLabels = ExportLabels.Engl
         out.appendLine("- [${MarkdownText.plain(oneLine(asset.fileName))}](${MarkdownText.assetPath(asset.fileName)})")
     }
 
-    private fun time(ms: Long) = FORMAT.format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
-
     private fun oneLine(text: String) = text.replace('\n', ' ').replace('\r', ' ').trim()
-
-    private companion object {
-        val FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT)
-    }
 }

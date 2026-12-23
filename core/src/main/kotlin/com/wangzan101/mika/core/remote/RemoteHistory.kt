@@ -2,9 +2,8 @@ package com.wangzan101.mika.core.remote
 
 import kotlinx.serialization.json.JsonObject
 
-/** Read-only projections of the phone's saved conversations and runs, separately enabled by its owner. */
+/** Read-only projections of the phone's saved conversations and runs; every connected client may read them. */
 interface RemoteHistory {
-    val enabled: Boolean
     fun conversations(offset: Int, limit: Int): JsonObject
     fun turns(conversation: String, offset: Int, limit: Int): JsonObject?
     fun run(conversation: String, runId: String, offset: Int, limit: Int): JsonObject?

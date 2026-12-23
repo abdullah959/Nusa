@@ -25,7 +25,7 @@ class MarkdownPlainUserTextEscapeReproTest {
         )
         val root = createTempDir()
         try {
-            MarkdownExportBackend().render(document, ExportPresentation(), Reader, DirectoryExportSink(root)) {}
+            MarkdownExportBackend().render(document, Reader, DirectoryExportSink(root)) {}
             val text = File(root, "document.md").readText()
             assertTrue("用户正文应出现在导出文件里", text.contains("上午 9 点开会"))
             val lines = text.lines()
