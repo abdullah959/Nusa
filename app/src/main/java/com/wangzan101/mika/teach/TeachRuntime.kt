@@ -1,6 +1,7 @@
 package com.wangzan101.mika.teach
 
 import android.content.Context
+import android.view.Display
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.cap.phone.a11y.ScreenAccessibility
 import com.wangzan101.mika.core.assembly.knownToolNames
@@ -78,6 +79,12 @@ class TeachRuntime(
     val ui: StateFlow<TeachUi> = _ui.asStateFlow()
 
     init {
+        ScreenAccessibility.addEventListener { service, event ->
+            if (wantsEvents()) {
+                val displayId = service.displayOf(event)
+                if (displayId != Display.INVALID_DISPLAY) TeachEvents.capture(event, displayId)?.let(::offer)
+            }
+        }
         scope.launch {
             ScreenAccessibility.instance.collect { connected ->
                 if (connected == null) interrupt()

@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.pm.ApplicationInfo
 import android.hardware.display.DisplayManager
 import android.os.SystemClock
@@ -27,7 +28,6 @@ import com.wangzan101.mika.core.run.ManualControl
 import com.wangzan101.mika.core.workspace.SandboxPaths
 import com.wangzan101.mika.media.AudioShareExporter
 import com.wangzan101.mika.media.ShareableFile
-import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.shell.IMikaShell
 import com.wangzan101.mika.takeover.Takeover
 import kotlinx.coroutines.CancellationException
@@ -229,13 +229,13 @@ internal class PhoneRuntime(
                 val p = phone() ?: return@mutePipSound
                 val target = p.screen.target.value ?: return@mutePipSound
                 if (!p.audio.muteAgain(target.packageName, copyUser(target.userId))) {
-                    Log.w(TAG, "could not mute again ${target.packageName} from pip")
+                    MikaLog.w(TAG, "could not mute again ${target.packageName} from pip")
                 }
             } else restorePipSound(takeover()) {
                 val p = phone() ?: return@restorePipSound
                 val target = p.screen.target.value ?: return@restorePipSound
                 if (!p.audio.unmute(target.packageName, copyUser(target.userId))) {
-                    Log.w(TAG, "could not restore sound of ${target.packageName} from pip")
+                    MikaLog.w(TAG, "could not restore sound of ${target.packageName} from pip")
                 }
             }
         }
@@ -283,7 +283,6 @@ internal class PhoneRuntime(
         }.getOrElse { runCatching { shell.isSystemPackage(pkg) }.getOrDefault(false) }
         return AppMuter(
             audio,
-            enabled = { FeatureFlags.get(service).muteTarget() },
             mutable = { pkg -> pkg != own && (runCatching { pm.getLaunchIntentForPackage(pkg) }.getOrNull() != null || !system(pkg)) },
             onMainScreen = { pkg, user -> runCatching { shell.visibleOnMainScreen(pkg, user ?: AppCopyReader.myUser) }.getOrDefault(true) },
             failed = { pkg ->

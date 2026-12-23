@@ -1,7 +1,5 @@
 package com.wangzan101.mika.voice.model
 
-import android.os.Build
-import com.wangzan101.mika.calls.CallAudioMode
 import com.wangzan101.mika.calls.CallRealtimeProvider
 import com.wangzan101.mika.calls.CallVoiceProfile
 import com.wangzan101.mika.calls.VolcRealtimeCredentials
@@ -38,14 +36,18 @@ class RealtimeSelectionController(private val environment: VoiceModelEnvironment
         return model.copy(realtime = binding.copy(speaker = speaker))
     }
 
+    private fun requireCallRef(): VoiceModelRef =
+        callCurrent() ?: throw VoiceModelError.IncompleteConfig("No Realtime model is selected")
+
+    fun callCredentials(): VolcRealtimeCredentials = credentials(requireCallRef())
+
     fun callProvider(): CallRealtimeProvider {
-        val ref = callCurrent() ?: throw VoiceModelError.IncompleteConfig("No Realtime model is selected")
-        val resolved = requireModel(ref).let { it.copy(model = forCalls(it.model)) }
+        val resolved = requireModel(requireCallRef()).let { it.copy(model = forCalls(it.model)) }
         return environment.registry.realtime(resolved).create(resolved)
     }
 
     fun callProfile(): CallVoiceProfile {
-        val ref = callCurrent() ?: throw VoiceModelError.IncompleteConfig("No Realtime model is selected")
+        val ref = requireCallRef()
         val (service, model) = requireBinding(ref)
         return forCalls(model).realtimeProfile(
             credentialsConfigured = environment.accountResolver.credentialsConfigured(service),
@@ -120,20 +122,9 @@ class RealtimeSelectionController(private val environment: VoiceModelEnvironment
         catalog.markVerification(ref, if (tested) VoiceVerification.Verified else VoiceVerification.Unverified)
     }
 
-    fun isAudioVerified(ref: VoiceModelRef, mode: CallAudioMode, fingerprint: String = deviceFingerprint()): Boolean =
-        catalog.verification(ref, verificationKey(mode, fingerprint)) == VoiceVerification.Verified
-
-    fun markAudioVerified(ref: VoiceModelRef, mode: CallAudioMode, verified: Boolean, fingerprint: String = deviceFingerprint()) {
-        catalog.markVerification(ref, if (verified) VoiceVerification.Verified else VoiceVerification.Unverified, verificationKey(mode, fingerprint))
-    }
-
     companion object {
         /** Deterministic migration identity: the legacy profile id is the service id suffix. */
         fun legacyProfileRef(profileId: String, model: String): VoiceModelRef =
             VoiceModelRef("realtime:$profileId", model, VoiceCapability.REALTIME)
-
-        fun verificationKey(mode: CallAudioMode, fingerprint: String): String = "${mode.name}:$fingerprint"
-
-        private fun deviceFingerprint(): String = Build.FINGERPRINT ?: "unknown"
     }
 }

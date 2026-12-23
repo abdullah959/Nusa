@@ -3,6 +3,8 @@
     <string name="confirm_note">كل إجراء ينفق المال يتطلب موافقتك في كل مرة.</string>
     <string name="confirm_pay">الدفع</string>
     <string name="confirm_delete">حذف</string>
+    <string name="confirm_clear_app_data">محو كل بيانات %1$s</string>
+    <string name="confirm_uninstall_app">إلغاء تثبيت %1$s</string>
     <string name="confirm_order">إتمام الطلب</string>
     <string name="confirm_submit">إرسال</string>
     <string name="confirm_other">إجراء آخر</string>

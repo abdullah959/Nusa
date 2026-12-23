@@ -152,7 +152,8 @@ class RunRecovery(
 
         internal fun uncertainNotice(resultId: String) = "uncertain:$resultId"
         internal fun failedNotice(resultId: String) = "failed:$resultId"
-        internal fun interruptedNotice(runId: String) = "interrupted:$runId"
+        internal const val INTERRUPTED_RUN_PREFIX = "interrupted:"
+        internal fun interruptedNotice(runId: String) = INTERRUPTED_RUN_PREFIX + runId
 
         /** [run] 善后时可能要查的送达记录：结果本身（两种编号）和三种提示。 */
         internal fun receiptsOf(run: StoredRun): Set<String> {

@@ -981,5 +981,6 @@ private fun realtimeProtocolLabel(protocol: RealtimeProtocol): String = stringRe
     when (protocol) {
         RealtimeProtocol.VolcDuplex -> R.string.voice_catalog_protocol_realtime_volc_duplex
         RealtimeProtocol.OpenAiRealtime -> R.string.voice_catalog_protocol_realtime_openai_realtime
+        RealtimeProtocol.GeminiLive -> R.string.voice_catalog_protocol_realtime_gemini_live
     },
 )

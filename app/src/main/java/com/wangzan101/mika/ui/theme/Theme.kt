@@ -33,6 +33,8 @@ import androidx.activity.enableEdgeToEdge
 import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.ThemeAccent
 import com.wangzan101.mika.settings.ThemeMode
+import com.wangzan101.mika.ui.components.LocalGlassHaze
+import dev.chrisbanes.haze.HazeState
 
 /** 动效:时长和曲线。系统关了动画时([MikaTheme.reduceMotion])直接到位。 */
 object MikaMotion {
@@ -121,10 +123,13 @@ fun MikaTheme(
     } else {
         LayoutDirection.Ltr
     }
+    // 全 app 共用的玻璃状态:PageBackground 把自己记成模糊源,各玻璃面就近取它,不用逐卡片传 haze
+    val haze = remember { HazeState() }
     CompositionLocalProvider(
         LocalLayoutDirection provides layoutDirection,
         LocalMikaColors provides colors,
         LocalReduceMotion provides reduceMotion,
+        LocalGlassHaze provides haze,
     ) {
         MaterialTheme(colorScheme = materialColors, typography = MikaTypography) {
             CompositionLocalProvider(LocalContentColor provides colors.ink, content = content)

@@ -23,10 +23,7 @@ import com.wangzan101.mika.core.run.RunDeliveryIds
 import com.wangzan101.mika.core.run.RunId
 import com.wangzan101.mika.core.run.RunProvenance
 import com.wangzan101.mika.core.run.RunOrigin
-import com.wangzan101.mika.settings.FeatureFlags
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
@@ -247,14 +244,9 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
     val meter = store.meter(run.conversationId)
     run.job = scope.launch(meter) {
         center.markRunning(run)
-        // 定时任务没人在场,卡住了没人停:跑过设置里的最长运行时间就停下(默认不限制)
-        val limitMinutes = if (run.triggerWindowKey != null) FeatureFlags.get(service).triggerRunMinutes() else null
         val result = try {
             val prior = runCatching { store.turns(run.conversationId) }.getOrDefault(emptyList()).map(::withKeptState)
-            if (limitMinutes == null) run.execute(prior) else withTimeout(limitMinutes * 60_000L) { run.execute(prior) }
-        } catch (e: TimeoutCancellationException) {
-            if (limitMinutes != null) TaskState.Failed(tr(R.string.task_trigger_time_limit, limitMinutes), FailKind.TimeLimit)
-            else TaskState.Cancelled
+            run.execute(prior)
         } catch (e: CancellationException) {
             TaskState.Cancelled
         } catch (e: RemoteException) {

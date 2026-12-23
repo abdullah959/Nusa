@@ -16,7 +16,7 @@
     <string name="hide">إخفاء</string>
     <string name="show">إظهار</string>
     <string name="model_setup_title">إعداد نموذج</string>
-    <string name="model_setup_lead">يفكر Nusa بخدمة النماذج الخاصة بك. ابدأ بتوصيل مزوّد، ثم اختر نموذجًا لكل مهمة.</string>
+    <string name="model_setup_lead">يفكر Nusa بخدمة النماذج الخاصة بك. ابدأ بتوصيل مزوّد، وبعد توصيله يُختار النموذج الرئيسي تلقائيًا.</string>
     <string name="model_setup_onboarding_note">النموذج الرئيسي وحده مطلوب؛ يمكن تأجيل نموذج الرؤية.</string>
     <string name="model_kind">نوع واجهة API</string>
     <string name="model_base_url">عنوان URL الأساسي</string>
@@ -31,7 +31,6 @@
     <string name="model_key_website">احصل على مفتاح API</string>
     <string name="model_test_save">اختبار وحفظ</string>
     <string name="model_testing">جارٍ الاختبار…</string>
-    <string name="model_test_catalog_note">يجلب Nusa قائمة نماذج المزوّد ويحفظها. إن لم يكن هناك نموذج رئيسي بعد، يطلب من النموذج المقترح استدعاء أداة اختبار مرة واحدة، ولا يجعله رئيسيًا إلا إذا نجح ذلك.</string>
     <string name="next">التالي</string>
     <string name="model_failed">فشل الاتصال: %1$s</string>
     <string name="model_list_fail_auth">مفتاح API غير صالح أو لا يملك صلاحية</string>

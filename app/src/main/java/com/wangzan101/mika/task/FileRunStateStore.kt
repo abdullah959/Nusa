@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.core.run.RunId
 import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.run.RunPhase
@@ -17,7 +18,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.io.File
-import android.util.Log
 
 /** App 私有目录里的运行账本；每次转阶段后原子替换，异常重启不会把半份 JSON 当成记录。 */
 class FileRunStateStore(
@@ -50,7 +50,7 @@ class FileRunStateStore(
                 )
             }
         }.onFailure {
-            Log.e("MikaRunStore", "run store could not be read; preserving damaged file", it)
+            MikaLog.e("MikaRunStore", "run store could not be read; preserving damaged file", it)
             AtomicFiles.quarantine(file, AtomicFiles.Quarantine.CopyCorrupt)
             records.clear()
         }

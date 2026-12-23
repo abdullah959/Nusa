@@ -14,6 +14,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import kotlinx.coroutines.launch
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.animationsOff
 import com.wangzan101.mika.ui.theme.systemBarsFor
@@ -78,6 +79,15 @@ object FileViewer {
         val chooser = Intent.createChooser(intent, name)
         if (exclude.isNotEmpty()) chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, exclude.toTypedArray())
         start(context, chooser, tr(R.string.viewer_no_share_app))
+    }
+
+    /** 存到手机:复制一份进「下载/Mika」,别的 App 也能打开;完了提示一句。 */
+    fun saveToPhone(context: Context, uri: Uri, name: String) {
+        val app = context.applicationContext
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main).launch {
+            val ok = runCatching { com.wangzan101.mika.cap.sandbox.ShareExporter(app).exportUri(uri, name) }.isSuccess
+            Toast.makeText(app, tr(if (ok) R.string.viewer_saved_to_phone else R.string.viewer_save_failed), Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun mimeOf(context: Context, uri: Uri): String =

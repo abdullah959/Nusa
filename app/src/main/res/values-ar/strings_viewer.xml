@@ -17,4 +17,7 @@
     <string name="viewer_copied">تم النسخ</string>
     <string name="viewer_copied_part">تم النسخ (البداية فقط)</string>
     <string name="viewer_copy_failed">المحتوى كبير جدًا للنسخ</string>
+    <string name="viewer_save_to_phone">حفظ في الهاتف</string>
+    <string name="viewer_saved_to_phone">تم الحفظ في Download/Nusa</string>
+    <string name="viewer_save_failed">تعذّر الحفظ في الهاتف</string>
 </resources>

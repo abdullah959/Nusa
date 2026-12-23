@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="report_title">تقرير المهمة</string>
-    <string name="report_entry_hint">النتائج · التفاصيل · لقطات الشاشة</string>
     <string name="report_no_answer">لم يتم حفظ إجابة نهائية لهذه المهمة.</string>
     <string name="report_screens">لقطات الشاشة الرئيسية</string>
     <string name="report_view_step">الخطوة %1$d · فتح العرض</string>

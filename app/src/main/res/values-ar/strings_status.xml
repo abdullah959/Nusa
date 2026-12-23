@@ -15,12 +15,9 @@
     <string name="payment_address">العنوان: %1$s</string>
     <string name="state_on">مفعّل</string>
     <string name="state_off">متوقف</string>
-    <string name="state_not_running">لا يعمل</string>
     <string name="stop_summarizing">جارٍ إنهاء تلخيص ما تم…</string>
-    <string name="notifications_title">الإشعارات</string>
     <string name="channel_progress">تقدّم المهمة</string>
     <string name="channel_computer">الاتصال بالكمبيوتر</string>
-    <string name="notif_normal">عادي</string>
     <plurals name="notif_lowered">
         <item quantity="zero">لن يظهر %1$d في نافذة منبثقة</item>
         <item quantity="one">لن يظهر %1$d في نافذة منبثقة</item>
@@ -30,15 +27,6 @@
         <item quantity="other">لن يظهر %1$d في نافذة منبثقة</item>
     </plurals>
     <string name="state_turned_off">متوقف</string>
-    <string name="notif_heads_up">يظهر في نافذة منبثقة</string>
-    <string name="notif_quiet">في لوحة الإشعارات فقط</string>
-    <string name="notif_app_on">يمكن لـ Nusa إرسال الإشعارات</string>
-    <string name="notif_app_off">لا يمكن لـ Nusa إرسال الإشعارات، لذا لن ترى التقدّم أو التنبيهات</string>
-    <string name="notif_attention_when">عندما يلزم أن تتولى المهمة أو توافق أو تجيب</string>
-    <string name="notif_result_when">عند انتهاء المهمة</string>
-    <string name="notif_progress_when">أثناء تنفيذ المهمة، في لوحة الإشعارات دائمًا</string>
-    <string name="notif_footer">اضغط على عنصر لفتح إعدادات النظام الخاصة به وتغيير النوافذ المنبثقة والصوت.</string>
-    <string name="notif_not_popping">لا يظهر على الشاشة ويسهل تفويته. انقر لتشغيله</string>
     <string name="channel_result">نتائج المهام</string>
     <string name="heads_up_action">تفعيل</string>
     <string name="heads_up_title">لن تظهر إشعارات «%1$s» في نافذة منبثقة</string>
@@ -88,7 +76,7 @@
     <string name="explain_focus">يُنصح بـ Android 14 أو أحدث</string>
     <string name="explain_focus_body">في Android 12–13، قد يؤثر العمل في الخلفية على تركيز شاشتك: عندما يفتح Nusa تطبيقًا أو يمرر الشاشة الافتراضية، قد يفقد الحقل الذي تكتب فيه التركيز مؤقتًا ويحتاج إلى نقرة أخرى. ابتداءً من Android 14، للشاشة الافتراضية تركيزها الخاص. يعمل هذا الهاتف بنظام Android %1$s؛ وتظل المهام تعمل بشكل طبيعي.</string>
     <string name="explain_notif">السماح بالإشعارات</string>
-    <string name="explain_notif_body">بعد السماح بها، يظهر تقدّم المهام وتنبيهات «بحاجة إليك» في لوحة الإشعارات وعلى شاشة القفل. يعمل Nusa من دونها، لكنك لن ترى هذه التنبيهات.</string>
+    <string name="explain_notif_body">بعد السماح بها، يظهر تقدّم المهام وتنبيهات «يتطلب انتباهك» في لوحة الإشعارات وعلى شاشة القفل. يعمل Nusa من دونها، لكنك لن ترى هذه التنبيهات.</string>
     <string name="sandbox_command_prefix">"جارٍ العمل على الملفات: "</string>
     <string name="sandbox_script">جارٍ تشغيل نص برمجي</string>
     <string name="sandbox_online">متصل</string>

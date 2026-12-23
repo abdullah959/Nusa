@@ -32,30 +32,6 @@ import com.wangzan101.mika.ui.MarkdownText
 import com.wangzan101.mika.ui.Route
 
 @Composable
-internal fun TaskReportEntries(onReport: () -> Unit, onReplay: () -> Unit) {
-    val c = MikaTheme.colors
-    Column(Modifier.fillMaxWidth().padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth().clip(MikaShapes.Card).background(c.surface)
-            .clickable(onClick = onReport).padding(14.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(MikaIcons.Doc, null, Modifier.size(26.dp), tint = c.accent)
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.report_title), style = MikaType.BodyStrong, color = c.ink)
-                Text(stringResource(R.string.report_entry_hint), style = MikaType.Hint, color = c.ink2)
-            }
-            Icon(MikaIcons.Chevron, null, Modifier.size(16.dp), tint = c.ink3)
-        }
-        Row(Modifier.fillMaxWidth().clip(MikaShapes.Card).clickable(onClick = onReplay)
-            .heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(MikaIcons.Route, null, Modifier.size(18.dp), tint = c.accent)
-            Text(stringResource(R.string.playback_title), Modifier.weight(1f), style = MikaType.Caption, color = c.accent)
-            Icon(MikaIcons.Chevron, null, Modifier.size(16.dp), tint = c.ink3)
-        }
-    }
-}
-
-@Composable
 internal fun rememberReport(vm: TaskReportViewModel): Pair<Boolean, TaskReport?> {
     var loaded by remember(vm) { mutableStateOf(false) }
     var report by remember(vm) { mutableStateOf<TaskReport?>(null) }

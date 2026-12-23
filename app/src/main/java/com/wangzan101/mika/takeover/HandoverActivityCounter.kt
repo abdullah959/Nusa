@@ -3,9 +3,6 @@ package com.wangzan101.mika.takeover
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 
-/** 交回那一刻用户在主屏上做过的事:操作次数和停在哪个页面(取不到为 null)。[url] 是网页接管交回时的最终地址,App 接管为 null。 */
-data class HandoverActivity(val inputCount: Int, val stoppedAt: String?, val url: String? = null)
-
 /**
  * 接管期间数用户在主屏上对 [packageName] 的点击、输入、滚动次数;一次滑动会连着发很多滚动事件,
  * 间隔不到 [MERGE_MS] 的算同一次;同一个输入框连着的文字变化同理。一串连发最长算 [BURST_CAP_MS],

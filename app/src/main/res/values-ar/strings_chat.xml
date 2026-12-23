@@ -13,7 +13,7 @@
     <string name="chat_example_group_summary">افتح WhatsApp ولخّص رسائل اليوم غير المقروءة، مع إبراز كل ما يحتاج إلى ردي.</string>
     <string name="chat_example_alarms">اضبط المنبهات للساعة 9:40 و9:50 و10:00 صباح الغد.</string>
     <string name="chat_example_replace_title">استبدال المسودة الحالية؟</string>
-    <string name="chat_example_replace_body">ستستبدل المهمة المقترحة ما كتبته بالفعل.</string>
+    <string name="chat_example_replace_body">ستستبدل هذه المهمة ما كتبته بالفعل.</string>
     <string name="chat_example_replace_action">استبدال المسودة</string>
     <string name="recommendations_title">المهام المحفوظة</string>
     <string name="recommendations_drag">اسحب لتغيير الترتيب</string>
@@ -22,21 +22,21 @@
     <string name="recommendations_move_down">نقل لأسفل</string>
     <string name="recommendations_add">إضافة مهمة</string>
     <string name="recommendations_edit">تعديل مهمة</string>
-    <string name="recommendations_empty">لا توجد مهام مقترحة</string>
+    <string name="recommendations_empty">لا توجد مهام محفوظة</string>
     <string name="recommendations_title_label">العنوان</string>
     <string name="recommendations_prompt_label">النص</string>
     <string name="recommendations_delete">حذف</string>
-    <string name="recommendations_delete_title">حذف هذه المهمة المقترحة؟</string>
+    <string name="recommendations_delete_title">حذف هذه المهمة المحفوظة؟</string>
     <string name="recommendations_delete_body">لن تظهر بعد ذلك في الشاشة الرئيسية.</string>
     <string name="recommendations_save_failed">تعذر الحفظ. حاول مرة أخرى.</string>
     <string name="recommendations_title_required">أدخل عنوانًا</string>
     <string name="recommendations_prompt_required">أدخل النص</string>
     <string name="recommendations_too_long">العنوان أو النص طويل جدًا</string>
-    <string name="recommendations_too_many">يمكنك حفظ %1$d مهمة مقترحة كحد أقصى</string>
+    <string name="recommendations_too_many">يمكنك حفظ %1$d مهمة كحد أقصى</string>
     <string name="recommendations_unreadable">تعذرت قراءة المهام المحفوظة، لذا لا يمكن تعديلها الآن.</string>
     <string name="recommendations_reset">مسح والبدء من جديد</string>
     <string name="recommendations_reset_body">سيُستبدل الملف غير المقروء بقائمة فارغة.</string>
-    <string name="recommendations_footer">في محادثة جديدة، اضغط مهمة لوضع نصها في حقل الإدخال. لن يُرسل تلقائيًا.</string>
+    <string name="recommendations_footer">اضغط على مهمة لفتح محادثة جديدة وهي في خانة الكتابة، ثم أرسلها عندما تكون جاهزًا. للتعديل أو الحذف أو إعادة الترتيب، اضغط «تعديل».</string>
     <string name="share_draft_replace_body">سيستبدل المحتوى المشارَك المسودة الحالية.</string>
     <string name="chat_working_on">جارٍ العمل على %1$s</string>
     <string name="chat_working">جارٍ العمل</string>
@@ -45,15 +45,6 @@
     <string name="chat_waiting_for_you">بانتظارك</string>
     <string name="chat_paused">متوقف مؤقتًا</string>
     <string name="chat_queued">في قائمة الانتظار</string>
-    <plurals name="chat_earlier_steps">
-        <item quantity="zero">لا توجد خطوات سابقة (%1$d)</item>
-        <item quantity="one">خطوة سابقة واحدة (%1$d)</item>
-        <item quantity="two">خطوتان سابقتان (%1$d)</item>
-        <item quantity="few">%1$d من الخطوات السابقة</item>
-        <item quantity="many">%1$d خطوة سابقة</item>
-        <item quantity="other">%1$d خطوة سابقة</item>
-    </plurals>
-    <string name="chat_background_note">يعمل في الخلفية — واصل استخدام هاتفك. انقر على العرض المصغّر لتكبيره.</string>
     <string name="chat_placeholder_busy">أضف تفاصيل أو عدّلها…</string>
     <string name="chat_placeholder_answer">أجب عن سؤال Nusa</string>
     <string name="chat_placeholder_more">أضف مزيدًا من التفاصيل…</string>
@@ -63,19 +54,11 @@
     <string name="chat_menu">القائمة</string>
     <string name="personal_history_title">المساعد الشخصي</string>
     <string name="chat_new">محادثة جديدة</string>
-    <string name="chat_expand_steps">عرض الخطوات</string>
     <string name="chat_view_process">عرض ما حدث</string>
     <string name="chat_unlock_body">هاتفك مقفل. ستتابع Nusa العمل بعد إلغاء قفله.</string>
-    <string name="chat_input_body">%1$s\nانقر على خيار أو اكتب أدناه. %2$s</string>
     <string name="chat_refuse">رفض</string>
     <string name="chat_allow_once">السماح هذه المرة</string>
     <string name="chat_continue">متابعة</string>
-    <string name="chat_not_done">لم يكتمل</string>
-    <string name="chat_stopped">تم الإيقاف.</string>
-    <string name="chat_resume_checkpoint">المتابعة من نقطة التوقف</string>
-    <string name="chat_restart_task">البدء من جديد</string>
-    <string name="chat_resume_request">تابع من نقطة التوقف: %1$s</string>
-    <string name="chat_restart_request">ابدأ من جديد: %1$s</string>
     <string name="chat_open">فتح</string>
     <string name="chat_stop">إيقاف</string>
     <string name="chat_send">إرسال</string>
@@ -228,14 +211,6 @@
     <string name="step_declined_not_requested">لم يُكتب: هذه الرسالة لم تطلب التذكّر</string>
     <string name="step_number">الخطوة %1$d</string>
     <string name="source_label">المصدر</string>
-    <plurals name="screenshots">
-        <item quantity="zero">لا توجد لقطات شاشة (%1$d)</item>
-        <item quantity="one">لقطة شاشة واحدة (%1$d)</item>
-        <item quantity="two">لقطتا شاشة (%1$d)</item>
-        <item quantity="few">%1$d من لقطات الشاشة</item>
-        <item quantity="many">%1$d لقطة شاشة</item>
-        <item quantity="other">%1$d لقطة شاشة</item>
-    </plurals>
     <string name="attach_add">إضافة مرفق</string>
     <string name="attach_blocked_running">لا يمكن إضافة مرفقات أثناء تشغيل المهمة — بدّل إلى وضع الانتظار أولاً</string>
     <string name="attach_camera">الكاميرا</string>
@@ -308,6 +283,8 @@
     <string name="chat_usage_view_details">عرض استخدام الرموز</string>
     <string name="chat_select_hint">اضغط مطولًا على النص لتحديده</string>
     <string name="chat_quote_remove">إزالة الاقتباس</string>
+    <string name="chat_quote_note_hint">أضف ملاحظة</string>
+    <string name="chat_quote_select">اقتباس وتعليق</string>
     <string name="chat_quoting_mika">اقتباس من Nusa: %1$s</string>
     <string name="chat_quoting_you">اقتباس منك: %1$s</string>
     <string name="chat_edit_message">تعديل الرسالة</string>
@@ -318,10 +295,9 @@
     <string name="pip_back">الرجوع على الشاشة الافتراضية</string>
     <string name="pip_reopen">عرض الشاشة</string>
     <string name="pip_closed_needs_you">تتطلب تدخّلك</string>
-    <string name="pip_closed_hint">أُغلقت لهذه المهمة. انقر على «عرض الشاشة» أسفل اليمين، أو افتح «الشاشات في الخلفية» من القائمة الجانبية.</string>
+    <string name="pip_closed_hint">أُغلقت لهذه المهمة. انقر على «عرض الشاشة» أسفل اليمين لرؤيتها مجددًا.</string>
     <string name="chat_task_cost_estimate">حوالي %1$s</string>
     <string name="chat_task_cost_partial">%1$s (جزئيًا)</string>
-    <string name="chat_task_cost_unavailable">تعذّر تقدير التكلفة</string>
     <string name="follow_up_steer">توجيه</string>
     <string name="follow_up_queue">انتظار</string>
     <string name="follow_up_queue_hint">تبدأ بعد انتهاء المهمة الحالية</string>
@@ -357,7 +333,6 @@
     <string name="chat_example_schedule_title">اضبط تذكيرًا يوميًا</string>
     <string name="chat_example_pdf">لخّص ملف PDF الذي سأرسله في ملخص قصير</string>
     <string name="chat_example_schedule">كل صباح في الثامنة، ذكّرني بمراجعة الطقس</string>
-    <string name="chat_empty_value">قل جملة واحدة، وMika ينجز الأمر</string>
     <string name="saved_task_save">حفظ كمهمة</string>
     <string name="task_field_add">فراغ تملؤه في كل مرة</string>
     <string name="task_field_hint">مثلاً «المدينة»: في كل مرة تستخدم هذه المهمة تُسأل أولاً عمّا تملؤه.</string>
@@ -369,6 +344,11 @@
     <string name="chat_audio">الصوت</string>
     <string name="chat_audio_play">تشغيل</string>
     <string name="chat_audio_stop">إيقاف</string>
+    <string name="chat_auto_read">القراءة التلقائية في هذه المحادثة</string>
+    <string name="chat_auto_read_default">اتباع الإعداد الافتراضي</string>
+    <string name="chat_auto_read_on">تشغيل</string>
+    <string name="chat_auto_read_off">إيقاف</string>
+    <string name="chat_stop_reading">إيقاف القراءة</string>
     <string name="plus_clipboard">الحافظة</string>
     <string name="plus_sub_teach">أظهرها مرة واحدة ليتعلّمها Nusa</string>
     <string name="plus_skills_empty">لا توجد مهارات شخصية بعد. المهارات التي يتعلّمها Nusa من المهام المكتملة ستظهر هنا.</string>
@@ -386,12 +366,8 @@
     <string name="chat_idea_screenshot">اعثر على آخر لقطة شاشة</string>
     <string name="chat_idea_meeting">أضف اجتماعًا غدًا الساعة 3 مساءً</string>
     <!-- 空对话推广卡上的一句话说明;完整提示词点了才填进输入框 -->
-    <string name="chat_example_github_star_blurb">ادعم مشروع Nusa مفتوح المصدر</string>
-    <string name="chat_example_follow_blurb">تابع المطوّر وانضم إلى المحادثة</string>
-    <string name="chat_example_group_summary_blurb">ملخّص رسائل اليوم غير المقروءة في سطر</string>
     <string name="chat_example_share_title">شارك Nusa مع صديق</string>
-    <string name="chat_example_share_blurb">انصح به من سيستفيد منه</string>
-    <string name="chat_example_share">شارك رابط مشروع Mika https://github.com/wangzan101/mika مع صديق، وأخبره أنه يستطيع تشغيل الهاتف نيابةً عنه.</string>
+    <string name="chat_example_share">شارك رابط مشروع Nusa https://github.com/wangzan101/mika مع صديق، وأخبره أنه يستطيع تشغيل الهاتف نيابةً عنه.</string>
     <string name="chat_video">فيديو</string>
     <string name="chat_video_play">تشغيل</string>
     <string name="chat_editing_message">جارٍ تعديل الرسالة</string>
@@ -408,4 +384,9 @@
     <string name="recommendations_edit_list">تعديل</string>
     <string name="drawer_nav_drag_hint">اضغط مطولاً لإعادة الترتيب</string>
     <string name="drawer_update">تحديث</string>
+    <string name="plus_no_attach">لا يمكن لهذا الهاتف إرسال الصور والملفات: بيئة التشغيل التي يستخدمها Nusa للملفات تدعم هواتف ARM بمعمارية 64 بت فقط.</string>
+    <string name="chat_source_mcp">من الكمبيوتر</string>
+    <string name="chat_source_via">عبر %1$s</string>
+    <string name="chat_source_channel">من قناة مراسلة</string>
+    <string name="chat_source_trigger">مهمة مجدولة</string>
 </resources>

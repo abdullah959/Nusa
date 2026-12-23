@@ -59,7 +59,11 @@ import com.wangzan101.mika.memory.ui.SkillsUi
  * Mika 自己起草的技能直接进来试用,不等确认。
  */
 @Composable
-internal fun SkillsSection(vm: MemoryViewModel, ui: SkillsUi, onImport: () -> Unit = {}) {
+internal fun SkillsSection(
+    vm: MemoryViewModel, ui: SkillsUi, onImport: () -> Unit = {},
+    /** 打开「教 Mika」(和侧栏同一个教学页);为空时不显示这一行。 */
+    onTeach: (() -> Unit)? = null,
+) {
     var viewing by remember { mutableStateOf<String?>(null) }
     var acting by remember { mutableStateOf<SkillRow?>(null) }
     var editingSkill by remember { mutableStateOf<SkillRow?>(null) }
@@ -82,6 +86,11 @@ internal fun SkillsSection(vm: MemoryViewModel, ui: SkillsUi, onImport: () -> Un
                 }
                 SkillBody(s, expanded = viewing == s.id)
             }
+        }
+        // 得到技能的两种办法放在一起:自己教一遍,或者导入现成的
+        onTeach?.let {
+            ListRow(MikaIcons.Hand, stringResource(R.string.teach_title), stringResource(R.string.skills_teach_sub),
+                onClick = it, modifier = Modifier.testTag("skills-teach")) { RowChevron() }
         }
         ListRow(MikaIcons.Plus, stringResource(R.string.skills_import), titleColor = MikaTheme.colors.ink, tone = TileTone.Accent, onClick = onImport,
             modifier = Modifier.testTag("skills-import")) { RowChevron() }

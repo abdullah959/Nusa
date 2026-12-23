@@ -41,7 +41,7 @@ internal fun VoiceFallbackSection(
     val primaryModel = snapshot.models.firstOrNull { it.serviceId == primary.serviceId && it.id == primary.modelId } ?: return
     if (!VoiceFallbacks.eligible(primaryModel, capability)) return
 
-    val options = voiceOptions(capability, snapshot, providers)
+    val options = voiceOptions(capability, snapshot, providers, fallbacks = chain)
     val label = stringResource(if (capability == VoiceCapability.STT) R.string.voice_hub_stt else R.string.voice_hub_tts)
     var picking by rememberSaveable(capability.name) { mutableStateOf<Int?>(null) }
 

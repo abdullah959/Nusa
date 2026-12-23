@@ -24,15 +24,13 @@ internal fun failureText(code: FailureCode): String = when (code) {
     FailureCode.NoAnswer -> tr(R.string.task_fail_no_answer)
     FailureCode.ToolCallAsText -> tr(R.string.task_fail_tool_call_as_text)
     is FailureCode.ModelException -> tr(R.string.task_fail_model_exception, code.detail)
-    is FailureCode.GuardStop -> tr(R.string.task_fail_guard_stop, code.code, guardWhy(code.why))
+    is FailureCode.GuardStop -> tr(R.string.task_fail_guard_stop, code.code.wire, guardWhy(code.why))
     is FailureCode.ModelAuth ->
         if (code.status <= 0 && code.detail.isEmpty()) tr(R.string.task_fail_auth)
         else tr(R.string.task_fail_auth_detail, code.status, code.detail.ifEmpty { "—" },
             code.model.ifEmpty { tr(R.string.task_fail_current_model) })
     FailureCode.IllegalHeader -> tr(R.string.task_fail_illegal_header)
     FailureCode.QuotaExceeded -> tr(R.string.task_fail_quota)
-    is FailureCode.TaskBudget -> tr(R.string.task_fail_task_budget, code.limit)
-    is FailureCode.DailyBudget -> tr(R.string.task_fail_daily_budget, code.provider, code.limit)
     FailureCode.ProactiveBudget -> tr(R.string.task_fail_proactive_budget)
     is FailureCode.ModelNotFound -> {
         val check = tr(if (code.model.isEmpty()) R.string.task_fail_check_generic else R.string.task_fail_check_named)
@@ -85,13 +83,12 @@ internal fun failureText(code: FailureCode): String = when (code) {
 
 private fun guardWhy(why: GuardWhy): String = tr(
     when (why) {
-        GuardWhy.RepeatingAction -> R.string.task_fail_guard_repeating
         GuardWhy.NoProgressUnresponsive -> R.string.task_fail_guard_unresponsive
         GuardWhy.NoProgress -> R.string.task_fail_guard_no_progress
+        GuardWhy.Circling -> R.string.task_fail_guard_circling
         GuardWhy.ReadLoop -> R.string.task_fail_guard_read_loop
         GuardWhy.TooManyFailures -> R.string.task_fail_guard_failures
         GuardWhy.SandboxLoop -> R.string.task_fail_guard_sandbox_loop
-        GuardWhy.Other -> R.string.task_fail_guard_other
     },
 )
 

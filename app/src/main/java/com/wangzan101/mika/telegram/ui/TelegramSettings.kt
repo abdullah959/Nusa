@@ -97,7 +97,6 @@ fun TelegramSettingsScreen(runtime: TelegramRuntime, onBack: () -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val state by runtime.state.collectAsState()
-    val allowUnlock by runtime.allowUnlock.collectAsState()
     val scope = rememberCoroutineScope()
     val c = MikaTheme.colors
 
@@ -178,23 +177,6 @@ fun TelegramSettingsScreen(runtime: TelegramRuntime, onBack: () -> Unit) {
             } catch (e: Exception) {
                 setupError = e.message?.takeIf { it.isNotBlank() } ?: verifyFailedText
                 verifying = false
-            }
-        }
-    }
-
-    fun changeUnlockAllowed(allowed: Boolean) {
-        if (actionBusy || verifying || pairing != null) return
-        actionBusy = true
-        actionFeedback = null
-        scope.launch {
-            try {
-                withContext(Dispatchers.IO) { runtime.setUnlockAllowed(allowed) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                actionFeedback = actionFailedText to false
-            } finally {
-                actionBusy = false
             }
         }
     }
@@ -362,14 +344,7 @@ fun TelegramSettingsScreen(runtime: TelegramRuntime, onBack: () -> Unit) {
         } else {
             val boundAccount = account!!
             GroupLabel(stringResource(R.string.telegram_connection))
-            GroupCard(
-                note = stringResource(
-                    R.string.telegram_allow_unlock_foot,
-                    stringResource(R.string.mcp_title),
-                    stringResource(R.string.mcp_advanced),
-                    stringResource(R.string.device_access_title),
-                ),
-            ) {
+            GroupCard {
                 val receiving = state !is ChannelConnectionState.Off && state !is ChannelConnectionState.NeedsBinding
                 ListRow(
                     MikaIcons.Message,
@@ -393,18 +368,6 @@ fun TelegramSettingsScreen(runtime: TelegramRuntime, onBack: () -> Unit) {
                     }),
                 ) {
                     MikaSwitch(receiving, null, Modifier.testTag("telegram-enabled"), enabled = !actionBusy)
-                }
-                ListRow(
-                    MikaIcons.Key,
-                    stringResource(R.string.telegram_allow_unlock),
-                    note = stringResource(R.string.telegram_allow_unlock_sub),
-                ) {
-                    MikaSwitch(
-                        allowUnlock,
-                        ::changeUnlockAllowed,
-                        Modifier.testTag("telegram-allow-unlock"),
-                        enabled = !actionBusy,
-                    )
                 }
                 ListRow(MikaIcons.Spark, stringResource(R.string.telegram_bot_label)) {
                     RowValue("@${boundAccount.botUsername}")

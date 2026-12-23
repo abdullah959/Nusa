@@ -4,6 +4,7 @@ import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.voice.model.ProviderVoiceOffers
 import com.wangzan101.mika.voice.model.RealtimeProtocol
 import com.wangzan101.mika.voice.model.SttProtocol
+import com.wangzan101.mika.voice.model.SttSelection
 import com.wangzan101.mika.voice.model.SttSelectionController
 import com.wangzan101.mika.voice.model.TtsProtocol
 import com.wangzan101.mika.voice.model.TtsSelectionController
@@ -42,12 +43,21 @@ data class VoiceOption(
     val offer: VoiceModel? = null,
 )
 
-/** Every model that can do [capability]: the catalog's first, then what connected chat accounts offer on their own. */
-fun voiceOptions(capability: VoiceCapability, snapshot: VoiceCatalogSnapshot, providers: List<Provider>): List<VoiceOption> {
+/** Keep guessed models visible only where they are already selected, including the displayed fallback chain. */
+fun voiceOptions(
+    capability: VoiceCapability, snapshot: VoiceCatalogSnapshot, providers: List<Provider>,
+    selectionOverride: VoiceModelRef? = null, fallbacks: List<VoiceModelRef> = emptyList(),
+): List<VoiceOption> {
+    val selected = selectionOverride ?: when (capability) {
+        VoiceCapability.STT -> (snapshot.selections.stt as? SttSelection.Model)?.ref
+        VoiceCapability.TTS -> snapshot.selections.tts
+        VoiceCapability.REALTIME -> snapshot.selections.realtime
+    }
     val byProvider = providers.associateBy { it.id }
     val catalog = snapshot.models.filter { it.supports(capability) }.mapNotNull { model ->
-        val service = snapshot.services.firstOrNull { it.id == model.serviceId } ?: return@mapNotNull null
         val ref = VoiceModelRef(model.serviceId, model.id, capability)
+        if (model.guessed && ref != selected && ref !in fallbacks) return@mapNotNull null
+        val service = snapshot.services.firstOrNull { it.id == model.serviceId } ?: return@mapNotNull null
         val source = when (val account = service.account) {
             is VoiceAccount.ExistingProvider -> VoiceSource.ChatAccount(byProvider[account.providerId]?.name ?: service.name)
             else -> when {
@@ -94,7 +104,7 @@ internal fun VoiceModel.traits(capability: VoiceCapability): List<VoiceTrait> = 
         else -> listOf(VoiceTrait.WholeRead)
     }
     VoiceCapability.REALTIME -> when (realtime?.protocol) {
-        RealtimeProtocol.VolcDuplex, RealtimeProtocol.OpenAiRealtime -> listOf(VoiceTrait.Interruptible)
+        RealtimeProtocol.VolcDuplex, RealtimeProtocol.OpenAiRealtime, RealtimeProtocol.GeminiLive -> listOf(VoiceTrait.Interruptible)
         null -> emptyList()
     }
 }

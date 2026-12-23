@@ -1,6 +1,6 @@
 package com.wangzan101.mika.task
 
-import android.util.Log
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.cap.phone.shell.AppsAfterTask
 import com.wangzan101.mika.core.screen.uistate.AfterTaskMarks
 import com.wangzan101.mika.shell.IMikaShell
@@ -35,7 +35,7 @@ internal object AppsAfterTaskEnd {
         val result = try {
             shell.finishDisplay(displayId, keep, close)
         } catch (t: Throwable) {
-            Log.w(TAG, "finishDisplay failed; apps close with the display", t)
+            MikaLog.w(TAG, "finishDisplay failed; apps close with the display", t)
             null
         }
         val outcome = if (result == null) Outcome(emptyList(), emptyList(), "closed with the display (helper did not sort them)")

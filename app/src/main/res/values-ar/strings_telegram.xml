@@ -43,9 +43,6 @@
 
     <string name="telegram_connection">الاتصال</string>
     <string name="telegram_receive">استقبال رسائل Telegram</string>
-    <string name="telegram_allow_unlock">السماح بفتح القفل عن بُعد</string>
-    <string name="telegram_allow_unlock_sub">متوقف افتراضياً. إذا كان هاتفك مقفلاً عند مراسلة Nusa في Telegram، يسمح لها بإيقاظ الشاشة وفتحها برمز PIN أو كلمة المرور المحفوظة.</string>
-    <string name="telegram_allow_unlock_foot">احفظ رمز PIN أو كلمة مرور قفل الشاشة في %1$s › %2$s › %3$s قبل تفعيل فتح القفل عن بُعد.</string>
     <string name="telegram_bot_label">البوت</string>
     <string name="telegram_owner_label">المالك المربوط</string>
     <string name="telegram_test_send">إرسال اختبار</string>
@@ -61,7 +58,7 @@
     <string name="telegram_cap_text">المهام النصية والردود المتتابعة</string>
     <string name="telegram_cap_images">إرسال واستقبال الصور</string>
     <string name="telegram_cap_long_replies">تقسيم الردود الطويلة تلقائيًا (أكثر من 4096 حرفًا)</string>
-    <string name="telegram_cap_phone">أتمتة الهاتف وفتح القفل عن بُعد</string>
+    <string name="telegram_cap_phone">مهام الهاتف عن بُعد</string>
     <string name="telegram_footer">الدردشات الخاصة: هنا يستطيع حسابك المقترن في Telegram فقط التحدث مع Nusa. تُتجاهل المجموعات والآخرون ما لم تشغّل «الخوادم والمجموعات».</string>
 
     <string name="telegram_notif_title">Nusa Telegram نشط</string>

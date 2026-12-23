@@ -22,7 +22,6 @@ data class TaskModelSnapshot(
     val light: ChatModel?,
     val vision: ChatModel?,
     val mainFallbacks: List<ChatModel> = emptyList(),
-    val mainProviderIds: List<String?> = emptyList(),
     val lightFallbacks: List<ChatModel> = emptyList(),
     val visionFallbacks: List<ChatModel> = emptyList(),
     val retestProvider: Provider? = null,
@@ -46,13 +45,12 @@ data class TaskModelSnapshot(
         ): TaskModelSnapshot =
             synchronized(store) {
                 val choices = store.effectiveRoles(mainOverride, mainEffort)
-                val (mainFallbacks, fallbackProviders) = store.mainFallbackChain(session, mainOverride, mainEffort)
+                val mainFallbacks = store.mainFallbackChain(session, mainOverride, mainEffort)
                 TaskModelSnapshot(
                     main = store.primaryModelFor(ModelRole.Main, session, mainOverride, mainEffort),
                     light = store.primaryModelFor(ModelRole.Light, session, mainOverride, mainEffort),
                     vision = store.primaryModelFor(ModelRole.Vision, session, mainOverride, mainEffort),
                     mainFallbacks = mainFallbacks.toList(),
-                    mainProviderIds = (listOf(store.mainProviderId(mainOverride)) + fallbackProviders).toList(),
                     lightFallbacks = store.lightFallbackChain(session, mainOverride, mainEffort).toList(),
                     visionFallbacks = store.visionFallbackChain(session, mainOverride, mainEffort).toList(),
                     retestProvider = store.untestedMainProvider(mainOverride),

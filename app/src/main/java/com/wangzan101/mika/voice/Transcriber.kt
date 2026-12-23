@@ -2,7 +2,7 @@ package com.wangzan101.mika.voice
 
 import com.wangzan101.mika.core.model.ModelError
 import com.wangzan101.mika.core.model.ModelHttp
-import com.wangzan101.mika.core.model.headerOrReject
+import com.wangzan101.mika.core.model.withHeaders
 import com.wangzan101.mika.settings.Provider
 import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.voice.model.RetiredVoiceModels
@@ -54,7 +54,7 @@ class Transcriber(
                     .addFormDataPart("model", sent)
                     .apply { if (!language.isNullOrBlank()) addFormDataPart(languageField(sent), language) }
                     .build()
-                builder("$base/audio/transcriptions", key, gemini).post(body).build()
+                Request.Builder().url("$base/audio/transcriptions").post(body).build()
             }
             TranscribeMethod.ChatInputAudio, TranscribeMethod.ChatInputAudioUri, TranscribeMethod.ChatInputAudioOnly -> {
                 val data = if (method == TranscribeMethod.ChatInputAudio) base64(wav) else "data:$mime;base64,${base64(wav)}"
@@ -77,7 +77,7 @@ class Transcriber(
                         })
                     })
                 }
-                builder("$base/chat/completions", key, gemini).post(payload.toString().toRequestBody(JSON)).build()
+                Request.Builder().url("$base/chat/completions").post(payload.toString().toRequestBody(JSON)).build()
             }
             TranscribeMethod.GeminiInline -> {
                 val payload = buildJsonObject {
@@ -93,22 +93,16 @@ class Transcriber(
                     })
                 }
                 // 和对话适配器一样:/v1beta 在这里补上;地址末尾已带的(语音服务自带的地址)先去掉,免得重复
-                builder("${base.removeSuffix("/v1beta")}/v1beta/models/$model:generateContent", key, gemini).post(payload.toString().toRequestBody(JSON)).build()
+                Request.Builder().url("${base.removeSuffix("/v1beta")}/v1beta/models/$model:generateContent").post(payload.toString().toRequestBody(JSON)).build()
             }
         }
-        val reply = ModelHttp.send(http, request)
+        val authHeader = if (gemini) "x-goog-api-key" else "Authorization"
+        val reply = ModelHttp.send(http, request.withHeaders(headers, key, authHeader))
         if (!reply.ok) {
             throw if (gemini) ModelHttp.geminiError(reply.status, reply.retryAfter, reply.body, model)
             else ModelHttp.openAiError(reply.status, reply.retryAfter, reply.body, model)
         }
         return parse(method, reply.body)
-    }
-
-    private fun builder(url: String, key: String?, gemini: Boolean): Request.Builder = Request.Builder().url(url).apply {
-        headers.forEach { (k, v) -> headerOrReject(k, v) }
-        if (!key.isNullOrEmpty()) {
-            if (gemini) headerOrReject("x-goog-api-key", key) else headerOrReject("Authorization", "Bearer $key")
-        }
     }
 
     private fun parse(method: TranscribeMethod, body: String): String {

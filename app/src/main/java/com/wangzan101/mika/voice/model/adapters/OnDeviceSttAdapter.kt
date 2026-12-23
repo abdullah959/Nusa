@@ -1,6 +1,7 @@
 package com.wangzan101.mika.voice.model.adapters
 
 import android.content.Context
+import com.wangzan101.mika.i18n.AppLanguage
 import com.wangzan101.mika.voice.FailedSession
 import com.wangzan101.mika.voice.PcmRecorder
 import com.wangzan101.mika.voice.ProviderSpeech
@@ -19,6 +20,7 @@ import com.wangzan101.mika.voice.ondevice.OnDeviceEngines
 import com.wangzan101.mika.voice.ondevice.OnDeviceLanguage
 import com.wangzan101.mika.voice.ondevice.OnDeviceSttException
 import com.wangzan101.mika.voice.ondevice.OnDeviceTimeout
+import com.wangzan101.mika.voice.ondevice.UyghurSpeechText
 import com.wangzan101.mika.voice.ondevice.VoicePackCatalog
 import com.wangzan101.mika.voice.ondevice.VoicePackEntry
 import com.wangzan101.mika.voice.ondevice.VoicePackStore
@@ -86,9 +88,12 @@ class OnDeviceSttAdapter(
                 val engine = engines.engine(pack)
                 val budget = budgetMs(pcm.size)
                 // 原生解码在 OnDeviceEngines 里单独跑,这里到点就能返回,不等它
-                withTimeoutOrNull(budget) { engine.transcribe(pcm, code) }
+                val text = withTimeoutOrNull(budget) { engine.transcribe(pcm, code) }
                     // 记成本机失败,不是网络超时:慢机器上不该显示「连不上」
                     ?: throw VoiceModelError.OnDeviceFailed("On-device recognition took longer than $budget ms")
+                // the models write Uyghur in the Arabic script; the Latin interface (including system-following ug-Latn) gets Latin letters
+                val shown = runCatching { AppLanguage.resolved(context) }.getOrNull()
+                if (shouldTransliterateUyghur(code, shown)) UyghurSpeechText.toLatin(text) else text
             } catch (e: OnDeviceSttException) {
                 throw mapped(e, entry)
             } catch (e: VoiceModelError) {
@@ -133,3 +138,7 @@ class OnDeviceSttAdapter(
     private fun installed(entry: VoicePackEntry): InstalledVoicePack =
         store.installedAny(entry) ?: throw VoiceModelError.PackMissing(entry.id)
 }
+
+/** Whether recognition output for [code] is Arabic-script Uyghur while the effective interface language is Latin Uyghur. */
+internal fun shouldTransliterateUyghur(code: String?, language: AppLanguage?): Boolean =
+    code == "ug" && language == AppLanguage.UyghurLatin

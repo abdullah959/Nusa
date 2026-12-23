@@ -2,6 +2,7 @@ package com.wangzan101.mika.task
 
 import com.wangzan101.mika.core.agent.RetryingChatModel
 import com.wangzan101.mika.diag.MikaLog
+import android.content.Context
 import android.os.Build
 import android.util.Log
 import android.view.Display
@@ -22,7 +23,7 @@ import com.wangzan101.mika.core.run.RunInput
 import com.wangzan101.mika.core.run.RunOrigin
 import com.wangzan101.mika.core.tool.HandBack
 import com.wangzan101.mika.settings.FeatureFlags
-import com.wangzan101.mika.takeover.HandoverActivity
+import com.wangzan101.mika.core.tool.HandoverActivity
 import com.wangzan101.mika.takeover.HandoverActivityCounter
 import com.wangzan101.mika.takeover.Takeover
 import com.wangzan101.mika.takeover.TakeoverPort
@@ -54,7 +55,7 @@ internal fun TaskRun.stepGate(ph: RunPhone, taskGate: TaskGate, surface: () -> S
 }
 
 internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: RunPhone, taskGate: TaskGate, mem: RunMemory, rec: RunRecord, pr: RunPrompt, web: LazyWebPort?, t: RunTools, priorTurns: List<Turn>): AgentLoop {
-    var runStore by a::runStore
+    var runRecords by a::runRecords
     var dispatcher by a::dispatcher
     var mcpEvents by a::mcpEvents
     var liveFeed by a::liveFeed
@@ -78,7 +79,6 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
     val basePrompt = pr.basePrompt
     val personaLabel = pr.personaLabel
     val runSpec = pr.runSpec
-    val runApproval = t.runApproval
     val promptHook = t.promptHook
     val tools = t.tools
 
@@ -91,9 +91,8 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         }
     } else null
 
-    // 主模型及备援服务商都来自开局那一份快照；运行中改设置只影响下一次任务。
+    // 主模型的备援来自开局那一份快照；运行中改设置只影响下一次任务。
     val chainModels = m.mainFallbacks
-    val chainProviderIds = m.mainProviderIds
     val agent = AgentLoop(
         model, tools,
         basePrompt,
@@ -116,11 +115,11 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         // preserve that read-only protocol instead of requiring a finish_task tool call.
         explicitTaskCompletion = !conditionCheck,
         inputTimeoutMs = TaskService.INPUT_TIMEOUT_MS,
-        // 询问 / 自主:询问时只有花钱的一步先问(有确认关卡和 request_confirmation);自主时连付款也不问。
+        // 询问 / 自主:询问时付款、打电话、卸载清空先问(确认关卡和 request_confirmation);自主时这些也不问。
         // 开工时询问、中途换成自主的,下一步起不再问;开工时自主的,换成询问留给下一个任务
-        confirmations = runApproval.gate(),
-        approvals = runApproval,
-        autonomous = runApproval.startedAutonomous,
+        confirmations = t.runApproval.gate(),
+        approvals = t.runApproval,
+        autonomous = t.runApproval.startedAutonomous,
         deskNote = brief,
         deskWords = withContext(Dispatchers.IO) {
             val store = com.wangzan101.mika.chat.ConversationStore.shared(service)
@@ -133,7 +132,7 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
         selfPackage = service.packageName,
         flags = speed,
         // 只在 lightSteps 打开、轻量模型能调工具且与主模型不是同一份配置或同一个模型组时生效
-        modelFallbacks = chainModels, modelChainProviderIds = chainProviderIds,
+        modelFallbacks = chainModels,
         router = routedLight?.let { ModelRouter(model, it, fallbacks = lightFallbacks) },
         // 规划任务阶段用轻量模型(阶段只给手机上的 UI 任务),没配用主模型
         stagePlanner = light,
@@ -158,7 +157,7 @@ internal suspend fun TaskRun.assembleAgent(a: RunAssembly, m: RunModels, ph: Run
     // 收尾和学习都是主循环之外的一次性调用:带上各自的备援链和重试
     kit = LearnKit(switches, memory, utterances, tools, agent, catalog, knowledge,
         RetryingChatModel(listOf(model) + m.mainFallbacks), light?.let { RetryingChatModel(listOf(it) + lightFallbacks) },
-        runStore, agent.flags.replay, priorTurns)
+        runRecords, agent.flags.replay, priorTurns)
     return agent
 }
 
@@ -232,7 +231,7 @@ internal suspend fun TaskRun.assembleTakeover(a: RunAssembly, agent: AgentLoop, 
             if (tools.surface != WEB) return null
             val message = takeoverMessage(runState._state.value)
             return withContext(Dispatchers.Main) {
-                w.showForTakeover(reason, message, key, WebHandover.taskActions(service, key, this@assembleTakeover.key)) { takeover?.waitKey }
+                w.showForTakeover(reason, message, key, webTakeoverActions(service, key, this@assembleTakeover.key)) { takeover?.waitKey }
             }
         }
 
@@ -279,3 +278,13 @@ internal fun TaskRun.askPeer(): com.wangzan101.mika.core.run.ChannelPeer? = chan
     val app = service.application as MikaApp
     runCatching { app.channels.ownerTargets(com.wangzan101.mika.channel.ChannelActivity.lastActive(app)).firstOrNull() }.getOrNull()
 } else null
+
+/** 网页接管界面的按钮 → 任务服务的动作,带着这次等待的编号和任务编号(多个任务同时跑时只作用于这一个)。 */
+private fun webTakeoverActions(context: Context, waitKey: Int, runKey: String?): (WebHandover.Action) -> Unit = { action ->
+    when (action) {
+        WebHandover.Action.HandBack, WebHandover.Action.Done -> TaskService.handBack(context, waitKey, runKey)
+        WebHandover.Action.FinishedMyself -> TaskService.finishedMyself(context, waitKey, runKey)
+        WebHandover.Action.Cancel -> TaskService.cancel(context, runKey)
+        WebHandover.Action.PutAside -> TaskService.putAside(context, waitKey, runKey)
+    }
+}

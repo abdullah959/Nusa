@@ -1,5 +1,6 @@
 package com.wangzan101.mika.voice
 
+import com.wangzan101.mika.core.model.withHeaders
 import com.wangzan101.mika.core.model.ModelError
 import java.io.IOException
 import java.util.UUID
@@ -21,12 +22,14 @@ internal interface DoubaoSocket {
     fun close()
 }
 
-/** Speech-only connection: Ark/provider headers, keys and retry policies are not reused; binary frames only. */
+/** Speech connection with binary frames only. */
 internal class DoubaoTransport(
     private val client: OkHttpClient = streamingAsrHttp,
     private val endpoint: String = DoubaoProtocol.ENDPOINT,
 ) {
-    suspend fun connect(credentials: DoubaoCredentials, resource: String): DoubaoSocket {
+    suspend fun connect(
+        credentials: DoubaoCredentials, resource: String, headers: Map<String, String> = emptyMap(),
+    ): DoubaoSocket {
         require(credentials.valid && resource in DoubaoProtocol.resources)
         val request = Request.Builder().url(endpoint)
             .header("X-Api-Resource-Id", resource)
@@ -38,7 +41,7 @@ internal class DoubaoTransport(
                     header("X-Api-App-Key", credentials.appId)
                     header("X-Api-Access-Key", credentials.accessKey)
                 }
-            }.build()
+            }.build().withHeaders(headers, credentials.apiKey, authHeader = null)
         val socket = openAsrWebSocket(
             client, request, 32,
             fromText = { throw IOException("Expected binary ASR response") },

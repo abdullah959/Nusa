@@ -109,7 +109,7 @@ enum class CallEngine {
 enum class ThinkModel { Light, Main, Own }
 
 @Serializable
-enum class RealtimeProtocol { VolcDuplex, OpenAiRealtime }
+enum class RealtimeProtocol { VolcDuplex, OpenAiRealtime, GeminiLive }
 
 @Serializable
 enum class ChatInputAudioData { Base64, DataUri }

@@ -37,8 +37,6 @@
     <string name="discord_bot_label">البوت</string>
     <string name="discord_owner_label">المالك المرتبط</string>
     <string name="discord_receive_title">استقبال رسائل Discord</string>
-    <string name="discord_unlock_title">فتح قفل الشاشة عن بُعد</string>
-    <string name="discord_unlock_subtitle">متوقف افتراضياً. إذا كان هاتفك مقفلاً عند مراسلة Nusa، يسمح لها بفتح الشاشة برمز PIN أو كلمة المرور المحفوظة.</string>
     <string name="discord_actions_section">إجراءات</string>
     <string name="discord_send_test">إرسال رسالة تجريبية</string>
     <string name="discord_sending_test">جارٍ الإرسال…</string>

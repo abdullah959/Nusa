@@ -34,7 +34,7 @@
     <string name="tool_job_status">التحقق من أمر الخلفية</string>
     <string name="tool_job_output">قراءة مخرجات الخلفية</string>
     <string name="tool_job_stop">إيقاف أمر الخلفية</string>
-    <string name="tool_export_file">تصدير ملف</string>
+    <string name="tool_hand_over_file">تسليم ملف</string>
     <string name="tool_open_page">فتح صفحة ويب</string>
     <string name="tool_switch_tab">تبديل علامة التبويب</string>
     <string name="tool_switch_version">تبديل إصدار الصفحة</string>
@@ -109,6 +109,5 @@
     <string name="tool_task_memory_search">البحث في المهام السابقة</string>
     <string name="tool_task_memory_timeline">قراءة خطوات مهمة سابقة</string>
     <string name="tool_task_memory_step">قراءة خطوة من مهمة سابقة</string>
-    <string name="tool_list_directory_hints">التحقق من مجلدات الجهاز</string>
     <string name="tool_update_directory_description">تحديث وصف المجلد</string>
 </resources>

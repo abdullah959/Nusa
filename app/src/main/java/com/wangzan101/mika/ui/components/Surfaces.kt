@@ -36,9 +36,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -60,6 +58,8 @@ import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import com.wangzan101.mika.ui.theme.LocalSkinBackdrop
 import com.wangzan101.mika.ui.theme.SkinBackdrop
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import com.wangzan101.mika.ui.theme.rememberSkinBackdrop
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.composed
@@ -75,15 +75,40 @@ import androidx.compose.ui.graphics.CompositingStrategy
 @Composable
 fun PageBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val backdrop = rememberSkinBackdrop()
-    // 有没有图都是同一个结构:图是异步读的,换结构会让里面的页面整个重建、丢掉状态
-    Box(
-        modifier.fillMaxSize().background(MikaTheme.colors.bg).then(
-            if (backdrop == null) Modifier else Modifier
-                .onGloballyPositioned { backdrop.pageOrigin = it.positionInRoot(); backdrop.pageSize = it.size }
-                .drawBehind { backdrop.draw(this, backdrop.pageOrigin) },
-        ),
-    ) {
-        CompositionLocalProvider(LocalSkinBackdrop provides backdrop) { content() }
+    val haze = LocalGlassHaze.current
+    val glassBackdrop = rememberGlassBackdrop()
+    val c = MikaTheme.colors
+    // 顶部的环境光:纯黑白的极淡辉光,给纯色底一点明暗层次;无壁纸时画在纯色底上,
+    // 有壁纸时壁纸盖在光斑上,不影响壁纸观感。
+    val glow = if (c.isDark) Color(0xFF1F1F26) else Color(0xFFE6E6EC)
+    // 有没有图都是同一个结构:图是异步读的,换结构会让里面的页面整个重建、丢掉状态。
+    // 背景单独一层画在内容下面,并记成玻璃的模糊源:卡片/顶栏就近糊它,后面滚过的内容照旧走各自的 hazeSource。
+    // 同一层也记进 glassBackdrop,hero 面用它做真折射。
+    Box(modifier.fillMaxSize()) {
+        Box(
+            Modifier.matchParentSize().background(c.bg)
+                .drawBehind {
+                    drawRect(
+                        Brush.radialGradient(
+                            0f to glow.copy(alpha = if (c.isDark) 0.5f else 0.4f),
+                            0.6f to Color.Transparent,
+                            center = Offset(size.width * 0.5f, -size.height * 0.12f),
+                            radius = size.width * 1.05f,
+                        ),
+                    )
+                }
+                .then(
+                    if (backdrop == null) Modifier else Modifier
+                        .onGloballyPositioned { backdrop.pageOrigin = it.positionInRoot(); backdrop.pageSize = it.size }
+                        .drawBehind { backdrop.draw(this, backdrop.pageOrigin) },
+                )
+                .then(if (haze != null) Modifier.hazeSource(haze) else Modifier)
+                .then(if (glassBackdrop != null) Modifier.glassSource(glassBackdrop) else Modifier),
+        )
+        CompositionLocalProvider(
+            LocalSkinBackdrop provides backdrop,
+            LocalGlassBackdrop provides glassBackdrop,
+        ) { content() }
     }
 }
 
@@ -109,19 +134,27 @@ fun Modifier.pageBackground(color: Color, fade: Brush? = null): Modifier = compo
     }
 }
 
-/** 卡片的底:白底 + 黑 5% 描边 + 极淡阴影;深色下只有描边。 */
-fun Modifier.cardSurface(colors: MikaColors, shape: Shape = MikaShapes.Card): Modifier =
-    (if (colors.cardShadow.alpha > 0f) {
-        shadow(6.dp, shape, clip = false, ambientColor = colors.cardShadow.copy(alpha = 0.45f), spotColor = colors.cardShadow.copy(alpha = 0.16f))
-    } else this)
-        .background(colors.surface, shape)
-        .border(0.5.dp, colors.edge, shape)
+/** 卡片的底:有玻璃源且非简约列表时是磨砂玻璃,否则白底 + 黑 5% 描边 + 极淡阴影(深色下只有描边)。 */
+fun Modifier.cardSurface(colors: MikaColors, shape: Shape = MikaShapes.Card): Modifier = composed {
+    val haze = LocalGlassHaze.current
+    if (haze != null && !LocalPlainList.current) {
+        (if (colors.cardShadow.alpha > 0f) {
+            Modifier.shadow(6.dp, shape, clip = false, ambientColor = colors.cardShadow.copy(alpha = 0.45f), spotColor = colors.cardShadow.copy(alpha = 0.16f))
+        } else Modifier)
+            .glassSurface(haze, colors, GlassPanelMaterial, shape)
+    } else {
+        this
+            .shadow(6.dp, shape, clip = false, ambientColor = colors.cardShadow.copy(alpha = 0.45f), spotColor = colors.cardShadow.copy(alpha = 0.16f))
+            .background(colors.surface, shape)
+            .border(0.5.dp, colors.edge, shape)
+    }
+}
 
 /** 悬浮元素的阴影(输入栏、浮在内容上的按钮)。 */
 fun Modifier.floatShadow(colors: MikaColors, shape: Shape): Modifier =
     shadow(14.dp, shape, clip = false, ambientColor = colors.floatShadow.copy(alpha = 0.3f), spotColor = colors.floatShadow.copy(alpha = 0.35f))
 
-/** 一张卡片,内容裁在圆角里(行的按压效果不出角)。 */
+/** 一张卡片,内容裁在圆角里(行的按压效果不出角)。玻璃化由 [cardSurface] 决定。 */
 @Composable
 fun MikaCard(modifier: Modifier = Modifier, shape: Shape = if (LocalPlainList.current) PlainCardShape else MikaShapes.Card, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth().cardSurface(MikaTheme.colors, shape).clip(shape), content = content)
@@ -237,7 +270,7 @@ internal fun rememberCardNote(title: String, note: String?, selected: Boolean? =
     return true
 }
 
-/** 状态卡:左边圆形图标,右边标题和说明。用于页面顶上的总状态。 */
+/** 状态卡:左边圆形图标,右边标题和说明。用于页面顶上的总状态;非简约列表时用 hero 折射玻璃。 */
 @Composable
 fun StateCard(
     icon: ImageVector,
@@ -248,14 +281,16 @@ fun StateCard(
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val c = MikaTheme.colors
-    MikaCard(modifier.padding(bottom = 12.dp)) {
+    val plain = LocalPlainList.current
+    val shape = if (plain) PlainCardShape else MikaShapes.Card
+    val content: @Composable ColumnScope.() -> Unit = {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val (bg, fg) = tone.colors(c)
-            if (LocalPlainList.current) {
+            if (plain) {
                 // 简约列表:不画圆底;正常状态用正文色,只有要你处理的才上色
                 val tint = if (tone == TileTone.Neutral || tone == TileTone.Ok) c.ink else fg
                 Icon(icon, null, Modifier.size(22.dp), tint = tint)
@@ -269,17 +304,24 @@ fun StateCard(
             trailing()
         }
     }
+    if (plain) {
+        MikaCard(modifier.padding(bottom = 12.dp), shape = shape, content = content)
+    } else {
+        MikaGlass(
+            shape = shape,
+            material = GlassHeroMaterial,
+            modifier = modifier.padding(bottom = 12.dp).fillMaxWidth(),
+        ) {
+            Column(Modifier.fillMaxWidth(), content = content)
+        }
+    }
 }
 
-/**
- * 页面顶部的说明:一行灰字,和页脚说明同一个样子,不另画底色、图标、竖条。
- * [icon] 留着兼容旧调用,不再画。
- */
+/** 页面顶部的说明:一行灰字,和页脚说明同一个样子,不另画底色、图标、竖条。 */
 @Composable
 fun PageIntro(
     text: String,
     modifier: Modifier = Modifier,
-    @Suppress("UNUSED_PARAMETER") icon: ImageVector? = MikaIcons.Info,
 ) {
     Text(
         text,
@@ -346,39 +388,20 @@ fun Modifier.glassSource(backdrop: GlassBackdrop?): Modifier =
             drawLayer(backdrop.layer)
         }
 
-private val GlassBlur = BlurEffect(30f, 30f, TileMode.Clamp)
-
 /**
- * 玻璃输入栏的外壳:半透明底 + 背景模糊 + 悬浮阴影,高至少 52。
- * [backdrop] 为 null(不支持模糊、或后面没有内容)时用不透明底。
+ * 玻璃输入栏的外壳:Haze 背景模糊 + 镜面高光边 + 悬浮阴影,高至少 52。
+ * [haze] 为 null(没有玻璃源、或系统 < Android 12)时退回不透明底。
  */
 @Composable
 fun GlassBar(
     modifier: Modifier = Modifier,
-    backdrop: GlassBackdrop? = null,
+    haze: HazeState? = null,
     shape: Shape = MikaShapes.Composer,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val c = MikaTheme.colors
-    var origin by remember { mutableStateOf(Offset.Zero) }
-    Box(
-        modifier.floatShadow(c, shape).clip(shape)
-            .then(if (backdrop != null) Modifier.onGloballyPositioned { origin = it.positionInRoot() } else Modifier),
-    ) {
-        if (backdrop != null) {
-            Box(
-                Modifier.matchParentSize()
-                    .graphicsLayer { renderEffect = GlassBlur; clip = true }
-                    .drawBehind {
-                        val d = backdrop.origin - origin
-                        translate(d.x, d.y) { drawLayer(backdrop.layer) }
-                    },
-            )
-        }
+    MikaGlass(shape = shape, material = GlassBarMaterial, modifier = modifier, haze = haze) {
         Row(
-            Modifier.fillMaxWidth().background(if (backdrop != null) c.glass else c.surface)
-                .border(0.5.dp, c.glassEdge, shape)
-                .heightIn(min = MikaSize.Composer).padding(6.dp),
+            Modifier.fillMaxWidth().heightIn(min = MikaSize.Composer).padding(6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             content = content,
@@ -387,37 +410,17 @@ fun GlassBar(
 }
 
 /**
- * 一小块悬浮磨砂玻璃:白 72% + 背景模糊 + 细描边 + 悬浮阴影,尺寸随内容(顶栏的菜单/标题/新建按钮用)。
- * [backdrop] 为 null(不支持模糊、或后面没有内容)时用不透明底。
+ * 一小块悬浮磨砂玻璃:背景模糊 + 镜面高光边 + 悬浮阴影,尺寸随内容(顶栏的菜单/标题/新建按钮用)。
+ * [haze] 为 null(没有玻璃源、或系统 < Android 12)时退回不透明底。
  */
 @Composable
 fun GlassSurface(
     modifier: Modifier = Modifier,
-    backdrop: GlassBackdrop? = null,
+    haze: HazeState? = null,
     shape: Shape = MikaShapes.Pill,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val c = MikaTheme.colors
-    var origin by remember { mutableStateOf(Offset.Zero) }
-    Box(
-        modifier.floatShadow(c, shape).clip(shape)
-            .then(if (backdrop != null) Modifier.onGloballyPositioned { origin = it.positionInRoot() } else Modifier),
-    ) {
-        if (backdrop != null) {
-            Box(
-                Modifier.matchParentSize().graphicsLayer { renderEffect = GlassBlur; clip = true }
-                    .drawBehind {
-                        val d = backdrop.origin - origin
-                        translate(d.x, d.y) { drawLayer(backdrop.layer) }
-                    },
-            )
-        }
-        Box(
-            Modifier.background(if (backdrop != null) c.glass else c.surface)
-                .border(0.5.dp, c.glassEdge, shape),
-            content = content,
-        )
-    }
+    MikaGlass(shape = shape, material = GlassSurfaceMaterial, modifier = modifier, haze = haze, content = content)
 }
 
 /** 简约列表风格开着:分组是大圆角纯白卡片,图标不垫底块,状态胶囊写成灰字。 */

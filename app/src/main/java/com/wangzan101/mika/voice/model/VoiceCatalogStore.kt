@@ -187,11 +187,22 @@ class VoiceCatalogStore(
         return true
     }
 
-    /** 聊天服务商删除时的内部清理：不走“用户删自有服务”的资格限制，也不触碰任何凭据。 */
+    /** 删除聊天服务商时一起清掉语音服务和自定思考引用。旧目录加载时也按现存配置修复。 */
     @Synchronized
-    internal fun deleteProviderVoiceServices(serviceIds: Set<String>) {
-        if (serviceIds.isEmpty()) return
-        commit { current -> current.withoutVoiceServices(serviceIds) }
+    internal fun reconcileProviderModels(serviceIds: Set<String> = emptySet(), configExists: (String) -> Boolean) {
+        val selections = mutable.value.selections
+        val primary = selections.thinkOwnConfigId?.takeIf(configExists)
+        val backups = selections.thinkOwnFallbacks.filter { it != primary && configExists(it) }.distinct()
+        val promote = primary == null && selections.thinkUseFallbackChain && backups.isNotEmpty()
+        val next = selections.copy(
+            thinkOwnConfigId = if (promote) backups.first() else primary,
+            thinkOwnFallbacks = if (promote) backups.drop(1) else backups,
+        )
+        if (serviceIds.isEmpty() && next == selections) return
+        commit { current ->
+            val updated = current.copy(selections = next)
+            if (serviceIds.isEmpty()) updated else updated.withoutVoiceServices(serviceIds)
+        }
     }
 
     /** 显式删除服务（用户删除、服务商联动删除）共用的清壳逻辑；凭据不进入目录快照。 */

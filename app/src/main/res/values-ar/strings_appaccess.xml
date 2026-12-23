@@ -6,7 +6,6 @@
     <string name="appaccess_reset">إعادة ضبط الوصول إلى التطبيقات</string>
     <string name="appaccess_search">ابحث في التطبيقات</string>
     <string name="appaccess_blocked">محظور</string>
-    <string name="appaccess_allowed">مسموح</string>
     <string name="appaccess_revoke_share">إلغاء مشاركة الشاشة لـ %1$s</string>
     <string name="appaccess_error_save">تعذر الحفظ</string>
     <string name="appaccess_error_load">تعذر قراءة قائمة التطبيقات</string>

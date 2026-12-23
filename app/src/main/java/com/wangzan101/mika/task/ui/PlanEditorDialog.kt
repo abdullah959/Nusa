@@ -235,6 +235,7 @@ fun PlanEditorDialog(
                             },
                             tags = listOf("plan-editor-task", "plan-editor-reminder"),
                         )
+                        if (draft.reminder) ReminderNotificationWarning()
                         Spacer(Modifier.height(MikaSpace.S12))
                         GroupCard {
                             Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {

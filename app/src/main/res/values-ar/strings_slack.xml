@@ -42,8 +42,6 @@
     <string name="slack_workspace_label">مساحة العمل</string>
     <string name="slack_owner_label">المالك المرتبط</string>
     <string name="slack_receive_title">استقبال رسائل Slack</string>
-    <string name="slack_unlock_title">فتح قفل الشاشة عن بُعد</string>
-    <string name="slack_unlock_subtitle">متوقف افتراضياً. إذا كان هاتفك مقفلاً عند مراسلة Nusa في Slack، يسمح لها بفتح الشاشة برمز PIN أو كلمة المرور المحفوظة.</string>
     <string name="slack_actions_section">إجراءات</string>
     <string name="slack_send_test">إرسال رسالة تجريبية</string>
     <string name="slack_sending_test">جارٍ الإرسال…</string>

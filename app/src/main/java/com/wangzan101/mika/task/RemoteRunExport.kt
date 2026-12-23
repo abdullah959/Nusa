@@ -5,7 +5,7 @@ import com.wangzan101.mika.core.remote.RunExportRecord
 import com.wangzan101.mika.core.remote.RunExportSource
 import com.wangzan101.mika.core.remote.RunRecordExport
 import com.wangzan101.mika.core.remote.RemoteTask
-import com.wangzan101.mika.record.RunStore
+import com.wangzan101.mika.record.RunRecordStore
 
 /** 电脑任务编号和它的运行记录怎么对上。只认 [RemoteTaskHub] 里登记过的任务。 */
 interface RemoteRunIndex {
@@ -18,12 +18,12 @@ interface RemoteRunIndex {
 }
 
 /**
- * 给任务 API 的运行记录出口:按任务编号或运行记录编号读 [RunStore] 里已经落盘的 run.json 和 events.jsonl。
+ * 给任务 API 的运行记录出口:按任务编号或运行记录编号读 [RunRecordStore] 里已经落盘的 run.json 和 events.jsonl。
  * 手机上发起的运行不导出。不读截图文件。
  */
 class RemoteRunExport(
     private val index: RemoteRunIndex,
-    private val store: () -> RunStore,
+    private val store: () -> RunRecordStore,
 ) : RunExportSource {
     override fun scope(owner: String): RunExportSource = RemoteRunExport(index.scopeIndex(owner), store)
 

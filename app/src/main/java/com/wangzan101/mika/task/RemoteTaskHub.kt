@@ -1,10 +1,10 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.core.miniapp.PageValues
 import android.content.Context
 import android.database.sqlite.SQLiteException
-import android.util.Log
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.core.agent.FailKind
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.mcp.McpTaskHost
@@ -86,7 +86,7 @@ class RemoteTaskHub(
     } catch (e: RemoteTaskError) {
         throw e
     } catch (e: Exception) {
-        Log.w(TAG, "could not start remote task", e)
+        MikaLog.w(TAG, "could not start remote task", e)
         StartOutcome.Refused("Nusa could not start the task on the phone. Check its status before trying again.")
     }
 
@@ -122,7 +122,7 @@ class RemoteTaskHub(
     fun claimStart(id: String): Boolean = try {
         receipts.claimStart(id)
     } catch (e: SQLiteException) {
-        Log.e(TAG, "Could not claim remote task", e)
+        MikaLog.e(TAG, "Could not claim remote task", e)
         ended(id, TaskState.Failed("Nusa could not record this task's start. Check phone storage.", FailKind.Environment), emptyList())
         false
     }
@@ -178,7 +178,7 @@ class RemoteTaskHub(
     fun rememberRun(taskId: String, runId: String) {
         if (!RunRecordExport.RUN_ID.matches(runId)) return
         try { receipts.rememberRun(taskId, runId) }
-        catch (e: SQLiteException) { Log.w(TAG, "could not remember run id", e) }
+        catch (e: SQLiteException) { MikaLog.w(TAG, "could not remember run id", e) }
     }
 
     private fun current(task: RemoteTask): RemoteTask {
@@ -219,7 +219,7 @@ class RemoteTaskHub(
             unsaved.remove(id)
         } catch (e: SQLiteException) {
             unsaved[id] = result
-            Log.e(TAG, "Could not commit remote task result", e)
+            MikaLog.e(TAG, "Could not commit remote task result", e)
         }
         buses.remove(RunId(id))?.event(RunEvent.State(clock(), "mcp_task_ended", end::class.simpleName.orEmpty()))
     }

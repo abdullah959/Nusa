@@ -2,7 +2,6 @@ package com.wangzan101.mika.voice.model
 
 import com.wangzan101.mika.calls.CallVoiceProtocol
 import com.wangzan101.mika.settings.VoiceChoice
-import com.wangzan101.mika.voice.AsrLanguage
 import com.wangzan101.mika.voice.BailianProtocol
 import com.wangzan101.mika.voice.BailianRegion
 import com.wangzan101.mika.voice.FunAsrProtocol
@@ -195,6 +194,7 @@ class LegacyVoiceMigration(
                         protocol = when (profile.protocol) {
                             CallVoiceProtocol.VOLC_DUPLEX -> RealtimeProtocol.VolcDuplex
                             CallVoiceProtocol.OPENAI_REALTIME -> RealtimeProtocol.OpenAiRealtime
+                            CallVoiceProtocol.GEMINI_LIVE -> RealtimeProtocol.GeminiLive
                         },
                         endpoint = profile.endpoint,
                         speaker = profile.speaker,
@@ -247,64 +247,6 @@ class LegacyVoiceMigration(
         private const val DOUBAO_MODEL = "doubao"
         private const val FUNASR_MODEL = "funasr"
     }
-}
-
-/** Uses the persisted binding, never a model-name guess, to verify the migrated STT selection. */
-fun SttSelection.toLegacySelection(snapshot: VoiceCatalogSnapshot): SpeechChoice = when (this) {
-    SttSelection.Auto -> SpeechChoice.Auto
-    SttSelection.Off -> SpeechChoice.Off
-    is SttSelection.Model -> {
-        if (ref == VoiceModelRef("android-system", "system-stt", VoiceCapability.STT)) {
-            SpeechChoice.System
-        } else {
-            val model = snapshot.models.firstOrNull { it.serviceId == ref.serviceId && it.id == ref.modelId }
-                ?: throw VoiceModelError.IncompleteConfig("Migrated STT selection is missing its model")
-            val binding = model.stt
-                ?: throw VoiceModelError.IncompleteConfig("Migrated STT selection is missing its binding")
-            when (binding.protocol) {
-                SttProtocol.AndroidSystem -> SpeechChoice.System
-                SttProtocol.AudioTranscriptions,
-                SttProtocol.ChatInputAudio,
-                SttProtocol.GeminiInline,
-                -> SpeechChoice.Provider(
-                    providerId = snapshot.providerId(model.serviceId),
-                    model = model.id,
-                    method = binding.toTranscribeMethod(),
-                )
-                SttProtocol.DoubaoStreaming -> SpeechChoice.Doubao(binding.resourceId)
-                SttProtocol.FunAsrStreaming -> SpeechChoice.FunAsr(
-                    url = binding.endpoint,
-                    language = AsrLanguage.of(binding.language),
-                )
-                SttProtocol.BailianStreaming -> SpeechChoice.Bailian(
-                    model = model.id,
-                    region = BailianRegion.entries.firstOrNull { it.name == binding.region }
-                        ?: throw VoiceModelError.IncompleteConfig("Migrated Bailian region is invalid"),
-                    workspace = binding.businessSpace,
-                    language = AsrLanguage.of(binding.language),
-                )
-                else -> throw VoiceModelError.IncompleteConfig("Vendor STT has no legacy form")
-            }
-        }
-    }
-}
-
-private fun VoiceCatalogSnapshot.providerId(serviceId: String): String {
-    val account = services.firstOrNull { it.id == serviceId }?.account as? VoiceAccount.ExistingProvider
-        ?: throw VoiceModelError.IncompleteConfig("Migrated provider service is missing")
-    return account.providerId
-}
-
-private fun SttBinding.toTranscribeMethod(): TranscribeMethod = when (protocol) {
-    SttProtocol.AudioTranscriptions -> TranscribeMethod.AudioTranscriptions
-    SttProtocol.GeminiInline -> TranscribeMethod.GeminiInline
-    SttProtocol.ChatInputAudio -> when {
-        chatInputData == ChatInputAudioData.Base64 && includeTranscriptionInstruction -> TranscribeMethod.ChatInputAudio
-        chatInputData == ChatInputAudioData.DataUri && includeTranscriptionInstruction -> TranscribeMethod.ChatInputAudioUri
-        chatInputData == ChatInputAudioData.DataUri && !includeTranscriptionInstruction -> TranscribeMethod.ChatInputAudioOnly
-        else -> throw VoiceModelError.IncompleteConfig("Migrated chat audio binding is invalid")
-    }
-    else -> throw VoiceModelError.IncompleteConfig("Migrated model is not provider STT")
 }
 
 private fun TranscribeMethod.binding(): SttBinding = when (this) {

@@ -7,7 +7,6 @@
     <string name="messaging_channels_none_connected">غير متصل</string>
     <string name="messaging_wechat_subtitle">تحكّم في Nusa عبر محادثة WeChat الخاصة</string>
     <string name="messaging_telegram_subtitle">تحكّم في Nusa عبر رسائل بوت Telegram الخاصة</string>
-    <string name="channel_unlock_failed">تعذّر على مهمة %1$s إيقاظ الهاتف أو إلغاء قفله. ألغِ القفل يدويًا، أو تحقّق من إذن الإيقاظ وإلغاء القفل في إعدادات %1$s داخل Nusa، ومن إذن إلغاء القفل عن بُعد وبيانات القفل المحفوظة في الإعدادات › توصيل كمبيوتر.</string>
     <string name="channel_unsupported_message">هذا النوع من الرسائل غير مدعوم بعد. أرسل نصًا أو صورًا.</string>
     <string name="channel_confirm_ask">يحتاج Nusa إلى موافقتك أولًا: %1$s\nردّ بـ 1 للمتابعة؛ أي رد آخر أو عدم الرد يعني لا.</string>
 </resources>

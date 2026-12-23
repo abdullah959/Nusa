@@ -1,12 +1,13 @@
 package com.wangzan101.mika.voice.cascade
 
+import com.wangzan101.mika.voice.SentenceSplitter
 import com.wangzan101.mika.calls.CallRealtimeSession
 import com.wangzan101.mika.calls.VolcRealtimeEvent
 import com.wangzan101.mika.calls.VolcRealtimeException
 import com.wangzan101.mika.core.frontdesk.DeskBrain
 import com.wangzan101.mika.core.frontdesk.ReplyContext
 import com.wangzan101.mika.core.model.usage.ConversationMeter
-import com.wangzan101.mika.voice.Pcm16
+import com.wangzan101.mika.core.model.Pcm16
 import com.wangzan101.mika.voice.SpeechEvent
 import com.wangzan101.mika.voice.SpeechFailure
 import com.wangzan101.mika.voice.SpeechSession
@@ -420,8 +421,9 @@ class CascadeVoiceSession internal constructor(
         val category = error?.let { VoiceModelError.from(it).category }
         val kind = when {
             category == VoiceErrorCategory.AUTH_FAILED || category == VoiceErrorCategory.MISSING_CREDENTIALS ||
-                category == VoiceErrorCategory.INCOMPLETE_CONFIG || category == VoiceErrorCategory.UNSUPPORTED ->
+                category == VoiceErrorCategory.INCOMPLETE_CONFIG ->
                 VolcRealtimeException.Kind.AUTH
+            category == VoiceErrorCategory.UNSUPPORTED -> VolcRealtimeException.Kind.MODEL_UNAVAILABLE
             failures.incrementAndGet() >= maxFailures -> when (category) {
                 VoiceErrorCategory.RATE_LIMITED -> VolcRealtimeException.Kind.RATE_LIMITED
                 VoiceErrorCategory.TIMEOUT -> VolcRealtimeException.Kind.TIMEOUT

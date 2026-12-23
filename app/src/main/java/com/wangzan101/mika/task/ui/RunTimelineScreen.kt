@@ -219,8 +219,9 @@ private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onShareRecord: () -> 
         }
         if (more) {
             h.metrics?.let { RunMetricsSummary(it) }
-            h.metrics?.cost?.let { cost ->
-                ListRow(null, stringResource(R.string.timeline_cost)) { RowValue(ChatTokensCopy.cost(cost)) }
+            // 算得出价格才写费用(目前是 DeepSeek 官方 API);算不出不写这一行
+            h.metrics?.cost?.let(ChatTokensCopy::cost)?.let { cost ->
+                ListRow(null, stringResource(R.string.timeline_cost)) { RowValue(cost) }
             }
             h.stepLimit?.let { limit ->
                 ListRow(null, stringResource(R.string.timeline_step_limit)) {
@@ -229,11 +230,6 @@ private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onShareRecord: () -> 
             }
             h.persona?.let { persona ->
                 ListRow(null, stringResource(R.string.persona_title)) { RowValue(persona) }
-            }
-            h.tokenBudget?.let { limit ->
-                ListRow(null, stringResource(R.string.timeline_token_budget)) {
-                    RowValue(stringResource(R.string.timeline_token_budget_value, UsageCopy.tokens(h.tokensUsed), UsageCopy.tokens(limit)))
-                }
             }
             if (h.verdict != stringResource(R.string.verify_none)) ListRow(null, stringResource(R.string.timeline_check)) { RowValue(h.verdict) }
             ListRow(null, stringResource(R.string.timeline_model_calls)) { RowValue(trPlural(R.plurals.times, h.modelCalls)) }

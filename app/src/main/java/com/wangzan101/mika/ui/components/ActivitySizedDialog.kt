@@ -32,6 +32,7 @@ import kotlin.math.roundToInt
 internal fun ActivitySizedDialog(
     onDismiss: () -> Unit,
     dismissOnClickOutside: Boolean = true,
+    dismissOnBackPress: Boolean = true,
     content: @Composable (Modifier) -> Unit,
 ) {
     val context = LocalContext.current
@@ -64,6 +65,7 @@ internal fun ActivitySizedDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
             dismissOnClickOutside = dismissOnClickOutside,
+            dismissOnBackPress = dismissOnBackPress,
             usePlatformDefaultWidth = false,
             decorFitsSystemWindows = false,
         ),

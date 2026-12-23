@@ -21,13 +21,11 @@ import kotlinx.coroutines.flow.asStateFlow
  *   小窗的声音按钮看 [silenced](真静着的),不只看静音命令成没成。系统不报静音原因(安卓 14 以前)时不核对,照命令结果算。
  *
  * 不碰的:Mika 自己;没有桌面入口的系统包(系统界面、选择框、权限框这一类,静了会连带系统的声音);
- * 用户此刻在主屏上看得见的(静音按包作用,静了用户手上的也没声)。设置里关掉静音时一个也不静。
+ * 用户此刻在主屏上看得见的(静音按包作用,静了用户手上的也没声)。
  * 收尾时由 [AudioMute.restoreAll] 一起还原,包括任务中途静上的。
  */
 class AppMuter(
     private val audio: AudioMute,
-    /** 设置 › 任务运行的「打开的 App 静音」;每次现读,任务中途关掉也算数。 */
-    private val enabled: () -> Boolean,
     /** 这个包能不能静(见类说明的「不碰的」前两条)。 */
     private val mutable: (packageName: String) -> Boolean,
     /** 这个包([user] 那份,null 为本来那份)此刻在主屏上看得见。 */
@@ -165,7 +163,7 @@ class AppMuter(
      * 连着两次在出声才算数:刚静上、刚开始播的那一下,系统可能还没来得及记上静音原因。
      */
     fun check(displayId: Int) {
-        val keys = synchronized(this) { if (!enabled() && muted.isEmpty()) return; muted.toSet() }
+        val keys = synchronized(this) { muted.toSet() }
         val heard = audible(displayId, keys) ?: return
         // Mika 屏上在出声、还没静过的别的 App(同一屏上不在最前面的那个):第一次听到时照常静
         val newcomers = synchronized(this) { heard - muted - heardBefore }
@@ -213,5 +211,5 @@ class AppMuter(
         _silenced.value = muted - loud
     }
 
-    private fun wanted(packageName: String) = enabled() && mutable(packageName)
+    private fun wanted(packageName: String) = mutable(packageName)
 }

@@ -13,8 +13,6 @@ import com.wangzan101.mika.voice.ondevice.OnDeviceLanguage
 import com.wangzan101.mika.voice.ondevice.VoicePackCatalog
 import com.wangzan101.mika.voice.ondevice.VoicePackEntry
 import com.wangzan101.mika.voice.ondevice.VoicePackInstaller
-import com.wangzan101.mika.voice.ondevice.VoicePackInstaller.ImportInput
-import com.wangzan101.mika.voice.ondevice.VoicePackInstaller.ImportResult
 import com.wangzan101.mika.voice.ondevice.VoicePackInstaller.Preflight
 import com.wangzan101.mika.voice.ondevice.VoicePackStatus
 import com.wangzan101.mika.voice.ondevice.VoicePackStore
@@ -34,14 +32,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * 语音包卡片的一张。[progress] 只在下载中、或上次下载失败(还没装上)时有;[importing] 是正在从文件导入。
+ * 语音包页的一项。[progress] 只在下载中、或上次下载失败(还没装上)时有。
  */
 data class VoicePackCard(
     val entry: VoicePackEntry,
     val status: VoicePackStatus,
     val progress: DownloadProgress?,
     val recommended: Boolean,
-    val importing: Boolean = false,
 )
 
 /** 下载前要用户确认的事。 */
@@ -54,11 +51,9 @@ sealed interface VoicePackPrompt {
 sealed interface VoicePackNotice {
     data class NoSpace(val needed: Long, val free: Long) : VoicePackNotice
     data object Unsupported : VoicePackNotice
-    /** 已经有下载或导入在进行,或一个可用的来源都没有。 */
+    /** 已经在下载,或一个可用的来源都没有。 */
     data object NotStarted : VoicePackNotice
-    data class Imported(val result: ImportResult) : VoicePackNotice
     data object DeleteFailed : VoicePackNotice
-    data object Copied : VoicePackNotice
     /** 「通过镜像下载」开关没存上。 */
     data object MirrorSaveFailed : VoicePackNotice
 }
@@ -75,8 +70,6 @@ interface VoicePackOps {
     fun progress(entry: VoicePackEntry): StateFlow<DownloadProgress>
     fun cancel(entry: VoicePackEntry)
     suspend fun delete(entry: VoicePackEntry)
-    suspend fun import(entry: VoicePackEntry, inputs: List<ImportInput>): ImportResult
-    fun downloadUrls(entry: VoicePackEntry): String
     /** 下载先走镜像(和关于页「使用镜像下载」是同一个设置,App 更新和语音包共用)。 */
     val mirrorEnabled: StateFlow<Boolean>
     /** 改这个开关;没存上返回 false。会写文件,不要在主线程调。 */
@@ -93,7 +86,6 @@ class VoicePacksViewModel(
     private val ops: VoicePackOps,
     private val recommended: VoicePackEntry?,
     private val scope: CoroutineScope,
-    private val copy: (String) -> Unit,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val packs = ops.packs.filter(ops::runnable)
@@ -102,7 +94,6 @@ class VoicePacksViewModel(
     val visible: Boolean get() = packs.isNotEmpty()
 
     private val tick = MutableStateFlow(0)
-    private val importing = MutableStateFlow(emptySet<String>())
 
     private val _prompt = MutableStateFlow<VoicePackPrompt?>(null)
     val prompt: StateFlow<VoicePackPrompt?> = _prompt.asStateFlow()
@@ -112,12 +103,12 @@ class VoicePacksViewModel(
 
     val cards: StateFlow<List<VoicePackCard>> =
         if (packs.isEmpty()) MutableStateFlow(emptyList())
-        else combine(combine(packs.map(ops::progress)) { it.toList() }, tick, importing) { progress, _, busy -> progress to busy }
-            .map { (progress, busy) -> build(progress, busy) }
+        else combine(combine(packs.map(ops::progress)) { it.toList() }, tick) { progress, _ -> progress }
+            .map { build(it) }
             .flowOn(io)
-            .stateIn(scope, SharingStarted.Eagerly, build(packs.map { ops.progress(it).value }, emptySet()))
+            .stateIn(scope, SharingStarted.Eagerly, build(packs.map { ops.progress(it).value }))
 
-    private fun build(progress: List<DownloadProgress>, busy: Set<String>): List<VoicePackCard> =
+    private fun build(progress: List<DownloadProgress>): List<VoicePackCard> =
         packs.mapIndexed { i, entry ->
             val status = ops.status(entry)
             val p = progress[i]
@@ -127,7 +118,7 @@ class VoicePacksViewModel(
                 DownloadPhase.Failed -> p.takeIf { status != VoicePackStatus.Installed }
                 DownloadPhase.Idle, DownloadPhase.Ready -> null
             }
-            VoicePackCard(entry, status, shown, entry.id == recommended?.id, importing = entry.id in busy)
+            VoicePackCard(entry, status, shown, entry.id == recommended?.id)
         }
 
     /** 页面回到前台时调:文件可能在别处被删了、装上了。 */
@@ -176,24 +167,6 @@ class VoicePacksViewModel(
         }
     }
 
-    fun import(entry: VoicePackEntry, inputs: List<ImportInput>) {
-        _notice.value = null
-        importing.update { it + entry.id }
-        scope.launch {
-            val result = try {
-                ops.import(entry, inputs)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                ImportResult.Failed(e)
-            } finally {
-                importing.update { it - entry.id }
-            }
-            _notice.value = VoicePackNotice.Imported(result)
-            refresh()
-        }
-    }
-
     /** 下载先走镜像:GitHub 很慢或连不上时用。 */
     val mirrorEnabled: StateFlow<Boolean> get() = ops.mirrorEnabled
 
@@ -203,17 +176,12 @@ class VoicePacksViewModel(
         }
     }
 
-    fun copyUrls(entry: VoicePackEntry) {
-        copy(ops.downloadUrls(entry))
-        _notice.value = VoicePackNotice.Copied
-    }
-
     companion object {
         /** App 里的一份:清单、存放和安装器都是进程里共用的那一份;推荐按当前界面语言。 */
-        fun forApp(context: Context, scope: CoroutineScope, copy: (String) -> Unit): VoicePacksViewModel {
+        fun forApp(context: Context, scope: CoroutineScope): VoicePacksViewModel {
             val ops = AppVoicePackOps.from(context)
             val recommended = ops.catalog?.let { OnDeviceLanguage.recommended(it, AppLanguage.current(context)) }
-            return VoicePacksViewModel(ops, recommended, scope, copy)
+            return VoicePacksViewModel(ops, recommended, scope)
         }
     }
 }
@@ -234,8 +202,6 @@ internal class AppVoicePackOps(
     override fun progress(entry: VoicePackEntry) = installer().progress(entry)
     override fun cancel(entry: VoicePackEntry) = installer().cancel(entry)
     override suspend fun delete(entry: VoicePackEntry) = installer().delete(entry)
-    override suspend fun import(entry: VoicePackEntry, inputs: List<ImportInput>) = installer().import(entry, inputs)
-    override fun downloadUrls(entry: VoicePackEntry) = installer().downloadUrls(entry)
     override val mirrorEnabled: StateFlow<Boolean> get() = mirrors.enabled
     override fun setMirrorEnabled(on: Boolean) = mirrors.setEnabled(on) == null
 

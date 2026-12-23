@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="call_persona_title">شخصية المكالمات</string>
-    <string name="call_persona_off">متوقفة</string>
+    <string name="call_persona_none_sub">تتحدث Nusa بأسلوبها المعتاد</string>
+    <string name="call_persona_none">بلا شخصية</string>
     <string name="call_persona_intro">في المكالمات باللغة الصينية، يمكن أن يتحدث Nusa بالشخصية التي تختارها ويستخدم البيانات الشخصية التي تسمح بها. تُستخدم في المكالمات الصينية فقط، ولا تتغير المكالمات بلغات أخرى.</string>
     <string name="call_persona_honest">إذا سُئل بجدية هل هو روبوت، يقول Nusa بصدق إنه ذكاء اصطناعي.</string>
-    <string name="call_persona_enable">التحدث بشخصية</string>
-    <string name="call_persona_scripted">تحضير العبارات مسبقًا</string>
-    <string name="call_persona_scripted_sub">في المكالمات الصادرة العادية التي لها مهمة، يكتب Nusa الغرض والردود المتوقعة أثناء الاتصال، ثم تختار خدمة القرار عبارة لتشغيلها فورًا. يتطلب إعداد خدمة القرار.</string>
-    <string name="call_persona_focus">التركيز على الموضوع</string>
-    <string name="call_persona_focus_sub">في المكالمات العادية، يرد فقط على ما يُقال لـ Nusa بوضوح عن هذه المكالمة، لا على أحاديث من حوله أو صوت التلفاز.</string>
     <string name="call_persona_owner_name">كيف نناديك</string>
     <string name="call_persona_owner_name_empty">غير محدد</string>
     <string name="call_persona_owner_name_note">كيف يشير إليك Nusa في المكالمات، مثل اسم العائلة مع لقب. يُستبدل {owner} في بطاقات الشخصية بهذا.</string>
     <string name="call_persona_cards">بطاقات الشخصية</string>
-    <string name="call_persona_in_use">قيد الاستخدام</string>
-    <string name="call_persona_use">استخدام هذه البطاقة</string>
     <string name="call_persona_card_add">بطاقة شخصية جديدة</string>
     <string name="call_persona_card_edit">تعديل بطاقة الشخصية</string>
     <string name="call_persona_card_delete">حذف</string>

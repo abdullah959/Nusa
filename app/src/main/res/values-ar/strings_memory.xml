@@ -1,14 +1,12 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="ok_yes">حسنًا</string>
-    <string name="no_thanks">لا، شكرًا</string>
     <string name="undo">تراجع</string>
     <string name="take_a_look">ألقِ نظرة</string>
     <string name="restore">استعادة</string>
     <string name="memory_about_you">عنّك</string>
     <string name="memory_preferences">التفضيلات</string>
     <string name="memory_procedures">كيفية التنفيذ</string>
-    <string name="memory_fact">حقائق</string>
     <string name="search">بحث</string>
     <string name="memory_unreadable">تعذّرت قراءة الذاكرة السابقة؛ فتم عزلها ويبدأ Nusa من جديد.</string>
     <string name="memory_memory">الذاكرة</string>
@@ -56,4 +54,5 @@
     <string name="skills_imported">مستوردة</string>
     <string name="skill_builtin_name">توجد مهارة مدمجة بهذا الاسم بالفعل. غيّر الاسم وحاول مجددًا.</string>
     <string name="skill_draft_pending">توجد مسودة بهذا الاسم بانتظار المراجعة بالفعل. تعامل معها أولًا.</string>
+    <string name="skills_teach_sub">نفّذها مرة على هاتفك ويتعلمها Nusa كمهارة</string>
 </resources>

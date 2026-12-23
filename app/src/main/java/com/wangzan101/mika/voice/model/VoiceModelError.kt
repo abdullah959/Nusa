@@ -92,6 +92,7 @@ sealed class VoiceModelError(
             is TtsError.BadAudio -> Protocol(VoiceErrorCategory.PROTOCOL_ERROR, detailOf(error), error)
             is VolcRealtimeException -> when (error.kind) {
                 VolcRealtimeException.Kind.AUTH -> Protocol(VoiceErrorCategory.AUTH_FAILED, detailOf(error), error)
+                VolcRealtimeException.Kind.MODEL_UNAVAILABLE -> Protocol(VoiceErrorCategory.UNSUPPORTED, detailOf(error), error)
                 VolcRealtimeException.Kind.RATE_LIMITED -> Protocol(VoiceErrorCategory.RATE_LIMITED, detailOf(error), error)
                 VolcRealtimeException.Kind.TIMEOUT -> Protocol(VoiceErrorCategory.TIMEOUT, detailOf(error), error)
                 VolcRealtimeException.Kind.NETWORK, VolcRealtimeException.Kind.BACKPRESSURE ->

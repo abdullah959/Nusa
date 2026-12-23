@@ -33,13 +33,18 @@ class TaskGate(
     /** 无人值守任务遇到锁屏时调用;返回解锁状态,返回前必须按系统状态刷新 [locked]。 */
     private val unattendedUnlock: (suspend () -> String)? = null,
     /** 解锁失败给用户看的一句;参数是解锁流程的状态码(不含凭据)。 */
-    private val unlockFailureMessage: (String) -> String = { tr(R.string.trigger_unlock_failed) },
+    private val unlockFailureMessage: (String) -> String = { tr(R.string.device_local_unlock_failed) },
     /** 本地授权(本机存着的解锁授权)的任务:解锁失败后允许转为等用户手动解锁,而不是失败收尾。 */
     private val recoverUnlockFailure: () -> Boolean = { false },
     /** 转为等用户手动解锁时告知一句(带不含凭据的状态码),好发提醒。 */
     private val onRecoveryFailure: (String) -> Unit = {},
     /** 等「继续」最多等多久(见 [resumeTimeoutFor]);null 不限。 */
     private val resumeTimeoutMs: Long? = null,
+    /**
+     * 这一步虽用了手机、但只读写 Mika 的隐藏虚拟屏、不碰主屏时,允许在手机锁着时照常进行(不唤醒、不物理解锁)。
+     * 开了「锁屏时在虚拟屏上办」开关(所有来源)才放行;默认 false(锁屏仍要等解锁)。
+     */
+    private val allowVirtualDisplayWhileLocked: () -> Boolean = { false },
     private val moveBack: suspend () -> Boolean,
 ) {
     private val movedAway = MutableStateFlow(false)
@@ -103,7 +108,7 @@ class TaskGate(
                     }
                     if (shellAvailable.value) movedAway.value = false
                 }
-                onPhone && locked.value -> {
+                onPhone && locked.value && !allowVirtualDisplayWhileLocked() -> {
                     recoveredMidRun = recoveredMidRun || hasPassed
                     setWaiting(TaskState.Held(LOCKED))
                     if (unattendedUnlock == null) {

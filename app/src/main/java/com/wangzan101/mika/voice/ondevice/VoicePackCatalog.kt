@@ -12,6 +12,8 @@ data class VoicePackFile(
     val size: Long,
     val sha256: String,
     val url: String? = null,
+    /** Byte offset of the model's per-token output bias (float32, little endian), when [CtcScript] may limit its letters. */
+    val vocabBias: Long? = null,
 )
 
 @Serializable

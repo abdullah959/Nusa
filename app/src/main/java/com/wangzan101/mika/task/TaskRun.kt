@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.diag.MikaLog
 import android.graphics.Bitmap
 import android.os.IBinder
 import android.os.SystemClock
@@ -18,7 +19,7 @@ import com.wangzan101.mika.cap.sandbox.SandboxDirs
 import com.wangzan101.mika.cap.sandbox.SandboxState
 import com.wangzan101.mika.cap.sandbox.WorkspaceKey
 import com.wangzan101.mika.chat.ConversationStore
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.chat.WorkspaceResolver
 import com.wangzan101.mika.core.action.ConfirmChoice
 import com.wangzan101.mika.core.agent.AgentLoop
@@ -49,11 +50,8 @@ import com.wangzan101.mika.core.model.usage.RunUsageTally
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.memory.MemoryRuntime
 import com.wangzan101.mika.record.RunHandle
-import com.wangzan101.mika.record.RunStore
 import com.wangzan101.mika.knowledge.FileRouteStore
-import com.wangzan101.mika.settings.FeatureFlags
 import com.wangzan101.mika.settings.ProviderStore
-import com.wangzan101.mika.settings.RunApproval
 import com.wangzan101.mika.settings.imageModel
 import com.wangzan101.mika.settings.ttsModel
 import com.wangzan101.mika.settings.videoModel
@@ -242,7 +240,7 @@ class TaskRun(
     internal val chipStages = TaskStages {
         try { service.refreshNotifications(this) } catch (e: RuntimeException) {
             // The action already ran. A notification failure must never turn it into a failed tool call.
-            Log.w(TAG, "could not refresh stage notification", e)
+            MikaLog.w(TAG, "could not refresh stage notification", e)
         }
     }
     internal var provenance = RunProvenance()
@@ -491,9 +489,9 @@ class TaskRun(
                     val n = synchronized(runState.activityLog) { runState.activityLog += e; runState.activityLog.size }
                     runState._activities.value = runState.logView(n)
                 }
-                e is RunEvent.State && e.name == "reply_interrupted" -> steerCoordinator.onInterrupted(e.detail)
-                e is RunEvent.State && e.name == "reply_finished_before_steer" -> steerCoordinator.onFinished(e.detail)
-                e is RunEvent.State && e.name == "steer_received" -> steerCoordinator.onSteerReceived(e.detail)
+                e is RunEvent.State && e.name == RunEvent.State.REPLY_INTERRUPTED -> steerCoordinator.onInterrupted(e.detail)
+                e is RunEvent.State && e.name == RunEvent.State.REPLY_FINISHED_BEFORE_STEER -> steerCoordinator.onFinished(e.detail)
+                e is RunEvent.State && e.name == RunEvent.State.STEER_RECEIVED -> steerCoordinator.onSteerReceived(e.detail)
             }
         }
     }
@@ -512,7 +510,7 @@ class TaskRun(
     fun dequeue() = runControl.dequeue()
 
     /** 本任务的沙箱:一个任务一份(导出额度按任务算),工作区是本对话的。 */
-    internal val sandbox by lazy { AndroidSandbox(service, SandboxState.get(service), onShared = ::addShared) }
+    internal val sandbox by lazy { AndroidSandbox(service, SandboxState.get(service), onShared = ::addShared, keeper = { g, n -> com.wangzan101.mika.chat.KeptFiles.keep(service, conversationId, g, n) }) }
 
     internal val audioSettings by lazy { com.wangzan101.mika.settings.VoiceSettings.get(service) }
 
@@ -705,6 +703,7 @@ class TaskRun(
         if (resultReadyAtMs == 0L) resultReadyAtMs = SystemClock.elapsedRealtime()
         handoffUnconsumed()
         c.side.cancel()
+        c.approval?.let { (service.application as MikaApp).approvalControl.end(it) }
         runState._frames.value = null
         runState._phoneFrames.value = null
         runState._webOpen.value = false
@@ -720,7 +719,6 @@ class TaskRun(
         mcpConnections = null
         c.mcpEvents?.close()
         c.liveFeed?.close()
-        c.approval?.let { c.approvalControl.end(it) }
         gate = null
         takeover = null
         handoverRef = null
@@ -746,7 +744,7 @@ class TaskRun(
                     }
                     r.event(c.tally.event(System.currentTimeMillis(), cost))
                     r.close()
-                    if (BuildConfig.DEBUG) c.runStore?.mirrorToExternal(r.runId)
+                    if (BuildConfig.DEBUG) c.runRecords?.mirrorToExternal(r.runId)
                 }
                 // 恢复抛错也要撤掉「在跑」的登记,否则这份记录永远不归恢复处理
                 try { c.mute?.restoreAll() } finally { recovery.endRun(key) }
@@ -779,22 +777,18 @@ class TaskRun(
         phone = null
         val a = RunAssembly(
             traces = (service.application as MikaApp).detailedTraces,
-            // 整个运行共用一份已报告 Token 预算；子任务沿用协程上下文里的这份，不另开额度。
-            tokenBudget = if (conditionCheck) null else FeatureFlags.get(service).taskTokenBudget(),
-            showCost = FeatureFlags.get(service).showTaskCost(),
-            approvalControl = (service.application as MikaApp).approvalControl,
             // 任务期间的旁路协程(助手连接状态、静音与挪走监视、状态发布),任务结束一并取消
             side = CoroutineScope(
                 scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]) +
-                    CoroutineExceptionHandler { _, e -> Log.w(TAG, "task side job failed", e) },
+                    CoroutineExceptionHandler { _, e -> MikaLog.w(TAG, "task side job failed", e) },
             ),
         )
         sideScope = a.side
         try {
-            // 用户在「干活时」关掉了常亮就不拿唤醒锁;开跑就按此刻的状态(准备中)拿上,而且是 execute 的第一件事:
+            // 开跑就按此刻的状态(准备中)拿上唤醒锁,而且是 execute 的第一件事:
             // 读对话设置、开模型、读知识、选路线、判断意图这些第一步之前的准备和推理期间屏幕也不熄。
             // 准备工作一律放在这之后,别再挪到锁前面
-            awake = if (FeatureFlags.get(service).keepScreenOn()) KeepAwake(service.wakeLock.lease(), a.side).also { it.onState(runState._state.value) } else null
+            awake = KeepAwake(service.wakeLock.lease(), a.side).also { it.onState(runState._state.value) }
             // 前一个任务替这个拿着的那份,自己的拿上了就放开
             wakeHandoff?.release()
             wakeHandoff = null

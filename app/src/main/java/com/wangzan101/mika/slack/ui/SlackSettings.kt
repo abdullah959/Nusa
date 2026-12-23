@@ -1,6 +1,7 @@
 package com.wangzan101.mika.slack.ui
 
 import android.content.Intent
+import com.wangzan101.mika.core.run.ChannelPairing
 import com.wangzan101.mika.ui.components.MikaTextField
 import android.net.Uri
 import android.widget.Toast
@@ -94,7 +95,6 @@ fun SlackSettingsScreen(
 
     val account by runtime.account.collectAsState()
     val state by runtime.state.collectAsState()
-    val unlockAllowed by runtime.unlockAllowed.collectAsState()
 
     var rawBotToken by rememberSaveable { mutableStateOf("") }
     var rawAppToken by rememberSaveable { mutableStateOf("") }
@@ -320,20 +320,20 @@ fun SlackSettingsScreen(
                             modifier = Modifier.widthIn(max = 220.dp).fillMaxWidth(0.55f),
                         )
                         Text(
-                            "!pair ${session.code}",
+                            ChannelPairing.command(session.code),
                             style = MikaType.Title.copy(fontFamily = FontFamily.Monospace),
                             color = c.ink,
                         )
                     }
                     Hairline(start = 16.dp)
                     val copyPair = {
-                        clipboard.setText(AnnotatedString("!pair ${session.code}"))
+                        clipboard.setText(AnnotatedString(ChannelPairing.command(session.code)))
                         Toast.makeText(context, context.getString(R.string.slack_code_copied), Toast.LENGTH_SHORT).show()
                     }
                     ListRow(
                         icon = MikaIcons.Copy,
                         title = stringResource(R.string.slack_pair_step1_title),
-                        subtitle = "!pair ${session.code}",
+                        subtitle = ChannelPairing.command(session.code),
                         first = true,
                         onClick = copyPair,
                     ) {
@@ -349,14 +349,14 @@ fun SlackSettingsScreen(
                         title = stringResource(R.string.slack_pair_step2_title),
                         subtitle = stringResource(R.string.slack_pair_step2_sub),
                         onClick = {
-                            clipboard.setText(AnnotatedString("!pair ${session.code}"))
+                            clipboard.setText(AnnotatedString(ChannelPairing.command(session.code)))
                             openUrl(session.dmUrl)
                         },
                     ) {
                         MikaButton(
                             stringResource(R.string.slack_open_dm_short),
                             onClick = {
-                                clipboard.setText(AnnotatedString("!pair ${session.code}"))
+                                clipboard.setText(AnnotatedString(ChannelPairing.command(session.code)))
                                 openUrl(session.dmUrl)
                             },
                             kind = ButtonKind.Primary,
@@ -465,26 +465,6 @@ fun SlackSettingsScreen(
                         onCheckedChange = { target ->
                             scope.launch {
                                 withContext(Dispatchers.IO) { runtime.setEnabled(target) }
-                            }
-                        },
-                    )
-                }
-                ListRow(
-                    icon = MikaIcons.Spark,
-                    title = stringResource(R.string.slack_unlock_title),
-                    subtitle = stringResource(R.string.slack_unlock_subtitle),
-                    onClick = {
-                        val target = !unlockAllowed
-                        scope.launch {
-                            withContext(Dispatchers.IO) { runtime.setUnlockAllowed(target) }
-                        }
-                    },
-                ) {
-                    MikaSwitch(
-                        checked = unlockAllowed,
-                        onCheckedChange = { allowed ->
-                            scope.launch {
-                                withContext(Dispatchers.IO) { runtime.setUnlockAllowed(allowed) }
                             }
                         },
                     )

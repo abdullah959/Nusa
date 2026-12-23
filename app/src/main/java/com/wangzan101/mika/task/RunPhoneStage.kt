@@ -63,7 +63,7 @@ internal suspend fun TaskRun.assemblePhone(a: RunAssembly): RunPhone {
     var accessGuard by a::accessGuard
     val appAccess = (service.application as MikaApp).appAccess
     val metrics = phoneRuntime.mainScreenMetrics()
-    // 在 App 里操作的节奏(设置 › 任务运行,未覆盖的 App 跟随全局;评测、真机验收按钩子覆盖,
+    // 在 App 里操作的节奏(设置 › 手机操作 › 操作节奏,未覆盖的 App 跟随全局;评测、真机验收按钩子覆盖,
     // 钩子设了档位时按应用覆盖不参与——评测要的是确定)
     val hooked = env.evalHooks.operatingPace
     val pace = AppPacePlan(hooked ?: FeatureFlags.get(service).operatingPace(), if (hooked == null) FeatureFlags.get(service).appPaceOverrides() else emptyMap())
@@ -147,7 +147,6 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.wangzan
     val a11y = AccessibilityRepair.awaitService(ScreenAccessibility.instance, phoneServices.recovery.accessibilityRepair.phase, A11Y_WAIT_MS)
         ?: throw PhoneUnavailable(StatusCopy.accessibilityUnavailable(phoneServices.recovery.accessibility.value.enabled))
     recovery.beginRun(shell, key)
-    if (FeatureFlags.get(service).animationsOffInTasks()) recovery.holdAnimations(shell)
     // 只有用过手机的任务才跟着 shell 的死活:shell 没了,虚拟屏和上面的 App 一起没了
     shellDeath = IBinder.DeathRecipient {
         shellDied = true
@@ -271,26 +270,23 @@ internal suspend fun TaskRun.moveBackTarget(ph: RunPhone, fromMainOnly: Boolean 
 }
 
 /**
- * 解锁失败给用户看的一句。这条分流的自动解锁已暂停([paused]:输入凭据后没解开,存着「可能输错」的占位)时补上恢复办法——
- * 开关和凭据看着都正常,只有重新保存凭据才恢复。按存储的占位判断、不看状态码:落下占位的是第一次失败
- * (unlock_failed / input_failed 等),attempt_blocked 只是之后每次被挡。[local] 选本机或远程分流各自的设置入口。
+ * 解锁失败给用户看的一句,都指向「手机操作 › 亮屏和解锁」。这条分流的自动解锁已暂停([paused]:输入凭据后没解开,
+ * 存着「可能输错」的占位)时补上恢复办法——开关和凭据看着都正常,只有重新保存凭据才恢复。按存储的占位判断、不看状态码:
+ * 落下占位的是第一次失败(unlock_failed / input_failed 等),attempt_blocked 只是之后每次被挡。
  */
-internal fun unlockFailureLine(base: String, paused: Boolean, local: Boolean): String =
-    if (!paused) base
-    else base + " " + tr(if (local) R.string.device_local_unlock_paused else R.string.device_remote_unlock_paused)
+internal fun unlockFailureLine(paused: Boolean): String =
+    tr(R.string.device_local_unlock_failed) + if (paused) " " + tr(R.string.device_local_unlock_paused) else ""
 
 internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
     val shellUp = ph.shellUp
     val states = ph.states
     val app = service.application as MikaApp
-    // 远程渠道各自声明能否解锁、各用当前绑定会话的独立授权；仍保留 Channel 来源及原有确认/接管规则。
-    // 界面任务跟着本机开关走、电脑任务跟着远程开关走(判定每次重查);定时任务远程/本机两个开关任一即可。
+    // 「亮屏和解锁」一个开关管所有来源(判定每次重查);渠道任务另要渠道认得是绑定的本人。
     val unlockAuthorized = taskUnlockAuthorization(provenance.origin, channelPeer,
-        localUnlockEnabled = { app.deviceAccess.settings.localEnabled },
-        remoteUnlockEnabled = { app.deviceAccess.settings.enabled }, channelUnlock = app.channels::unlockCheck)
-    // 本机任务(界面/定时)在本机开关开着时走本机分流;远程来源永远走远程分流
+        unlockEnabled = { app.deviceAccess.settings.enabled }, channelUnlock = app.channels::unlockCheck)
+    // 本机任务(界面/定时)走本机那个占位;远程来源走远程占位,一次失败互不连累
     fun useLocalUnlock() = (provenance.origin == RunOrigin.Ui || provenance.origin == RunOrigin.Trigger) &&
-        app.deviceAccess.settings.localEnabled
+        app.deviceAccess.settings.enabled
     var unlockWasLocal = false
     val taskGate = TaskGate(states.locked, shellUp,
         refreshLocked = states::refresh,
@@ -332,25 +328,18 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
         recoverUnlockFailure = { unlockAuthorized != null },
         onRecoveryFailure = { status -> service.notifyUnlockRecoveryNeeded(conversationId, status) },
         unlockFailureMessage = { status ->
-            // 渠道任务按发起它的渠道指路(每个渠道设置里都有自己的解锁授权)
-            val channelTitle = channelPeer?.takeIf { provenance.origin == RunOrigin.Channel }
-                ?.let { app.channels.titleRes(it.channelId) }
-            // 界面任务只有本机分流;定时任务按这次实际走的分流给指引;渠道和电脑任务走远程分流
+            // 界面任务只有本机分流;定时任务按这次实际走的分流;渠道和电脑任务走远程分流
             val local = provenance.origin == RunOrigin.Ui || unlockWasLocal
             val config = app.deviceAccess.settings.config.value
             when {
                 // 按键被系统拒绝:不是开关或凭据的事,按厂商点名开发者选项里的那个开关(占位已撤掉,没有暂停)
                 status == DeviceAccess.KEYS_REFUSED -> unlockKeysRefusedMessage()
-                else -> unlockFailureLine(
-                    when {
-                        channelTitle != null -> tr(R.string.channel_unlock_failed, tr(channelTitle))
-                        local -> tr(R.string.device_local_unlock_failed)
-                        else -> tr(R.string.trigger_unlock_failed)
-                    },
-                    paused = if (local) config.localBlocked else config.blocked,
-                    local = local,
-                )
+                else -> unlockFailureLine(paused = if (local) config.localBlocked else config.blocked)
             }
+        },
+        // 开了「锁屏时在虚拟屏上办」:锁屏不挡任何来源,只在隐藏虚拟屏上读写、不物理解锁
+        allowVirtualDisplayWhileLocked = {
+            app.deviceAccess.settings.config.value.virtualDisplayWhileLocked
         },
     ) {
         moveBackTarget(ph)

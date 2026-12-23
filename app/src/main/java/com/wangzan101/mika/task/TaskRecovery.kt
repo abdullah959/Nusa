@@ -207,11 +207,6 @@ class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
     /** 系统动画的开关;[shell] 只在本进程没有 WRITE_SECURE_SETTINGS 时用。 */
     private fun animations(shell: IMikaShell?) = AnimationHold(GlobalSettings(app) { shell }, PrefsMarker(prefs(), ANIMATIONS))
 
-    /** 任务干活前关掉系统动画(几个任务同时跑时共用一份原值);关不成也照常干活。 */
-    suspend fun holdAnimations(shell: IMikaShell) = lock.withLock {
-        withContext(Dispatchers.IO) { runCatching { animations(shell).hold() }.onFailure { MikaLog.w(TAG, "animations not turned off", it) } }
-    }
-
     /** 任务收尾([endRun] 之后):没有别的任务在跑了就还原系统动画;还原不了的留给下次恢复。 */
     suspend fun releaseAnimations(shell: IMikaShell?) = lock.withLock {
         if (live.isEmpty()) withContext(Dispatchers.IO) {
@@ -294,7 +289,7 @@ class TaskRecovery(context: Context, private val sharedShell: SharedShell) {
         private const val CLIP_HELD = "clip_held"
         private const val CLIP_BACKUP = "clip_backup"
         private const val CLIP_KEY_ALIAS = "mika-clip-backup"
-        /** 关动画前记下的原值(见 [AnimationHold])。 */
+        /** 旧版本关动画前记下的原值(见 [AnimationHold]),还原完就清掉。 */
         private const val ANIMATIONS = "animations"
         /** 每个任务的静音记录名是 muted_<任务 key>;旧版只有一份,名为 muted,照样恢复。 */
         private const val MUTED = "muted"

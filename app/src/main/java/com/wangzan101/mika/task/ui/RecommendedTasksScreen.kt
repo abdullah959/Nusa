@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -64,9 +63,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.wangzan101.mika.chat.ui.ChatCopy
 
-/** 常用任务共用首页的本地列表；设置入口编辑，聊天入口选取并填入输入框。 */
+/**
+ * 常用任务页。平时点一条就是用它:交给 [onUse] 开新对话、填进输入框(带空要填的先弹填空框);
+ * 改、删、调顺序在右上「编辑」里,编辑时点一条是改它。
+ */
 @Composable
-fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onPick: ((RecommendedTask) -> Unit)? = null, onOpenChecklists: (() -> Unit)? = null) {
+fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onUse: (String) -> Unit = {}) {
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     remember(store) {
         store.apply { ensureLoaded(seed = { ChatCopy.recommendationSeeds() }, retired = { ChatCopy.retiredRecommendationSeeds(appContext) }) }
@@ -77,6 +79,7 @@ fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onPi
     var deleting by remember { mutableStateOf<RecommendedTask?>(null) }
     var deleteError by remember { mutableStateOf<RecommendedTaskError?>(null) }
     var adding by remember { mutableStateOf(false) }
+    var filling by remember { mutableStateOf<RecommendedTask?>(null) }
     var resetting by remember { mutableStateOf(false) }
     var resetError by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -93,9 +96,9 @@ fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onPi
     )
 
     val c = MikaTheme.colors
-    // 设置入口平时只看、点开编辑;右上「编辑」后才出现删除的减号和拖动把手
+    // 平时点一条就用它;右上「编辑」后点一条是改它,还有删除的减号和拖动把手
     var editMode by rememberSaveable { mutableStateOf(false) }
-    val canEdit = onPick == null && !unreadable && tasks.isNotEmpty()
+    val canEdit = !unreadable && tasks.isNotEmpty()
     if (!canEdit && editMode) editMode = false
     PageScaffold(stringResource(R.string.recommendations_title), onBack, scrollState = scroll,
         viewportModifier = Modifier.onGloballyPositioned { reorder.viewport = it.boundsInWindow() },
@@ -118,7 +121,7 @@ fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onPi
             val listNote = listOfNotNull(
                 if (tasks.size >= RecommendedTaskStore.MAX_TASKS) stringResource(R.string.recommendations_too_many, RecommendedTaskStore.MAX_TASKS) else null,
                 if (editMode) stringResource(R.string.recommendations_drag_hint) else null,
-                if (onPick == null && !editMode) stringResource(R.string.recommendations_footer) else null,
+                if (!editMode) stringResource(R.string.recommendations_footer) else null,
             ).joinToString("\n").ifEmpty { null }
             GroupCard(note = listNote) {
                 if (tasks.isEmpty()) {
@@ -128,7 +131,13 @@ fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onPi
                         key(task.id) {
                             ReorderableRow(reorder, task.id, index, "recommendations-drag-${task.id}") { first, dragHandle ->
                                 val preview = promptPreview(task.prompt)
-                                val open = { if (!reorder.busy) { if (onPick != null) onPick(task) else editing = task } }
+                                val open = {
+                                    if (!reorder.busy) when {
+                                        editMode -> editing = task
+                                        task.fillIn && TaskTemplate.fields(task.prompt).isNotEmpty() -> filling = task
+                                        else -> onUse(task.prompt)
+                                    }
+                                }
                                 val delete = { if (!reorder.busy) { deleteError = null; deleting = task } }
                                 when {
                                     // 编辑中:左边减号删,右边把手拖
@@ -138,16 +147,9 @@ fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onPi
                                             ListRow(null, task.title, preview.takeIf { it != task.title }, first = first, onClick = open) { dragHandle() }
                                         }
                                     }
-                                    // 设置里平时:点一行改它
-                                    onPick == null -> ListRow(MikaIcons.Message, task.title, preview.takeIf { it != task.title }, first = first, onClick = open) {
-                                        RowChevron()
-                                    }
-                                    // 对话里选取:点一行填进输入框,行尾能改、能删
+                                    // 平时:点一行开新对话、填进输入框
                                     else -> ListRow(MikaIcons.Message, task.title, preview.takeIf { it != task.title }, first = first, onClick = open) {
-                                        androidx.compose.material3.IconButton(onClick = { editing = task }, enabled = !reorder.busy) {
-                                            Icon(MikaIcons.Edit, stringResource(R.string.recommendations_edit), Modifier.size(MikaSize.Icon), tint = c.ink3)
-                                        }
-                                        DeleteTaskButton(delete)
+                                        RowChevron()
                                     }
                                 }
                             }
@@ -160,15 +162,11 @@ fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onPi
             }
             reorderError?.let { FooterNote(recommendationError(it), color = c.bad) }
         }
-        // 已存清单(存下来的回复)不是常用任务,放在页底一行
-        onOpenChecklists?.let { open ->
-            Spacer(Modifier.height(12.dp))
-            GroupCard {
-                ListRow(MikaIcons.ListChecks, stringResource(R.string.checklists_title), stringResource(R.string.checklists_sub), first = true, onClick = open) { RowChevron() }
-            }
-        }
     }
 
+    filling?.let { task ->
+        TaskFillDialog(task.title, task.prompt, onDismiss = { filling = null }, onFill = { filled -> filling = null; onUse(filled) })
+    }
     if (adding || editing != null) {
         RecommendedTaskDialog(
             store = store,
@@ -330,18 +328,6 @@ private fun MinusButton(onClick: () -> Unit) {
         Box(Modifier.size(22.dp).background(c.ink, CircleShape), contentAlignment = Alignment.Center) {
             Box(Modifier.size(width = 10.dp, height = 2.dp).background(c.surface, RoundedCornerShape(1.dp)))
         }
-    }
-}
-
-/** 行尾的删除。单独可点,不会连着打开编辑。 */
-@Composable
-private fun DeleteTaskButton(onClick: () -> Unit) {
-    val label = stringResource(R.string.recommendations_delete)
-    Box(
-        Modifier.size(MikaSize.IconButton).clip(CircleShape).clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(MikaIcons.Trash, label, Modifier.size(MikaSize.Icon), tint = MikaTheme.colors.ink3)
     }
 }
 

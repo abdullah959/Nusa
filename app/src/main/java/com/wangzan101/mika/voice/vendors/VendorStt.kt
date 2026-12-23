@@ -1,7 +1,8 @@
 package com.wangzan101.mika.voice.vendors
 
+import com.wangzan101.mika.core.model.withHeaders
 import com.wangzan101.mika.core.model.ModelError
-import com.wangzan101.mika.voice.Pcm16
+import com.wangzan101.mika.core.model.Pcm16
 import com.wangzan101.mika.voice.Wav
 import com.wangzan101.mika.voice.vendors.VendorHttp.long
 import com.wangzan101.mika.voice.vendors.VendorHttp.path
@@ -37,7 +38,9 @@ internal object VendorStt {
     /** ISO 639-1 part of a BCP-47 tag ("zh-CN" → "zh"). */
     fun iso(language: String?): String? = language?.substringBefore('-')?.lowercase()?.takeIf { it.length in 2..3 }
 
-    fun elevenLabs(apiKey: String, model: String) = UtteranceRecognizer { wav, language ->
+    fun elevenLabs(
+        apiKey: String, model: String, providerHeaders: Map<String, String> = emptyMap(),
+    ) = UtteranceRecognizer { wav, language ->
         val body = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("model_id", model)
             .addFormDataPart("file", "audio.wav", wav.toRequestBody(WAV))
@@ -45,6 +48,7 @@ internal object VendorStt {
             .build()
         val request = Request.Builder().url("https://api.elevenlabs.io/v1/speech-to-text")
             .header("xi-api-key", apiKey).post(body).build()
+            .withHeaders(providerHeaders, apiKey, authHeader = null)
         VendorHttp.jsonObject(request).path("text").string().orEmpty().trim()
     }
 
@@ -54,9 +58,12 @@ internal object VendorStt {
             if (lang != null) "&language=$lang" else "&detect_language=true"
     }
 
-    fun deepgram(apiKey: String, model: String) = UtteranceRecognizer { wav, language ->
+    fun deepgram(
+        apiKey: String, model: String, providerHeaders: Map<String, String> = emptyMap(),
+    ) = UtteranceRecognizer { wav, language ->
         val request = Request.Builder().url(deepgramUrl(model, language))
             .header("Authorization", "Token $apiKey").post(wav.toRequestBody(WAV)).build()
+            .withHeaders(providerHeaders, apiKey, authHeader = null)
         parseDeepgram(VendorHttp.jsonObject(request))
     }
 
@@ -72,12 +79,15 @@ internal object VendorStt {
         else -> "$language-${language.uppercase()}"
     }
 
-    fun azure(apiKey: String, region: String) = UtteranceRecognizer { wav, language ->
+    fun azure(
+        apiKey: String, region: String, providerHeaders: Map<String, String> = emptyMap(),
+    ) = UtteranceRecognizer { wav, language ->
         val url = "https://$region.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1" +
             "?language=${azureLocale(language)}&format=simple"
         val request = Request.Builder().url(url)
             .header("Ocp-Apim-Subscription-Key", apiKey)
             .post(wav.toRequestBody("audio/wav; codecs=audio/pcm; samplerate=${Wav.RATE}".toMediaType())).build()
+            .withHeaders(providerHeaders, apiKey, authHeader = null)
         parseAzure(VendorHttp.jsonObject(request))
     }
 
@@ -88,7 +98,9 @@ internal object VendorStt {
     }
 
     /** Tencent one-sentence recognition; the 8k engines get the audio resampled to 8 kHz. */
-    fun tencent(secretId: String, secretKey: String, engine: String) = UtteranceRecognizer { wav, _ ->
+    fun tencent(
+        secretId: String, secretKey: String, engine: String, providerHeaders: Map<String, String> = emptyMap(),
+    ) = UtteranceRecognizer { wav, _ ->
         val audio = if (engine.startsWith("8k")) {
             val decoded = Pcm16.parseWav(wav) ?: throw ModelError.BadResponse("audio is not WAV")
             Pcm16.wav(Pcm16.toBytes(Pcm16.resample(decoded.samples, decoded.sampleRate, 8000)), 8000)
@@ -97,6 +109,7 @@ internal object VendorStt {
         val headers = TencentAuth.headers("asr", "SentenceRecognition", "2019-06-14", payload, secretId, secretKey)
         val request = Request.Builder().url("https://asr.tencentcloudapi.com").apply { headers.forEach { (k, v) -> header(k, v) } }
             .post(payload.toRequestBody(JSON)).build()
+            .withHeaders(providerHeaders, secretKey, authHeader = null)
         parseTencent(VendorHttp.jsonObject(request)).path("Result").string().orEmpty().trim()
     }
 
@@ -169,10 +182,13 @@ internal object VendorStt {
         }
     }.toString()
 
-    fun qwenAsr(endpoint: String, model: String, apiKey: String) = UtteranceRecognizer { wav, language ->
-        val request = Request.Builder().url(qwenAsrUrl(endpoint)).header("Authorization", "Bearer $apiKey")
+    fun qwenAsr(
+        endpoint: String, model: String, apiKey: String, providerHeaders: Map<String, String> = emptyMap(),
+    ) = UtteranceRecognizer { wav, language ->
+        val request = Request.Builder().url(qwenAsrUrl(endpoint))
             .header("X-DashScope-SSE", "disable")
             .post(qwenAsrBody(model, wav, language).toRequestBody(JSON)).build()
+            .withHeaders(providerHeaders, apiKey)
         parseQwenAsr(VendorHttp.jsonObject(request))
     }
 
@@ -189,10 +205,15 @@ internal object VendorStt {
     }
 
     /** iFlytek dictation: streams the utterance in 40 ms frames (sent faster than real time) and joins the words. */
-    fun xfyun(appId: String, apiKey: String, apiSecret: String) = UtteranceRecognizer { wav, language ->
+    fun xfyun(
+        appId: String, apiKey: String, apiSecret: String, providerHeaders: Map<String, String> = emptyMap(),
+    ) = UtteranceRecognizer { wav, language ->
         val pcm = Pcm16.parseWav(wav)?.let { Pcm16.toBytes(Pcm16.resample(it.samples, it.sampleRate, 16_000)) }
             ?: throw ModelError.BadResponse("audio is not WAV")
-        val socket = VendorHttp.openSocket(XfyunAuth.url("iat-api.xfyun.cn", "/v2/iat", apiKey, apiSecret))
+        val socket = VendorHttp.openSocket(
+            XfyunAuth.url("iat-api.xfyun.cn", "/v2/iat", apiKey, apiSecret),
+            headers = providerHeaders, apiKey = apiKey, authHeader = null,
+        )
         try {
             val frame = 1280
             var offset = 0

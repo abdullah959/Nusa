@@ -62,6 +62,7 @@ internal fun SystemTtsRows(
     onAudition: ((SystemTtsVoiceInfo) -> Unit)? = null,
     auditioningVoice: String? = null,
     onVoicesClosed: () -> Unit = {},
+    first: Boolean = true,
 ) {
     val context = LocalContext.current
     val state by settings.state.collectAsState()
@@ -78,7 +79,7 @@ internal fun SystemTtsRows(
     val labels = engineLabels(engines)
 
     ListRow(
-        null, tr(R.string.voice_tts_engine), first = true, onClick = { enginesOpen = true },
+        null, tr(R.string.voice_tts_engine), first = first, onClick = { enginesOpen = true },
         modifier = Modifier.testTag("tts-engine"),
     ) {
         RowValue(if (engine.isBlank()) tr(R.string.voice_engine_default) else labels[engine] ?: engine)

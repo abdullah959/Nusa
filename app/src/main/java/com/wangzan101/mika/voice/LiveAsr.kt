@@ -1,5 +1,7 @@
 package com.wangzan101.mika.voice
 
+import com.wangzan101.mika.core.model.withHeaders
+import com.wangzan101.mika.core.model.Pcm16
 import com.wangzan101.mika.core.model.ModelError
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -55,8 +57,10 @@ internal interface LiveAsrSocket {
 
 /** 文字控制帧 + 二进制音频的识别连接;服务端的二进制消息按 UTF-8 文字读。 */
 internal class LiveAsrTransport(private val client: OkHttpClient = streamingAsrHttp) {
-    suspend fun connect(url: String, headers: Map<String, String> = emptyMap()): LiveAsrSocket {
-        val request = Request.Builder().url(url).apply { headers.forEach { (k, v) -> header(k, v) } }.build()
+    suspend fun connect(
+        url: String, headers: Map<String, String> = emptyMap(), apiKey: String? = null, authHeader: String? = null,
+    ): LiveAsrSocket {
+        val request = Request.Builder().url(url).build().withHeaders(headers, apiKey, authHeader)
         val socket = openAsrWebSocket(client, request, 64, fromText = { it }, fromBytes = { it.utf8() }, size = String::length)
         return object : LiveAsrSocket {
             override val incoming = socket.incoming

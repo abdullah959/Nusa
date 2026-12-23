@@ -22,7 +22,6 @@
     <string name="guard_stop">أوقف الحارس</string>
     <string name="guard_warn">تحذير الحارس</string>
     <string name="guard_with_what">%1$s: %2$s</string>
-    <string name="guard_repeating">تكرار الإجراء نفسه</string>
     <string name="guard_no_progress">الشاشة لا تتغير</string>
     <string name="guard_failures">تتكرر إخفاقات الإجراءات</string>
     <string name="err_ref_expired">تغيّرت الشاشة؛ يلزم فحصها مجددًا</string>
@@ -110,6 +109,4 @@
     <string name="timeline_export_run_hint">اجمع خطوات هذا التشغيل (مع إخفاء البيانات الحساسة) وتحذيرات Nusa الأخيرة وسجلات الأعطال في ملف zip وشاركه. لا تُضمَّن لقطات الشاشة.</string>
     <string name="timeline_export_run_failed">تعذّر تصدير سجل هذا التشغيل. ربما تم حذف السجل.</string>
     <string name="timeline_running">قيد التشغيل</string>
-    <string name="timeline_token_budget">ميزانية Token</string>
-    <string name="timeline_token_budget_value">%1$s / %2$s</string>
 </resources>

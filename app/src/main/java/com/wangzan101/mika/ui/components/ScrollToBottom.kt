@@ -29,6 +29,7 @@ import com.wangzan101.mika.ui.theme.MikaIcons
 import com.wangzan101.mika.ui.theme.MikaMotion
 import com.wangzan101.mika.ui.theme.MikaSize
 import com.wangzan101.mika.ui.theme.MikaTheme
+import dev.chrisbanes.haze.HazeState
 
 /**
  * 列表上滑脱离末尾后浮出的圆形磨砂玻璃「回到底部」按钮。
@@ -38,7 +39,7 @@ fun ScrollToBottomButton(
     visible: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    backdrop: GlassBackdrop? = null,
+    haze: HazeState? = null,
     reduceMotion: Boolean = MikaTheme.reduceMotion,
     buttonSize: Dp = MikaSize.IconButton,
     iconSize: Dp = 20.dp,
@@ -54,7 +55,7 @@ fun ScrollToBottomButton(
         val label = stringResource(R.string.chat_scroll_to_bottom)
         GlassSurface(
             modifier = Modifier.size(buttonSize).testTag(tag),
-            backdrop = backdrop,
+            haze = haze,
             shape = CircleShape,
         ) {
             Box(

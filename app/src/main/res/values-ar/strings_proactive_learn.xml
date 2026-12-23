@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="proactive_learn_state">قيد الانتظار %1$d · في الذاكرة %2$d</string>
-    <string name="proactive_learn_state_budget">نفدت ميزانية الميزات الاستباقية لليوم. يُستأنف التعلّم غدًا.</string>
+    <string name="proactive_learn_state_budget">نفدت ميزانية قراءة الإشعارات لليوم. يُستأنف التعلّم غدًا.</string>
     <string name="proactive_learn_state_store">لا يمكن فتح مخزن المواضيع الآن. ستُعاد المحاولة لاحقًا.</string>
     <string name="proactive_learn_state_sending">جارٍ إرسال دفعة</string>
     <string name="proactive_learn_last">آخر تعلّم %1$s</string>

@@ -8,19 +8,16 @@
     <string name="task_fail_tool_call_as_text">لم يتعرّف الخادم على استدعاء الأداة من النموذج وأعاده نصًا كما هو، لذا تعذّر تنفيذه.</string>
     <string name="task_fail_model_exception">تعذّر استدعاء النموذج: %1$s</string>
     <string name="task_fail_guard_stop">تم الإيقاف بأمان (%1$s): %2$s.</string>
-    <string name="task_fail_guard_repeating">تكرر الإجراء نفسه دون أثر</string>
+    <string name="task_fail_guard_circling">ظل يعود إلى الشاشات نفسها دون أي تقدم</string>
     <string name="task_fail_guard_unresponsive">تعذّرت قراءة عناصر هذه الشاشة ولا تستجيب للنقر والسحب؛ قد لا يستجيب هذا التطبيق لأتمتة Nusa</string>
     <string name="task_fail_guard_no_progress">لم تتغير الشاشة بعد عدة إجراءات</string>
     <string name="task_fail_guard_read_loop">لم تتغير الصفحة ولم تكشف القراءة المتكررة عن المطلوب</string>
     <string name="task_fail_guard_failures">فشلت الإجراءات عدة مرات متتالية</string>
     <string name="task_fail_guard_sandbox_loop">استمر فشل الأمر نفسه عند تكراره دون تغيير</string>
-    <string name="task_fail_guard_other">تم تفعيل حماية الإجراءات</string>
     <string name="task_fail_auth">رفضت خدمة النموذج الطلب: مفتاح API غير صالح أو لا يملك الصلاحية. تحقق في الإعدادات من صحة المفتاح ومن أنه مسموح له باستخدام هذا النموذج.</string>
     <string name="task_fail_illegal_header">يحتوي مفتاح API على أحرف غير صالحة. في الإعدادات › النموذج، الصق المفتاح وحده دون ملاحظات أو أسطر جديدة أو رموز تعبيرية.</string>
     <string name="task_fail_quota">نفدت حصة حساب النموذج. تحقق من رصيد حسابك لدى المزوّد أو من خطتك.</string>
-    <string name="task_fail_task_budget">تم بلوغ ميزانية هذه المهمة البالغة %1$d رمزًا، ولم تكتمل المهمة.</string>
-    <string name="task_fail_daily_budget">بلغ المزوّد «%1$s» ميزانية اليوم البالغة %2$d رمزًا، ولم تكتمل المهمة. تُستعاد تلقائيًا عند تغيّر التاريخ المحلي.</string>
-    <string name="task_fail_proactive_budget">بلغت الميزات الاستباقية ميزانية اليوم. تُستعاد تلقائيًا عند تغيّر التاريخ المحلي.</string>
+    <string name="task_fail_proactive_budget">بلغت قراءة الإشعارات ميزانية اليوم. تُستعاد تلقائيًا عند تغيّر التاريخ المحلي.</string>
     <string name="task_fail_check_generic">تحقق من اسم النموذج و Base URL في الإعدادات › النموذج.</string>
     <string name="task_fail_check_named">في الإعدادات › النموذج، تحقق من اسم النموذج (استخدم المعرّف الكامل؛ في Gemini يشبه gemini-flash-latest) أو انتقل إلى الإعداد المسبق المطابق.</string>
     <string name="task_fail_not_found_said_named">عند استدعاء النموذج «%1$s» ردّ الخادم: %2$s. قد يكون اسم النموذج خاطئًا أو الخدمة غير متاحة مؤقتًا. %3$s</string>
@@ -29,7 +26,7 @@
     <string name="task_fail_not_found_named">النموذج «%1$s» غير موجود لدى هذا المزوّد. %2$s</string>
     <string name="task_fail_current_model">النموذج الحالي</string>
     <string name="task_fail_not_available">هذا الحساب لم يفعّل النموذج «%1$s» أو لا يملك صلاحية استخدامه. اختر نموذجًا آخر في الإعدادات › النموذج، أو فعّله من لوحة تحكم المزوّد.</string>
-    <string name="task_fail_tools_unsupported">النموذج «%1$s» لا يدعم استدعاء الأدوات، وMika يحتاج إلى الأدوات ليعمل. اختر في الإعدادات › النموذج نموذجًا يستطيع استدعاء الأدوات.</string>
+    <string name="task_fail_tools_unsupported">النموذج «%1$s» لا يدعم استدعاء الأدوات، وNusa يحتاج إلى الأدوات ليعمل. اختر في الإعدادات › النموذج نموذجًا يستطيع استدعاء الأدوات.</string>
     <string name="task_fail_context_too_long">تجاوزت المحادثة طول سياق النموذج. استخدم نموذجًا بسياق أطول أو قسّم المهمة إلى أجزاء أصغر.</string>
     <string name="task_fail_content_refused">رفض النموذج معالجة هذا المحتوى. عدّل وصف المهمة أو جرّب نموذجًا آخر.</string>
     <string name="task_fail_effort_rejected">لا يقبل النموذج مستوى التفكير المحدد. ردّ الخادم: %1$s. في الإعدادات › النموذج، اجعل مستوى التفكير افتراضيًا أو مستوى يدعمه الخادم.</string>
@@ -46,8 +43,8 @@
     <string name="task_fail_bad_response_stream">%1$s. حدث هذا في منتصف الرد المتدفق للنموذج واستمر بعد إعادة المحاولة؛ على الأرجح لدى الوسيط أو المزوّد مشكلة مؤقتة. حاول لاحقًا أو استخدم نموذجًا آخر.</string>
     <string name="task_fail_bad_response_config">%1$s. تحقق من تطابق Base URL ونوع الواجهة.</string>
     <string name="task_fail_chatgpt_limit">نفد حد استخدام ChatGPT؛ حاول لاحقًا. يمكنك رؤية الاستخدام في إعدادات ChatGPT / الاستخدام (chatgpt.com/settings/usage). حصة Plus لكل 5 ساعات مشتركة مع التطبيقات الأخرى التي سُجّل الدخول إليها بـ ChatGPT. يمكنك أيضًا التبديل إلى نموذج آخر مؤقتًا.</string>
-    <string name="task_fail_chatgpt_not_eligible">لا يمكن لهذا الحساب استخدام حصة ChatGPT في تطبيقات أخرى (يلزم Plus أو Pro، ويجب أن تسمح منطقتك وإعدادات الحساب بذلك). يمكنك استخدام نموذج آخر.</string>
-    <string name="task_fail_chatgpt_not_eligible_detail">لا يمكن لهذا الحساب استخدام حصة ChatGPT في تطبيقات أخرى (يلزم Plus أو Pro، ويجب أن تسمح منطقتك وإعدادات الحساب بذلك). أفاد الخادم: %1$s. يمكنك استخدام نموذج آخر.</string>
+    <string name="task_fail_chatgpt_not_eligible">لا يمكن لهذا الحساب استخدام حصة ChatGPT في تطبيقات أخرى (يلزم Go / Plus / Pro / Business، ويجب أن تسمح منطقتك وإعدادات الحساب بذلك). يمكنك استخدام نموذج آخر. في ChatGPT Business يجب أيضًا أن يسمح مسؤول مساحة العمل باستخدام الخطة في التطبيقات الأخرى (لوحة الإدارة › External access).</string>
+    <string name="task_fail_chatgpt_not_eligible_detail">لا يمكن لهذا الحساب استخدام حصة ChatGPT في تطبيقات أخرى (يلزم Go / Plus / Pro / Business، ويجب أن تسمح منطقتك وإعدادات الحساب بذلك). أفاد الخادم: %1$s. يمكنك استخدام نموذج آخر. في ChatGPT Business يجب أيضًا أن يسمح مسؤول مساحة العمل باستخدام الخطة في التطبيقات الأخرى (لوحة الإدارة › External access).</string>
     <string name="task_fail_sign_in_expired">انتهت صلاحية تسجيل الدخول إلى %1$s. سجّل الدخول مجددًا بـ %1$s في الإعدادات › النموذج.</string>
     <string name="task_fail_plan_not_allowed">لا تسمح خطة اشتراكك في %1$s باستخدام هذه الواجهة (HTTP 403). استخدم مفتاح API من %1$s، أو اختر نموذجًا آخر في الإعدادات › النموذج.</string>
     <string name="task_fail_plan_not_allowed_detail">لا تسمح خطة اشتراكك في %1$s باستخدام هذه الواجهة (HTTP 403). أفاد الخادم: %2$s. استخدم مفتاح API من %1$s، أو اختر نموذجًا آخر في الإعدادات › النموذج.</string>
@@ -59,5 +56,4 @@
     <string name="task_fail_group_exhausted_detail">بلغت كل نماذج المجموعة «%1$s» حدودها (%2$s). حاول لاحقًا أو عدّل إعدادات المجموعة.</string>
     <string name="task_fail_cancelled">أُلغيت</string>
     <string name="task_fail_aborted">توقفت المهمة بشكل غير متوقع</string>
-    <string name="task_fail_auth_detail">The model service rejected the request for 「%3$s」 (HTTP %1$d: %2$s). Check in Settings that the API key is correct and allowed to use this model.</string>
 </resources>

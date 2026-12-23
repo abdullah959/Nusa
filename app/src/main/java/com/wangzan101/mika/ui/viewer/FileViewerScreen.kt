@@ -182,6 +182,10 @@ fun FileViewerScreen(uri: Uri, name: String, kind: ViewerKind?, onBack: () -> Un
                     })
                     BarIconButton(MikaIcons.Copy, stringResource(R.string.viewer_copy), { copyText(context, name, text, truncated) })
                 }
+                // 放在对话里的文件(还没进手机的「下载」):多一个「存到手机」
+                if (com.wangzan101.mika.chat.KeptFiles.isKept(context, uri)) {
+                    BarIconButton(MikaIcons.Download, stringResource(R.string.viewer_save_to_phone), { FileViewer.saveToPhone(context, uri, name) })
+                }
                 BarIconButton(MikaIcons.Share, stringResource(R.string.share), { FileViewer.share(context, uri, name) })
                 BarIconButton(MikaIcons.External, stringResource(R.string.viewer_open_elsewhere), openElsewhere)
             })

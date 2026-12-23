@@ -1,43 +1,25 @@
 package com.wangzan101.mika.wechat
 
 import android.content.Context
-import android.content.Intent
-import android.net.ConnectivityManager
-import android.net.Network
-import android.util.Log
 import com.wangzan101.mika.BuildConfig
-import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.channel.ChannelLinkRuntime
-import com.wangzan101.mika.channel.channelTaskGateway
-import com.wangzan101.mika.channel.startChannelService
 import com.wangzan101.mika.i18n.tr
 import com.wangzan101.mika.core.net.NetProxy
 import com.wangzan101.mika.core.run.ChannelPeer
-import com.wangzan101.mika.core.run.Delivery
-import com.wangzan101.mika.core.run.MemoryOwnerIdentity
 import com.wangzan101.mika.core.cap.wechat.WechatAccount
 import com.wangzan101.mika.core.cap.wechat.WechatApi
 import com.wangzan101.mika.core.cap.wechat.WechatHttpException
 import com.wangzan101.mika.core.cap.wechat.WechatQrStart
-import com.wangzan101.mika.settings.FeatureFlags
+import com.wangzan101.mika.cap.sandbox.Attachments
 import com.wangzan101.mika.task.TaskService
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
-import kotlin.math.min
 
 /** 单账号、私聊文字和图片的微信运行时。监听存活由独立前台服务负责，任务仍只进 TaskService。 */
 class WechatRuntime(
@@ -52,11 +34,9 @@ class WechatRuntime(
 
     override val channel = WechatChannel(store, api,
         activeAsk = ::activeAsk,
-        imageFiles = androidWechatImages(context, api) { FeatureFlags.get(context).attachmentMaxBytes() },
+        imageFiles = androidWechatImages(context, api) { Attachments.MAX_BYTES },
         imageFailureText = { tr(R.string.wechat_image_receive_failed) },
         reportImageFailure = ::reportNotice)
-
-    val allowUnlock: StateFlow<Boolean> = store.allowUnlock
 
     override val service = WechatService::class.java
     override val remoteUnlock = true
@@ -83,8 +63,6 @@ class WechatRuntime(
         if (enabled) check(store.account() != null) { "Bind WeChat before enabling it" }
         super.setEnabled(enabled)
     }
-
-    fun setUnlockAllowed(allowed: Boolean) = store.setUnlockAllowed(allowed)
 
     suspend fun startLogin(): WechatQrStart = withContext(Dispatchers.IO) { api.startLogin() }
 

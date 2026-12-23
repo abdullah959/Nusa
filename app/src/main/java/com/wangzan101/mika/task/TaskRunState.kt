@@ -2,7 +2,7 @@ package com.wangzan101.mika.task
 
 import android.graphics.Bitmap
 import com.wangzan101.mika.cap.phone.display.PipInput
-import com.wangzan101.mika.chat.SharedFile
+import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.core.agent.TaskState
 import com.wangzan101.mika.core.agent.GeneratedAudio
 import com.wangzan101.mika.core.agent.GeneratedPhoto

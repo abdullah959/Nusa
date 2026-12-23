@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.i18n.tr
 import android.app.AlarmManager
 import android.app.Notification
@@ -11,9 +12,14 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import android.util.Log
 import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
+import com.wangzan101.mika.channel.ownerNoticePeer
+import com.wangzan101.mika.channel.pushToOwnerChannel
+import com.wangzan101.mika.channel.sendOwnerNotice
+import com.wangzan101.mika.core.run.DeliveryState
+import com.wangzan101.mika.core.trigger.TriggerStore
+import com.wangzan101.mika.settings.SystemPermissions
 import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.ui.MainActivity
@@ -40,6 +46,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+/** 固定提醒只写对话和投递账本,编号用于去重、更新回执,没有任务运行记录。 */
+internal const val REMINDER_RUN_PREFIX = "reminder:"
+/** 定时任务「未能启动」「结果待确认」的说明轮同样只是写进对话的编号,下面没有运行记录。 */
+internal const val SCHEDULE_FAILED_RUN_PREFIX = "schedule-failed:"
+internal const val SCHEDULE_UNCERTAIN_RUN_PREFIX = "schedule-uncertain:"
+
 /** 安卓闹钟的薄壳；时间与去重由持久化 TriggerStore 决定，闹钟广播可以重复来。 */
 object TriggerRuntime {
     private var recovered = false
@@ -54,7 +66,8 @@ object TriggerRuntime {
         // 只有通知真的发出去了才算提示过;没发出去下次再试
         val notified = ExactAlarmGuide.shouldPrompt(granted, prefs.getBoolean(PROMPTED, false)) && promptExactAlarm(context)
         if (notified) prefs.edit().putBoolean(PROMPTED, true).apply()
-        return Scheduled(granted, notified)
+        return Scheduled(granted, notified, reminderNotificationsBlocked =
+            definition.reminderText != null && !reminderNotificationsOn(context))
     }
 
     /** 模型编辑仍限本对话；在同一锁内复核后保存，不能把已删除或换了归属的计划写回来。 */
@@ -82,7 +95,7 @@ object TriggerRuntime {
             .setSmallIcon(R.drawable.ic_notification).setContentTitle(ExactAlarmGuide.TITLE)
             .setContentText(ExactAlarmGuide.BODY).setStyle(Notification.BigTextStyle().bigText(ExactAlarmGuide.BODY))
             .setContentIntent(open).setAutoCancel(true).build()) }
-            .onFailure { Log.w("MikaTrigger", "exact alarm prompt failed", it) }.isSuccess
+            .onFailure { MikaLog.w("MikaTrigger", "exact alarm prompt failed", it) }.isSuccess
     }
 
     @Synchronized fun rearm(context: Context) {
@@ -123,7 +136,7 @@ object TriggerRuntime {
         store.windows().firstOrNull { it.key == key }?.let { window ->
             store.get(window.triggerId)?.let { trigger ->
                 if (!hasSavedResult(context, key)) runCatching { reportUncertain(context, trigger, key) }
-                    .onFailure { Log.w("MikaTrigger", "could not report interrupted task", it) }
+                    .onFailure { MikaLog.w("MikaTrigger", "could not report interrupted task", it) }
             }
         }
         engine(context, store).rearm(System.currentTimeMillis())
@@ -224,6 +237,11 @@ object TriggerRuntime {
         active.forEach { window ->
             val trigger = store.get(window.triggerId)
             when {
+                window.key in sendingReminders -> Unit // 任务服务停止不影响应用作用域里正在投递的提醒
+                trigger?.reminderText != null && window.state == TriggerWindowState.Dispatched -> {
+                    // 上个进程可能已经发出,不能按当前绑定的渠道重发。
+                    store.mark(window.key, TriggerWindowState.Unknown)
+                }
                 trigger?.reminderText != null -> runCatching { deliverReminder(context, store, trigger, window.key) }
                     .onFailure { error -> store.mark(window.key, TriggerWindowState.Unknown, error::class.simpleName) }
                 // 这一次的任务还没登记(只有交接记录)或还在排队、一次都没开始执行:重新派发,当它还在排队;不写「结果待确认」,也不提示去核实
@@ -233,7 +251,7 @@ object TriggerRuntime {
                     if (store.mark(window.key, TriggerWindowState.Unknown, reason)) finishQueuedRuns(context, window.key)
                     if (trigger != null && !hasSavedResult(context, window.key))
                         runCatching { reportUncertain(context, trigger, window.key) }
-                            .onFailure { error -> Log.w("MikaTrigger", "could not report recovered task", error) }
+                            .onFailure { error -> MikaLog.w("MikaTrigger", "could not report recovered task", error) }
                 }
             }
         }
@@ -251,7 +269,7 @@ object TriggerRuntime {
             startTrigger(context, trigger, window.key, checking)
         } catch (error: Exception) {
             runCatching { reportStartFailure(context, store, trigger, window.key, error) }
-                .onFailure { failure -> Log.w("MikaTrigger", "could not report restart failure", failure) }
+                .onFailure { failure -> MikaLog.w("MikaTrigger", "could not report restart failure", failure) }
             return
         }
         // 派发前已记过账(Claimed)的,这次派出去了,和 TriggerEngine.fire 一样记成已派出
@@ -280,28 +298,52 @@ object TriggerRuntime {
                 catch (e: Exception) { reportStartFailure(context, store, trigger, window.key, e); throw e }
         }
 
+    private val sendingReminders = mutableSetOf<String>()
+
     private fun deliverReminder(context: Context, store: FileTriggerStore, trigger: TriggerDefinition, key: String) {
         val text = trigger.reminderText ?: return
+        val app = context.applicationContext as MikaApp
         val conversations = ConversationStore.shared(context)
-        val runId = "reminder:$key"
-        if (conversations.turns(trigger.threadId).none { it.runId == runId }) {
-            conversations.append(trigger.threadId, Turn(trigger.goal, text, "succeeded", runId = runId))
+        val epoch = conversations.epoch(trigger.threadId)
+        val posted = notifyLocal(context, trigger.threadId, key, tr(R.string.trigger_reminder), text)
+        if (posted) {
+            recordReminder(store, conversations, trigger, key, epoch, DeliveryState.Delivered)
+            pushToOwnerChannel(app, REMINDER_RUN_PREFIX + key, text, trigger.channelPeer)
+            return
         }
-        notifyLocal(context, trigger.threadId, key, tr(R.string.trigger_reminder), text)
-        // 机主绑定了消息渠道时提醒也推过去:优先建这条提醒的渠道,否则默认渠道;没绑定只留本机通知
-        com.wangzan101.mika.channel.pushToOwnerChannel(context, "reminder:$key", text, trigger.channelPeer)
-        store.mark(key, TriggerWindowState.Delivered)
-        store.retireDeliveredOneShots()
+        val peer = app.ownerNoticePeer(trigger.channelPeer)
+        if (peer == null) {
+            recordReminder(store, conversations, trigger, key, epoch, DeliveryState.Failed)
+            return
+        }
+        // 只有渠道能送达。网络请求在锁外执行,结束后从磁盘重读,保留其间的编辑和其他计划。
+        // 在离开闹钟广播前先存下提醒,进程中断也有可读的内容,但不声称已经送达。
+        recordReminder(store, conversations, trigger, key, epoch, DeliveryState.Pending)
+        sendingReminders.add(key)
+        app.appScope.launch {
+            val result = runCatching { app.channels.sendOwnerNotice(app.outbox, REMINDER_RUN_PREFIX + key, text, peer) }
+                .getOrDefault(DeliveryState.Uncertain)
+            runCatching {
+                synchronized(TriggerRuntime) {
+                    sendingReminders.remove(key)
+                    val current = store(app)
+                    if (current.windows().any { it.key == key && it.state == TriggerWindowState.Dispatched }) {
+                        recordReminder(current, conversations, trigger, key, epoch, result)
+                        engine(app, current).rearm(System.currentTimeMillis())
+                    }
+                }
+            }.onFailure { MikaLog.w("MikaTrigger", "could not record reminder delivery", it) }
+        }
     }
 
     private fun reportStartFailure(context: Context, store: FileTriggerStore, trigger: TriggerDefinition,
         key: String, error: Exception, before: TriggerDefinition? = null) {
         val message = tr(R.string.trigger_not_started_body)
-        Log.w("MikaTrigger", "scheduled task could not start", error)
+        MikaLog.w("MikaTrigger", "scheduled task could not start", error)
         if (store.mark(key, TriggerWindowState.Failed, tr(R.string.trigger_start_failed))) finishQueuedRuns(context, key)
         if (before != null) store.get(trigger.id)?.let { store.upsert(it.revertFire(before)) }
         val conversations = ConversationStore.shared(context)
-        val runId = "schedule-failed:$key"
+        val runId = SCHEDULE_FAILED_RUN_PREFIX + key
         if (conversations.turns(trigger.threadId).none { it.runId == runId }) {
             conversations.append(trigger.threadId, Turn(trigger.goal, message, "failed", runId = runId))
         }
@@ -312,7 +354,7 @@ object TriggerRuntime {
         val runs = (context.applicationContext as MikaApp).runStore
         runs.all().filter { it.triggerWindowKey == key && it.neverStartedScheduled }.forEach { queued ->
             runCatching { runs.save(queued.copy(phase = RunPhase.Ended)) }
-                .onFailure { error -> Log.w("MikaTrigger", "could not close queued run", error) }
+                .onFailure { error -> MikaLog.w("MikaTrigger", "could not close queued run", error) }
         }
     }
 
@@ -329,22 +371,21 @@ object TriggerRuntime {
         notifyLocal(context, trigger.threadId, key, tr(R.string.trigger_unconfirmed), message)
     }
 
-    private fun notifyLocal(context: Context, threadId: String, key: String, title: String, text: String) {
+    private fun notifyLocal(context: Context, threadId: String, key: String, title: String, text: String): Boolean = runCatching {
         val notifications = context.getSystemService(NotificationManager::class.java)
         TaskService.ensureChannels(context)
+        if (!reminderNotificationsOn(context)) return false
         val open = PendingIntent.getActivity(context, key.hashCode(),
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(MainActivity.EXTRA_OPEN_CONVERSATION, threadId),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        if (notifications.areNotificationsEnabled()) {
-            runCatching { notifications.notify(key.hashCode(), Notification.Builder(context, TaskService.CHANNEL_RESULT)
-                .setSmallIcon(R.drawable.ic_notification).setContentTitle(title)
-                .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
-                .setContentIntent(open).setAutoCancel(true).applyScheduledQuietHours(context).build()) }
-                .onFailure { Log.w("MikaTrigger", "reminder notification failed", it) }
-        }
-    }
+        if (!notifications.areNotificationsEnabled()) return false
+        notifications.notify(key.hashCode(), Notification.Builder(context, TaskService.CHANNEL_RESULT)
+            .setSmallIcon(R.drawable.ic_notification).setContentTitle(title)
+            .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
+            .setContentIntent(open).setAutoCancel(true).applyScheduledQuietHours(context).build())
+    }.onFailure { MikaLog.w("MikaTrigger", "reminder notification failed", it) }.isSuccess
 
     private fun arm(context: Context, atMs: Long?) {
         val alarms = context.getSystemService(AlarmManager::class.java)
@@ -362,6 +403,48 @@ object TriggerRuntime {
     private const val PREFS = "triggers"
     private const val PROMPTED = "exact_alarm_prompted"
     private const val KEY_DEVICE_ZONE = "device_timezone"
+}
+
+/** 建立计划前频道可能还没创建。已有频道被单独关闭时,系统也会静默丢弃通知。 */
+internal fun reminderNotificationsOn(context: Context): Boolean {
+    if (!SystemPermissions.notificationsOn(context)) return false
+    val manager = context.getSystemService(NotificationManager::class.java)
+    val channel = manager.getNotificationChannel(TaskService.CHANNEL_RESULT) ?: return true
+    return channel.importance != NotificationManager.IMPORTANCE_NONE &&
+        channel.group?.let { manager.getNotificationChannelGroup(it)?.isBlocked } != true
+}
+
+internal fun recordReminder(
+    store: TriggerStore, conversations: ConversationStore, trigger: TriggerDefinition, key: String, epoch: Long,
+    result: DeliveryState,
+) {
+    val text = requireNotNull(trigger.reminderText)
+    val state = when (result) {
+        DeliveryState.Pending -> TriggerWindowState.Dispatched
+        DeliveryState.Delivered -> TriggerWindowState.Delivered
+        DeliveryState.Failed -> TriggerWindowState.Failed
+        else -> TriggerWindowState.Unknown
+    }
+    val reason = when (state) {
+        TriggerWindowState.Delivered -> null
+        TriggerWindowState.Failed -> tr(R.string.reminder_not_delivered)
+        else -> tr(R.string.trigger_unconfirmed)
+    }
+    val runId = REMINDER_RUN_PREFIX + key
+    val status = when (state) {
+        TriggerWindowState.Delivered -> "succeeded"
+        TriggerWindowState.Failed -> "failed"
+        else -> "unverified"
+    }
+    val outcome = reason?.let { "$it\n$text" } ?: text
+    val existing = conversations.turns(trigger.threadId).firstOrNull { it.runId == runId }
+    if (existing == null) {
+        conversations.append(trigger.threadId, Turn(trigger.goal, outcome, status, runId = runId), runEpoch = epoch)
+    } else if (existing.status == "unverified" && result != DeliveryState.Pending) {
+        conversations.updateTurn(trigger.threadId, runId) { it.copy(outcome = outcome, status = status) }
+    }
+    store.mark(key, state, reason)
+    if (state == TriggerWindowState.Delivered) store.retireDeliveredOneShots()
 }
 
 /**
@@ -392,7 +475,7 @@ internal fun writeUncertainTurn(
     message: String,
     key: String,
 ) {
-    val runId = "schedule-uncertain:$key"
+    val runId = SCHEDULE_UNCERTAIN_RUN_PREFIX + key
     if (conversations.turns(threadId).any { it.runId == runId }) return
     val epoch = runs.lastOrNull { it.triggerWindowKey == key }?.epoch
     conversations.append(threadId, Turn(goal, message, "unverified", runId = runId), runEpoch = epoch)
@@ -413,7 +496,7 @@ class TriggerAlarmReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try { TriggerRuntime.fire(context.applicationContext) }
-            catch (e: Exception) { Log.e("MikaTrigger", "alarm dispatch failed", e) }
+            catch (e: Exception) { MikaLog.e("MikaTrigger", "alarm dispatch failed", e) }
             finally { pending.finish() }
         }
     }

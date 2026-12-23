@@ -1,7 +1,7 @@
 package com.wangzan101.mika.voice.cascade
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
-import android.util.Log
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.frontdesk.DeskBackground
 import com.wangzan101.mika.core.frontdesk.LlmBrain
@@ -18,7 +18,7 @@ import com.wangzan101.mika.frontdesk.phoneEffortCap
 import com.wangzan101.mika.settings.ProviderStore
 import com.wangzan101.mika.settings.VoiceSettings
 import com.wangzan101.mika.settings.modelFor
-import com.wangzan101.mika.voice.Pcm16
+import com.wangzan101.mika.core.model.Pcm16
 import com.wangzan101.mika.voice.model.CallEngine
 import com.wangzan101.mika.voice.model.SttSelection
 import com.wangzan101.mika.voice.model.SttSelectionController
@@ -111,7 +111,7 @@ class CascadeEngine(private val context: Context, private val environment: Voice
         background: DeskBackground?,
         judge: ChatModel?,
         recordRequest: Boolean,
-    ): LlmBrain = LlmBrain(think, system, tools, background = background, log = { Log.w(TAG, it) }, recordRequest = recordRequest,
+    ): LlmBrain = LlmBrain(think, system, tools, background = background, log = { MikaLog.w(TAG, it) }, recordRequest = recordRequest,
         judge = judge ?: think)
 
     /** The first thing missing, or null when a standard call can start. Reads no secrets. */

@@ -28,7 +28,6 @@
     <string name="capsule_stopped">متوقفة</string>
     <string name="capsule_stop">إيقاف هذه المهمة</string>
     <string name="capsule_expand">توسيع هذه المهمة</string>
-    <string name="capsule_talk">التحدث إلى Nusa</string>
     <string name="capsule_swap_side">النقل إلى الجانب الآخر</string>
     <string name="capsule_desc_needs">%1$s، انقر للمعالجة</string>
     <string name="capsule_desc_running">تعمل Nusa: %1$s، انقر للتفاصيل</string>
@@ -72,7 +71,6 @@
     <string name="region_capture_arrow">سهم</string>
     <string name="region_capture_text">نص</string>
     <string name="region_capture_text_hint">اكتب نصًا</string>
-    <string name="region_capture_text_place">وضع النص</string>
     <string name="region_capture_frozen">الشاشة مجمّدة</string>
     <string name="region_capture_rotated">دارت الشاشة، فأُلغي التقاط المنطقة</string>
     <string name="capsule_look_group">الشكل</string>

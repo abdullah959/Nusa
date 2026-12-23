@@ -2,6 +2,7 @@ package com.wangzan101.mika.voice.model
 
 import android.content.Context
 import com.wangzan101.mika.settings.ProviderStore
+import com.wangzan101.mika.settings.configById
 import com.wangzan101.mika.voice.model.adapters.OnDeviceSttAdapter
 import com.wangzan101.mika.voice.ondevice.OnDeviceBackends
 import com.wangzan101.mika.voice.ondevice.OnDeviceCatalog
@@ -184,9 +185,14 @@ class VoiceModelEnvironment(
             val packCatalogSource = { packCatalog }
             OnDeviceCatalog.familyOf = { id -> packCatalog.entry(id)?.family }
             val packs = VoicePackStore(File(context.filesDir, VOICE_PACK_DIR))
+            val providers = ProviderStore.get(context)
+            val catalog = VoiceCatalogStore(backend, migrated = prefs.getBoolean("migration_complete", false))
+            if (catalog.state.value.error == null) {
+                catalog.reconcileProviderModels { providers.configById(it) != null }
+            }
             return VoiceModelEnvironment(
-                catalog = VoiceCatalogStore(backend, migrated = prefs.getBoolean("migration_complete", false)),
-                accountResolver = VoiceAccountResolver(ProviderStore.get(context), credentials),
+                catalog = catalog,
+                accountResolver = VoiceAccountResolver(providers, credentials),
                 registry = VoiceAdapterRegistry(
                     sttAdapters = VoiceAdapterRegistry.defaultSttAdapters() +
                         OnDeviceSttAdapter(packCatalogSource, packs, OnDeviceEngines.shared, backends),

@@ -10,6 +10,8 @@ class VoiceAccountManager(
     private val catalog: VoiceCatalogStore,
     private val owned: VoiceCredentialStore,
 ) {
+    internal val catalogState get() = catalog.state
+
     /**
      * Validates and stores a service's account reference. Changing the account identity (including rotating a
      * voice-owned secret) invalidates verification for every model under that service. The existing chat flow
@@ -76,7 +78,7 @@ class VoiceAccountManager(
      * verifications) in a single catalog snapshot. Returns the deleted references for confirmation display.
      */
     @Synchronized
-    fun deleteProviderWithVoiceUsage(providerId: String): List<VoiceModelRef> {
+    fun deleteProviderWithVoiceUsage(providerId: String, configExists: (String) -> Boolean = { true }): List<VoiceModelRef> {
         val snapshot = catalog.state.value
         val serviceIds = snapshot.services
             .filter { (it.account as? VoiceAccount.ExistingProvider)?.providerId == providerId }
@@ -88,7 +90,7 @@ class VoiceAccountManager(
                 if (model.realtime != null) add(VoiceModelRef(model.serviceId, model.id, VoiceCapability.REALTIME))
             }
         }
-        catalog.deleteProviderVoiceServices(serviceIds)
+        catalog.reconcileProviderModels(serviceIds, configExists)
         return refs
     }
 }

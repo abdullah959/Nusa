@@ -5,8 +5,7 @@
     <string name="voice_hub_tts">قراءة الردود بصوت عالٍ</string>
     <string name="voice_hub_realtime">مكالمة صوتية</string>
     <string name="voice_hub_services">خدمات الصوت</string>
-    <string name="voice_hub_services_sub">%1$d متاحة</string>
-    <string name="voice_hub_footer">اختر من يقوم بكل مهمة. خدمات الصوت هي الحسابات التي تأتي منها هذه الخيارات.</string>
+    <string name="voice_hub_footer">اختر من يقوم بكل مهمة. تُضاف حسابات الصوت من «المزوّدون».</string>
     <string name="voice_hub_setup">إعداد</string>
     <string name="voice_hub_off">متوقف</string>
     <string name="voice_hub_none">لم يُختر</string>
@@ -82,7 +81,6 @@
     <string name="calls_audio_lead">كيف تسمع Nusa وتتحدث أثناء المكالمة. تختلف الهواتف، فاختر الطريقة التي تعمل على هذا الهاتف.</string>
     <string name="calls_audio_direct_note">تشغّل Nusa صوت المكالمة وتسجله مباشرة. يعمل على معظم الهواتف.</string>
     <string name="calls_audio_redirect_note">يمرّر صوت المكالمة عبر مكبر الصوت والميكروفون. جرّبه إذا لم يسمع الطرف الآخر Nusa.</string>
-    <string name="voice_stt_footer">التعرّف المدمج في الهاتف مجاني. تأتي الخيارات عبر الإنترنت من خدمات الصوت لديك؛ قل جملة لتجربة أحدها قبل اختياره.</string>
     <string name="voice_audition">استمع إلى %1$s</string>
     <string name="voice_fallback_footer_stt">إذا تم تقييد الإدخال الصوتي أو كانت الخدمة مثقلة أو لم ترد في الوقت المناسب، يرسل Nusa التسجيل نفسه إلى النموذج التالي بالترتيب. لا يمكن أن تكون احتياطية إلا النماذج التي تنسخ بعد انتهائك من الكلام.</string>
     <string name="voice_fallback_footer_tts">إذا تم تقييد القراءة بصوت عالٍ أو كانت الخدمة مثقلة أو لم ترد في الوقت المناسب، يجرّب Nusa النموذج التالي بالترتيب قبل بدء التشغيل. تستخدم النماذج الاحتياطية صوتها الافتراضي.</string>
@@ -94,4 +92,10 @@
     <string name="voice_service_delete_confirm">حذف</string>
     <string name="voice_service_delete_cancel">إلغاء</string>
     <string name="voice_service_deleted">تم حذف «%1$s»</string>
+    <string name="voice_this_phone">هذا الهاتف</string>
+    <string name="voice_system_stt">التعرّف من النظام</string>
+    <string name="voice_trait_offline">دون إنترنت</string>
+    <string name="voice_trait_paid">يُحتسب حسب الاستخدام</string>
+    <string name="voice_try_listening">يستمع…</string>
+    <string name="voice_heard">سُمع: «%1$s»</string>
 </resources>

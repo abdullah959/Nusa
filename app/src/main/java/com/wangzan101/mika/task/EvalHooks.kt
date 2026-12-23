@@ -19,6 +19,9 @@ class EvalHooks {
     /** 单题步数上限;null 用 Agent 的默认值。 */
     @Volatile var maxSteps: Int? = null
 
+    /** 不照学过的路线回放(题目强制网页渠道时:路线只记手机上的做法);产品里恒为 false。 */
+    @Volatile var skipReplay: Boolean = false
+
     /**
      * 确认关卡的自动回答;非空时不等用户,直接用它的结果(评测里恒为 false:绝不真的发送、删除、下单)。
      * 关卡照常记事件,卡片内容留给评测核对。
@@ -46,6 +49,7 @@ class EvalHooks {
         autoAnswer = null
         onTakeover = "cancel"
         maxSteps = null
+        skipReplay = false
         autoDecideConfirmation = null
     }
 

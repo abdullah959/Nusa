@@ -37,21 +37,10 @@ class GlobalSettings(private val context: Context, private val shell: () -> IMik
 }
 
 /**
- * 任务期间把系统动画(窗口、过渡、动画时长)关成 0,页面切换不用等动画播完;任务都结束后还原用户原来的值。
- * 改之前先把原值写进 [store](同步落盘):进程被杀、助手断开时也能在下次恢复时还原。
- * 已经有记录(另一个任务关着,或上次没还原)时不再覆盖原值。用户本来就全关着的不记、不动。
+ * 旧版本任务期间把系统动画(窗口、过渡、动画时长)关成 0,改之前把原值写进 [store];现在任务不再关动画,
+ * 这里只剩还原一侧:按记录把上一版本关掉、还没还原的动画写回去(进程被杀、助手断开时留下的)。
  */
 class AnimationHold(private val port: GlobalSettingPort, private val store: MarkerStore) {
-    @Synchronized
-    fun hold(): Boolean {
-        if (store.load() == null) {
-            val original = KEYS.associateWith { port.read(it) }
-            if (original.values.all { it.isOff() }) return true
-            store.save(original)
-        }
-        return KEYS.map { port.write(it, OFF) }.all { it }
-    }
-
     /** 按记录还原;还原不了的留在记录里下次再试。没有记录视为已还原。 */
     @Synchronized
     fun restore(): Boolean {
@@ -65,13 +54,6 @@ class AnimationHold(private val port: GlobalSettingPort, private val store: Mark
     val holding: Boolean get() = store.load() != null
 
     companion object {
-        val KEYS = listOf(
-            Settings.Global.WINDOW_ANIMATION_SCALE,
-            Settings.Global.TRANSITION_ANIMATION_SCALE,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-        )
-        const val OFF = "0"
-
         private fun String?.isOff() = this?.toFloatOrNull() == 0f
     }
 }

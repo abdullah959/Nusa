@@ -1,6 +1,6 @@
 package com.wangzan101.mika.voice.cascade
 
-import com.wangzan101.mika.voice.Pcm16
+import com.wangzan101.mika.core.model.Pcm16
 
 /**
  * Cuts a stream of 16 kHz mono frames into utterances by loudness: an adaptive noise floor, a short run of loud

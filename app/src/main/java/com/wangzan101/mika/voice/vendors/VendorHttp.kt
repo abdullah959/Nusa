@@ -1,6 +1,7 @@
 package com.wangzan101.mika.voice.vendors
 
 import com.wangzan101.mika.core.model.ModelError
+import com.wangzan101.mika.core.model.withHeaders
 import com.wangzan101.mika.settings.ProviderStore
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -143,11 +144,14 @@ internal object VendorHttp {
 
     suspend fun openSocket(
         url: String, http: OkHttpClient = client, timeoutMs: Long = 10_000, headers: Map<String, String> = emptyMap(),
+        apiKey: String? = null, authHeader: String? = "Authorization",
     ): Socket {
         val frames = Channel<String>(Channel.UNLIMITED)
         val opened = kotlinx.coroutines.CompletableDeferred<WebSocket>()
-        val request = Request.Builder().url(url).apply { headers.forEach { (name, value) -> header(name, value) } }.build()
-        val ws = http.newWebSocket(request, object : WebSocketListener() {
+        val request = Request.Builder().url(url).build().withHeaders(headers, apiKey, authHeader)
+        // OkHttp skips network interceptors for WebSocket upgrades.
+        val socketClient = http.newBuilder().followRedirects(false).build()
+        val ws = socketClient.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) { opened.complete(webSocket) }
             override fun onMessage(webSocket: WebSocket, text: String) { frames.trySend(text) }
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { webSocket.close(1000, null); frames.close() }

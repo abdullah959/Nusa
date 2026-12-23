@@ -4,9 +4,6 @@ import com.wangzan101.mika.core.run.ChannelPeer
 import com.wangzan101.mika.core.cap.wechat.WechatAccount
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import com.wangzan101.mika.settings.KeyCipher
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -32,34 +29,25 @@ private data class WechatState(
     val acknowledgedMessages: List<String> = emptyList(),
 )
 
-@Serializable
-private data class WechatUnlockGrant(
-    val ownerId: String = "",
-    val botId: String = "",
-    val allowed: Boolean = false,
-)
-
 /** 凭证与运行状态分开保存：令牌加密，游标和未交任务的消息原子落盘。 */
 class WechatStore(
     private val dir: File,
     private val cipher: KeyCipher,
-    private val unlockFile: File = File(dir, "unlock.json"),
 ) {
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
     private val credentials = File(dir, "account.enc")
     private val stateFile = File(dir, "state.json")
     @Volatile private var account: WechatAccount? = readAccount()
     private var state = readState()
-    private val _allowUnlock = MutableStateFlow(readUnlockAllowed())
-    // The switch reports the durable grant. Block local use immediately while a failed revocation can be retried.
-    private var revocationPending = false
-    val allowUnlock: StateFlow<Boolean> = _allowUnlock.asStateFlow()
+
+    init {
+        // 解锁改由「手机操作」统一开关管，旧版单渠道授权文件不再使用
+        runCatching { File(dir, "unlock.json").delete() }
+    }
 
     @Synchronized fun account(): WechatAccount? = account
 
     @Synchronized fun saveAccount(value: WechatAccount) {
-        // 撤销独立授权后才碰凭证与账本；后续写失败、进程重启也不能恢复旧授权。
-        setUnlockAllowed(false)
         val sameAccount = account?.let { it.ownerId == value.ownerId && it.botId == value.botId } == true
         if (!sameAccount) {
             // 先清旧账号的游标与账本；同账号重绑则保留原来的消息状态。
@@ -71,7 +59,6 @@ class WechatStore(
     }
 
     @Synchronized fun clear() {
-        setUnlockAllowed(false)
         account = null
         state = WechatState()
         credentials.delete()
@@ -81,45 +68,16 @@ class WechatStore(
     @Synchronized fun enabled() = state.enabled
     @Synchronized fun setEnabled(value: Boolean) {
         val next = state.copy(enabled = value)
+        // 关闭时先在内存里生效，落盘失败也立刻停止接收和解锁
         if (!value) state = next
-        try {
-            saveState(next)
-        } catch (failure: Exception) {
-            // 关闭接收没能落盘时，旧 enabled=true 仍在盘上；撤销独立授权，重启也不能解锁。
-            if (!value) try { setUnlockAllowed(false) } catch (revokeFailure: Exception) {
-                failure.addSuppressed(revokeFailure)
-            }
-            throw failure
-        }
+        saveState(next)
         state = next
     }
 
-    @Synchronized fun unlockAllowed() = _allowUnlock.value && !revocationPending
-
-    /** 优先原子替换授权记录；无法写入时撤权可通过移除原记录完成。 */
-    @Synchronized fun setUnlockAllowed(value: Boolean) {
-        if (!value) {
-            revocationPending = true
-            try {
-                writeAtomic(unlockFile, json.encodeToString(WechatUnlockGrant.serializer(), WechatUnlockGrant()).toByteArray())
-            } catch (failure: Exception) {
-                if (!unlockFile.delete() && unlockFile.exists()) throw failure
-            }
-            _allowUnlock.value = false
-            revocationPending = false
-            return
-        }
-        val current = checkNotNull(account) { "Bind WeChat before allowing unlock" }
-        val grant = WechatUnlockGrant(current.ownerId, current.botId, allowed = true)
-        writeAtomic(unlockFile, json.encodeToString(WechatUnlockGrant.serializer(), grant).toByteArray())
-        revocationPending = false
-        _allowUnlock.value = true
-    }
-
-    /** 每次实际解锁前重验来源，旧账号、旧线程或其他渠道不能沿用授权。 */
+    /** 每次实际解锁前重验来源：只有已绑定的机主在自己的私聊线程里才行。 */
     @Synchronized fun canUnlock(peer: ChannelPeer?): Boolean {
         val current = account ?: return false
-        return state.enabled && unlockAllowed() && peer != null &&
+        return state.enabled && peer != null &&
             peer.channelId == WechatChannel.ID && peer.peerId == current.ownerId &&
             state.threads[current.ownerId] == peer.threadId
     }
@@ -224,15 +182,6 @@ class WechatStore(
     private fun readAccount(): WechatAccount? = if (credentials.isFile) runCatching {
         json.decodeFromString(WechatAccount.serializer(), cipher.decrypt(credentials.readBytes()).decodeToString())
     }.getOrNull() else null
-
-    private fun readUnlockAllowed(): Boolean {
-        val current = account ?: return false
-        if (!unlockFile.isFile) return false
-        return runCatching {
-            val grant = json.decodeFromString(WechatUnlockGrant.serializer(), unlockFile.readText())
-            grant.allowed && grant.ownerId == current.ownerId && grant.botId == current.botId
-        }.getOrDefault(false)
-    }
 
     private fun saveState(value: WechatState = state) =
         writeAtomic(stateFile, json.encodeToString(WechatState.serializer(), value).toByteArray())

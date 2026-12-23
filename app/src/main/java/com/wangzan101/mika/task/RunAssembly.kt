@@ -27,8 +27,7 @@ import com.wangzan101.mika.core.tool.ToolDispatcher
 import com.wangzan101.mika.core.screen.user.UserScreenSource
 import com.wangzan101.mika.record.DetailedTraces
 import com.wangzan101.mika.record.RunHandle
-import com.wangzan101.mika.record.RunStore
-import com.wangzan101.mika.settings.RunApproval
+import com.wangzan101.mika.record.RunRecordStore
 import com.wangzan101.mika.settings.MemorySwitches
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -40,36 +39,32 @@ import kotlinx.coroutines.flow.MutableStateFlow
  */
 internal class RunAssembly(
     val traces: DetailedTraces,
-    // 整个运行共用一份已报告 Token 预算；子任务沿用协程上下文里的这份，不另开额度。
-    val tokenBudget: Long?,
-    showCost: Boolean,
-    // 询问 / 自主:开工时取一份,开发者选项里换开关时跟着变;收尾时交还
-    val approvalControl: com.wangzan101.mika.settings.ApprovalControl,
     // 任务期间的旁路协程(助手连接状态、静音与挪走监视、状态发布),任务结束一并取消
     val side: CoroutineScope,
 ) {
     // 虚拟屏、网页显示等:建好当场归它,收尾时一起放掉
     val resources = ResourceScope()
     val traceTicket = traces.ticket()
-    // 这次运行里经计量的模型请求(含旁路调用),收尾时记进运行记录
-    val tally = RunUsageTally(tokenBudget, if (showCost) RunCost() else null)
+    // 这次运行里经计量的模型请求(含旁路调用),收尾时记进运行记录;费用总是记,算得出价格时任务详情里写出来
+    val tally = RunUsageTally(cost = RunCost())
     // 手机一侧(内置助手、无障碍、虚拟屏)第一次 launch_app 时才接上:只用网页、沙箱的任务不需要它们
     var connection: com.wangzan101.mika.cap.phone.shell.ShellBinding? = null
     var watcher: DeviceStateWatcher? = null
+    // 询问 / 自主:开工时取一份,换「自主模式」时跟着变;收尾时交还
+    var approval: com.wangzan101.mika.settings.RunApproval? = null
     var mute: AudioMute? = null
     // 模型标下的任务结束时各 App 的去留(在手机端口上);收尾时交给内置助手
     var afterTask: com.wangzan101.mika.core.screen.uistate.AfterTaskMarks? = null
     var shellDeath: IBinder.DeathRecipient? = null
     var shellBinder: IBinder? = null
     var record: RunHandle? = null
-    var runStore: RunStore? = null
+    var runRecords: RunRecordStore? = null
     // 第一次打开网址时才建;没建过就不用关
     var webStack: WebStack? = null
     // 当前界面(手机/网页)要看分发器;画中画的画面来源随它切换
     var dispatcher: ToolDispatcher? = null
     var mcpEvents: AutoCloseable? = null
     var liveFeed: AutoCloseable? = null
-    var approval: RunApproval? = null
     // 应用访问边界:工具和预览画面共用一份(接手机端口时建),窗口没变时核对结果直接沿用,预览不必每一帧都问窗口
     var accessGuard: com.wangzan101.mika.core.screen.uistate.AppAccessScreenPort? = null
 
@@ -94,7 +89,6 @@ internal class RunModels(
     val visionFallbacks: List<ChatModel>,
     val lightFallbacks: List<ChatModel>,
     val mainFallbacks: List<ChatModel>,
-    val mainProviderIds: List<String?>,
     val knowledge: KnowledgeStore,
     val skills: GuideCatalog,
 )
@@ -124,4 +118,4 @@ internal class RunMemory(
 
 internal class RunPrompt(val userScreens: UserScreenSource, val basePrompt: String, val personaLabel: String?, val runSpec: RunSpec)
 
-internal class RunTools(val runApproval: RunApproval, val promptHook: com.wangzan101.mika.plugin.PluginPromptHook, val tools: ToolDispatcher)
+internal class RunTools(val runApproval: com.wangzan101.mika.settings.RunApproval, val promptHook: com.wangzan101.mika.plugin.PluginPromptHook, val tools: ToolDispatcher)

@@ -87,9 +87,6 @@ class TerminalSession internal constructor(
     /** 本次会话里用户输入过的行;只在内存里,不写盘。 */
     val history = ArrayDeque<String>()
 
-    /** PTY 自己回显,界面不要再把输入画一遍。 */
-    val echoInput = false
-
     private val shellClosed = AtomicBoolean()
     /** 见 [writeBytes];在 [lifecycle] 之前建好,它收尾时要关掉这个线程。 */
     private val writer = Executors.newSingleThreadExecutor { r -> Thread(r, "mika-terminal-write").apply { isDaemon = true } }

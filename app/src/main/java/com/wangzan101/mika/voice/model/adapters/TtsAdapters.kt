@@ -11,7 +11,6 @@ import com.wangzan101.mika.core.model.TtsModel
 import com.wangzan101.mika.core.model.TtsRequest
 import com.wangzan101.mika.core.model.TtsResponse
 import com.wangzan101.mika.settings.ProviderStore
-import com.wangzan101.mika.voice.model.ResolvedAccount
 import com.wangzan101.mika.voice.model.ResolvedVoiceModel
 import com.wangzan101.mika.voice.model.TtsBinding
 import com.wangzan101.mika.voice.model.TtsProtocol
@@ -100,7 +99,7 @@ class OpenAiSpeechTtsAdapter(
                 model = model.model.id,
                 capabilities = capabilities,
                 http = http,
-                headers = (model.account as? ResolvedAccount.ExistingProvider)?.headers.orEmpty(),
+                headers = model.providerHeaders,
             )
         }
         return categorized(withDefaultVoice(delegate, binding.voice))
@@ -145,8 +144,8 @@ class OpenAiRealtimeSpeechTtsAdapter(
                 name = model.model.id,
                 capabilities = capabilities.copy(voices = null, formats = setOf("wav")),
                 url = OpenAiCallProtocol.url(binding.endpoint, model.model.id).toString(),
-                headers = (model.account as? ResolvedAccount.ExistingProvider)?.headers.orEmpty() +
-                    ("Authorization" to "Bearer $key"),
+                headers = model.providerHeaders,
+                apiKey = key,
                 defaultVoice = binding.voice.ifBlank { OpenAiCallProtocol.VOICE },
                 http = http,
             )
@@ -172,7 +171,7 @@ class GeminiTtsAdapter(
                 model = model.model.id,
                 capabilities = capabilities,
                 http = http,
-                headers = (model.account as? ResolvedAccount.ExistingProvider)?.headers.orEmpty(),
+                headers = model.providerHeaders,
             )
         }
         // 这个协议的请求必须带音色。模型没记音色的(从对话账号接入的),用它音色表的第一个

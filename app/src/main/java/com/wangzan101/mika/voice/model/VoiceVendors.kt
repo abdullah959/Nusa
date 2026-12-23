@@ -8,6 +8,7 @@ import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.voice.BailianProtocol
 import com.wangzan101.mika.voice.BailianRegion
 import com.wangzan101.mika.voice.DoubaoProtocol
+import com.wangzan101.mika.voice.vendors.GeminiLiveProtocol
 import com.wangzan101.mika.voice.vendors.VendorModelLists
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -107,8 +108,9 @@ object VoiceVendors {
     const val OPENAI_STT = "gpt-transcribe"
     const val OPENAI_TTS = OpenAiCallProtocol.SPEECH_MODEL
     const val OPENAI_REALTIME = "gpt-realtime-2.1"
-    const val GEMINI_STT = "gemini-2.5-flash"
+    const val GEMINI_STT = "gemini-flash-latest"
     val GEMINI_TTS = listOf("gemini-3.8-flash-tts" to "Gemini 3.8 Flash TTS", "gemini-3.8-flash-lite-tts" to "Gemini 3.8 Flash Lite TTS")
+    const val GEMINI_REALTIME = "gemini-3.8-live"
 
     /** MiMo TTS built-in voices; `mimo_default` is 冰糖 on the China cluster and Mia elsewhere. */
     val MIMO_VOICES = listOf("mimo_default", "冰糖", "茉莉", "苏打", "白桦", "Mia", "Chloe", "Milo", "Dean")
@@ -280,10 +282,11 @@ object VoiceVendors {
 
     private val gemini = keyOnly("gemini", "Google Gemini", VendorModelLists.gemini(GEMINI_BASE),
         chatAccounts = listOf(ChatAccountLink("generativelanguage.googleapis.com", kinds = setOf(ProviderConfig.Kind.Gemini)))) { s ->
-        listOf(stt(s, GEMINI_STT, "Gemini 2.5 Flash", SttBinding(SttProtocol.GeminiInline, endpoint = GEMINI_BASE))) +
+        listOf(stt(s, GEMINI_STT, "Gemini Flash Latest", SttBinding(SttProtocol.GeminiInline, endpoint = GEMINI_BASE))) +
             GEMINI_TTS.map { (id, name) ->
                 tts(s, id, name, TtsBinding(TtsProtocol.GeminiTts, GEMINI_BASE, voice = "Kore"))
-            }
+            } + VoiceModel(s, GEMINI_REALTIME, "Gemini 3.8 Live",
+            realtime = RealtimeBinding(RealtimeProtocol.GeminiLive, GeminiLiveProtocol.ENDPOINT, "Kore"))
     }
 
     // 系统音色写作「模型:名字」,派生出来的说话模型换成它自己的前缀

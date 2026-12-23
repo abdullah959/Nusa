@@ -1,5 +1,6 @@
 package com.wangzan101.mika.task
 
+import com.wangzan101.mika.diag.MikaLog
 import com.wangzan101.mika.core.miniapp.PageValues
 import com.wangzan101.mika.i18n.tr
 import android.app.ActivityManager
@@ -12,7 +13,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.IBinder
-import android.util.Log
+import com.wangzan101.mika.cap.phone.a11y.SelfInputWindow
 import com.wangzan101.mika.core.action.ConfirmChoice
 import com.wangzan101.mika.R
 import com.wangzan101.mika.chat.ConversationStore
@@ -233,7 +234,8 @@ class TaskService : Service() {
                     ACTION_APPROVE_TASK -> ConfirmChoice.Task
                     else -> ConfirmChoice.Deny
                 }
-                run?.confirm(choice, key)
+                // 通知按钮由 SystemUI 直接派发,不经过应用内卡片的 confirm。
+                if (!SelfInputWindow.main.blocksConfirmation()) run?.confirm(choice, key)
             }
         }
         if (!taskState._busy.value && keeper.page.value == null) stopSelf(startId)
@@ -278,7 +280,7 @@ class TaskService : Service() {
         }
         taskState._busy.value = false // 收尾被取消时也不能一直挡着新任务
         runCatching { TriggerRuntime.recoverAfterServiceStop(this) }
-            .onFailure { Log.w(TAG, "could not recover trigger windows after service stop", it) }
+            .onFailure { MikaLog.w(TAG, "could not recover trigger windows after service stop", it) }
         super.onDestroy()
     }
 
@@ -620,6 +622,7 @@ class TaskService : Service() {
         fun decline(context: Context, key: Int, runKey: String? = null) = confirm(context, ACTION_DECLINE, key, runKey)
 
         internal fun confirm(context: Context, action: String, key: Int, runKey: String?) {
+            if (SelfInputWindow.main.blocksConfirmation()) return
             if (!stateFor(context, runKey).isActive()) return
             context.startService(
                 Intent(context, TaskService::class.java).setAction(action).putExtra(ConfirmationNotifier.EXTRA_REQUEST, key)

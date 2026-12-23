@@ -246,9 +246,12 @@ private val defaultProviderSession: SttSessionFactory = { _, model, tag, hooks -
     ProviderSpeech(hooks.recorder ?: PcmRecorder(), providerTranscribe(model, tag))
 }
 
+internal val ResolvedVoiceModel.providerHeaders: Map<String, String>
+    get() = (account as? ResolvedAccount.ExistingProvider)?.headers.orEmpty()
+
 private fun providerTranscribe(model: ResolvedVoiceModel, tag: String): UtteranceTranscribe {
     val spec = model.speechSpec<SpeechEngineSpec.Provider>()
-    val headers = (model.account as? ResolvedAccount.ExistingProvider)?.headers.orEmpty()
+    val headers = model.providerHeaders
     val key = model.account.credentials.apiKey.ifBlank { null }
     val transcriber = Transcriber(ProviderStore.modelHttp, headers)
     return { wav ->
@@ -267,7 +270,9 @@ private val defaultDoubaoSession: SttSessionFactory = { _, model, _, hooks ->
     val spec = model.speechSpec<SpeechEngineSpec.Doubao>()
     val credentials = model.doubaoCredentials()
     val endpoint = model.model.stt!!.endpoint.ifBlank { DoubaoProtocol.ENDPOINT }
-    DoubaoSpeech(hooks.recorder ?: PcmRecorder(streaming = true), { DoubaoTransport(endpoint = endpoint).connect(credentials, spec.resourceId) })
+    DoubaoSpeech(hooks.recorder ?: PcmRecorder(streaming = true), {
+        DoubaoTransport(endpoint = endpoint).connect(credentials, spec.resourceId, model.providerHeaders)
+    })
 }
 
 private val defaultFunAsrSession: SttSessionFactory = { _, model, tag, hooks ->
@@ -275,7 +280,7 @@ private val defaultFunAsrSession: SttSessionFactory = { _, model, tag, hooks ->
     LiveSpeech(
         hooks.recorder ?: PcmRecorder(streaming = true, unbounded = true),
         FunAsrProtocol(asrLanguage(tag)),
-        { LiveAsrTransport().connect(spec.url) },
+        { LiveAsrTransport().connect(spec.url, model.providerHeaders, model.account.credentials.apiKey) },
     )
 }
 
@@ -286,7 +291,7 @@ private val defaultBailianSession: SttSessionFactory = { _, model, tag, hooks ->
     LiveSpeech(
         hooks.recorder ?: PcmRecorder(streaming = true, unbounded = true),
         BailianProtocol(model.model.id, asrLanguage(tag)),
-        { LiveAsrTransport().connect(endpoint, mapOf("Authorization" to "Bearer $key")) },
+        { LiveAsrTransport().connect(endpoint, model.providerHeaders, key, authHeader = "Authorization") },
     )
 }
 

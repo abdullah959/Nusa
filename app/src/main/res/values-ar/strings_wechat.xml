@@ -15,7 +15,7 @@
     <string name="wechat_state_disconnected_detail">اربط الحساب لإسناد مهام إلى Nusa مباشرة من WeChat</string>
     <string name="wechat_state_connecting_detail">جارٍ الاتصال بـ WeChat…</string>
     <string name="wechat_state_connected_detail">يمكن الآن للدردشات الخاصة في WeChat إسناد مهام إلى Nusa</string>
-    <string name="wechat_state_paused_detail">تم إيقاف استلام رسائل WeChat الجديدة وإلغاء القفل التلقائي لمهام WeChat مؤقتًا</string>
+    <string name="wechat_state_paused_detail">تم إيقاف استلام رسائل WeChat الجديدة مؤقتًا</string>
     <string name="wechat_state_failed_detail">تعذر استلام الرسائل الجديدة الآن؛ ستعيد Nusa المحاولة تلقائيًا</string>
     <string name="wechat_state_rebind_detail">لم يعد تسجيل الدخول هذا صالحًا. امسح رمز QR جديدًا لإعادة الاتصال</string>
     <string name="wechat_state_waiting_detail">أكّد التفويض في WeChat</string>
@@ -29,9 +29,6 @@
     <string name="wechat_qr_help">امسح الرمز في WeChat وأكّد التفويض، ثم افتح الدردشة الخاصة بالبوت وأرسل نصًا أو صورًا. رمز QR هذا مخصص لهذا الربط فقط؛ لا تُعِد توجيهه.</string>
     <string name="wechat_connection">الاتصال</string>
     <string name="wechat_receive">استلام مهام WeChat</string>
-    <string name="wechat_allow_unlock">السماح لمهام WeChat بإيقاظ الهاتف وإلغاء قفله</string>
-    <string name="wechat_allow_unlock_sub">يمكن فقط للمهام الواردة في المحادثة الخاصة لحسابك المرتبط على WeChat محاولة إيقاظ هذا الهاتف وإلغاء قفله.</string>
-    <string name="wechat_allow_unlock_foot">معطّل افتراضيًا، ويُعطّل عند إعادة ربط الحساب. فعّل أولًا «%3$s» في «%1$s › %2$s»، واحفظ على هذا الهاتف رمز PIN أو كلمة مرور قفل الشاشة إن كنت تستخدم أحدهما. هذا الخيار لا يغيّر ذلك الإذن ولا يستخدم بيانات القفل المُرسلة عبر WeChat.</string>
     <string name="wechat_bound_account">الحساب المرتبط</string>
     <string name="wechat_current_account">مستخدم WeChat الحالي</string>
     <string name="wechat_message_scope">نطاق الرسائل</string>
@@ -39,7 +36,7 @@
     <string name="wechat_rebind">إعادة الربط</string>
     <string name="wechat_unbind">إلغاء الربط</string>
     <string name="wechat_unbind_title">هل تريد إلغاء ربط WeChat؟</string>
-    <string name="wechat_unbind_body">ستتوقف Nusa عن استلام رسائل WeChat الجديدة، وتحذف معلومات الربط المحفوظة على هذا الهاتف، وتسحب الإذن بإلغاء القفل تلقائيًا لمهام WeChat.</string>
+    <string name="wechat_unbind_body">ستتوقف Nusa عن استلام رسائل WeChat الجديدة، وتحذف معلومات الربط المحفوظة على هذا الهاتف.</string>
     <string name="wechat_capabilities">الإصدار الأول</string>
     <string name="wechat_capability_text">نصوص وصور خاصة ومهام فعلية</string>
     <string name="wechat_capability_replies">أسئلة Nusa والنتائج والإشعارات</string>
@@ -49,5 +46,5 @@
     <string name="wechat_phone_only">الهاتف</string>
     <string name="wechat_later">لاحقًا</string>
     <string name="wechat_footer">لا تستخدم Nusa خادم ترحيل، لكنها تحتاج إلى اتصال بالإنترنت. تمر الرسائل عبر WeChat؛ وتستخدم النماذج السحابية إعدادات الشبكة الحالية. تُشفَّر بيانات اعتماد البوت باستخدام Android Keystore وتُحفظ على هذا الهاتف فقط.</string>
-    <string name="wechat_image_receive_failed">تعذر على Nusa استقبال الصور، لذا لم تُمرر هذه الرسالة إلى مهمة. تحقق من الاتصال وأعد إرسال 8 صور كحد أقصى، بحجم لا يتجاوز 10 MiB لكل صورة.</string>
+    <string name="wechat_image_receive_failed">تعذر على Nusa استقبال الصور، لذا لم تُمرر هذه الرسالة إلى مهمة. تحقق من الاتصال وأعد إرسال 10 صور كحد أقصى، بحجم لا يتجاوز 10 MiB لكل صورة.</string>
 </resources>

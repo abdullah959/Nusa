@@ -1,11 +1,11 @@
 package com.wangzan101.mika.voice
 
+import com.wangzan101.mika.core.model.Pcm16
 import android.annotation.SuppressLint
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import java.io.IOException
-import kotlin.math.sqrt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -99,9 +99,7 @@ class PcmRecorder(
                 }
                 break // 读失败或已被停掉
             }
-            var sum = 0.0
-            for (i in 0 until n) sum += buf[i].toDouble() * buf[i]
-            val lvl = (sqrt(sum / n) / 8000.0).coerceIn(0.0, 1.0).toFloat()
+            val lvl = Pcm16.level(buf, n, LEVEL_FULL_SCALE)
             val full = synchronized(lock) {
                 if (record !== rec) return // 已被 stop/cancel
                 // 在锁里、确认还没被停掉之后才写,免得 cancel 刚归零又被这一块的音量盖回去
@@ -171,3 +169,6 @@ class PcmRecorder(
         rec.release()
     }
 }
+
+/** 音量条的刻度:说话声的均方根到 8000 就算满(16 位满刻度是 32768,说话声远到不了)。 */
+private const val LEVEL_FULL_SCALE = 8_000.0

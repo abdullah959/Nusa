@@ -9,6 +9,7 @@ import com.wangzan101.mika.core.learn.skills.SkillOrigin
 import com.wangzan101.mika.core.learn.skills.SkillTree
 import com.wangzan101.mika.core.learn.skills.SkillStatus
 import com.wangzan101.mika.core.learn.skills.SkillRevision
+import com.wangzan101.mika.core.learn.teach.TeachSkill
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -42,6 +43,10 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         restoreDir.listFiles().orEmpty()
             .filter { it.isDirectory && PersonalSkills.NAME.matches(it.name) }
             .forEach { finishRestore(it) }
+        // 以前的版本把 Mika 自己起草的技能留着等用户在技能页收下,那一页现在没有了:照新规矩收下进试用。留着的话它不注入、
+        // 技能页上看不到,还占着名字(保存、再起草遇到同名都让开)。示范教学的草稿有自己的审阅界面,不动。
+        // 对着旧版本起草、原技能已经改过的更新草稿收不了:按「不要」收走,别让它继续占着名字。
+        drafts().forEach { (id, draft) -> if (!TeachSkill.isDemonstrated(draft)) approve(id) ?: reject(id) }
     }
 
     @Synchronized override fun list(): List<PersonalSkill> = readAll(personalDir)

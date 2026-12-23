@@ -1,47 +1,34 @@
 package com.wangzan101.mika.slack
 
+import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
-import android.content.Intent
-import android.util.Log
-import com.wangzan101.mika.MikaApp
 import com.wangzan101.mika.R
 import com.wangzan101.mika.channel.ChannelConnectionState
-import com.wangzan101.mika.channel.ChannelNetworkWatch
 import com.wangzan101.mika.channel.ChannelLinkRuntime
-import com.wangzan101.mika.channel.channelTaskGateway
-import com.wangzan101.mika.channel.startChannelService
 import com.wangzan101.mika.core.cap.slack.SlackApi
 import com.wangzan101.mika.core.cap.slack.SlackAuthException
 import com.wangzan101.mika.core.cap.slack.SlackBotIdentity
 import com.wangzan101.mika.core.cap.slack.SlackMessage
 import com.wangzan101.mika.core.cap.slack.SlackSocket
 import com.wangzan101.mika.core.cap.slack.SlackSocketDisabledException
+import com.wangzan101.mika.core.run.ChannelPairing
 import com.wangzan101.mika.core.net.NetProxy
 import com.wangzan101.mika.core.run.ChannelPeer
-import com.wangzan101.mika.core.run.Delivery
-import com.wangzan101.mika.core.run.MemoryOwnerIdentity
 import com.wangzan101.mika.i18n.tr
-import com.wangzan101.mika.settings.FeatureFlags
+import com.wangzan101.mika.cap.sandbox.Attachments
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
-import java.security.SecureRandom
 import java.util.concurrent.TimeUnit
-import kotlin.math.min
 
 data class SlackPairingSession(
     val code: String,
@@ -71,15 +58,14 @@ class SlackRuntime(
     override val channel = SlackChannel(
         api = api,
         store = store,
-        images = androidSlackImages(context, api) { FeatureFlags.get(context).attachmentMaxBytes() },
-        imageDownloadLimit = { FeatureFlags.get(context).attachmentMaxBytes() },
+        images = androidSlackImages(context, api) { Attachments.MAX_BYTES },
+        imageDownloadLimit = { Attachments.MAX_BYTES },
         imageFailureText = { tr(R.string.slack_image_download_failed) },
         activeAsk = ::activeAsk,
         reportImageFailure = ::reportNotice,
     )
 
     val account: StateFlow<SlackAccount?> = store.account
-    val unlockAllowed: StateFlow<Boolean> = store.unlockAllowed
 
     override val service = SlackService::class.java
     override val remoteUnlock = true
@@ -98,11 +84,9 @@ class SlackRuntime(
     override fun failureMessage(e: Exception) =
         if (e is SlackSocketDisabledException) SOCKET_DISABLED else super.failureMessage(e)
 
-    fun setUnlockAllowed(allowed: Boolean) = store.setUnlockAllowed(allowed)
-
     override suspend fun runSession(connected: () -> Unit) {
         val account = store.current()?.takeIf { it.enabled } ?: return
-        val catchUpFrom = store.catchUpCursor()
+        val catchUpFrom = store.catchUpState(account)
         coroutineScope {
             val wakeInbox = Channel<Unit>(Channel.CONFLATED)
             val inbox = launch {
@@ -110,7 +94,7 @@ class SlackRuntime(
                 for (signal in wakeInbox) {
                     // 每次连上的第一轮先补收离线期间的消息;补不到不挡实时收件
                     if (replayPending) try { channel.catchUp(account, catchUpFrom) } catch (e: CancellationException) { throw e }
-                        catch (e: Exception) { Log.w(tag, "Slack catch-up failed", e) }
+                        catch (e: Exception) { MikaLog.w(tag, "Slack catch-up failed", e) }
                     channel.drainIncoming(account, replayPending)
                     replayPending = false
                 }
@@ -138,9 +122,7 @@ class SlackRuntime(
     }
 
     fun generatePairingSession(identity: SlackBotIdentity): SlackPairingSession {
-        val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-        val rnd = SecureRandom()
-        val code = buildString(6) { repeat(6) { append(alphabet[rnd.nextInt(alphabet.length)]) } }
+        val code = ChannelPairing.generate()
         return SlackPairingSession(
             code = code,
             dmUrl = SlackApi.dmDeepLink(identity.teamId, identity.userId),
@@ -163,7 +145,7 @@ class SlackRuntime(
         val paired = CompletableDeferred<SlackMessage>()
         val listener = launch {
             pairingSessions(appToken) { message ->
-                if (message.userId != identity.userId && SlackApi.extractPairCode(message.text, code)) paired.complete(message)
+                if (message.userId != identity.userId && ChannelPairing.matches(message.text, code)) paired.complete(message)
             }
         }
         val message = paired.await()

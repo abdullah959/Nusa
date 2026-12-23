@@ -1,6 +1,6 @@
 package com.wangzan101.mika.voice.cascade
 
-import com.wangzan101.mika.voice.Pcm16
+import com.wangzan101.mika.core.model.Pcm16
 import com.wangzan101.mika.voice.StreamingRecorder
 import com.wangzan101.mika.voice.Wav
 import kotlinx.coroutines.channels.Channel

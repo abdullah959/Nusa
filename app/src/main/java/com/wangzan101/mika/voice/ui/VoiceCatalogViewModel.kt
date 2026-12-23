@@ -8,7 +8,6 @@ import com.wangzan101.mika.voice.model.MigrationResult
 import com.wangzan101.mika.voice.model.SttSelectionController
 import com.wangzan101.mika.voice.model.TtsSelectionController
 import com.wangzan101.mika.voice.model.VoiceAccountManager
-import com.wangzan101.mika.voice.model.VoiceCapability
 import com.wangzan101.mika.voice.model.VoiceCatalogSnapshot
 import com.wangzan101.mika.voice.model.VoiceCatalogStore
 import com.wangzan101.mika.voice.model.VoiceCredentials
@@ -177,17 +176,6 @@ class VoiceCatalogViewModel(
 
     fun providerVoiceUsage(providerId: String): List<VoiceModelRef> = manager.providerVoiceUsage(providerId)
 
-    /** Edits one capability's endpoint; also invalidates that capability's verification in the catalog. */
-    fun updateEndpoint(ref: VoiceModelRef, endpoint: String) {
-        val model = catalog.requireModel(ref)
-        val updated = when (ref.capability) {
-            VoiceCapability.STT -> model.copy(stt = model.stt?.copy(endpoint = endpoint))
-            VoiceCapability.TTS -> model.copy(tts = model.tts?.copy(endpoint = endpoint))
-            VoiceCapability.REALTIME -> model.copy(realtime = model.realtime?.copy(endpoint = endpoint))
-        }
-        catalog.upsertModel(updated)
-    }
-
     /** The current (non-decrypting) configuration fingerprint for [ref]; see [probeKey]. */
     fun probeFingerprint(ref: VoiceModelRef): String? = probeKey(ref)
 
@@ -207,12 +195,10 @@ class VoiceCatalogViewModel(
     // ---------- probes ----------
 
     /**
-     * Starts an async probe, capturing the current configuration fingerprint. Completing the returned deferred
+     * Starts a probe, capturing the current configuration fingerprint. Completing the returned deferred
      * with [ProbeResult.Success] verifies the model only while that fingerprint still matches; cancellation and
      * late completions leave the verification unchanged.
      */
-    fun probeAsync(ref: VoiceModelRef): CompletableDeferred<ProbeResult> = startProbe(ref).first
-
     private fun startProbe(ref: VoiceModelRef): Pair<CompletableDeferred<ProbeResult>, String> {
         val fingerprint = probeKey(ref)
         stopOtherProbes(except = fingerprint)

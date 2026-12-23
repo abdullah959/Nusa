@@ -51,6 +51,7 @@ internal fun androidWechatImages(context: Context, api: WechatApi, maxBytes: () 
         { thread -> sandbox.hasRoom(WorkspaceResolver.resolveFor(context, thread)) },
         { uri -> context.contentResolver.openInputStream(Uri.parse(uri)) },
         maxBytes,
+        keptAuthority = com.wangzan101.mika.chat.AttachFilesProvider.authority(context.packageName),
     )
 }
 
@@ -66,6 +67,8 @@ internal class StoredWechatImages(
     private val openExport: (String) -> InputStream?,
     /** 设置里的单张附件上限,和协议的 10 MiB 取小([ChannelImagePolicy])。 */
     private val maxBytes: () -> Long = { WechatImages.MAX_BYTES.toLong() },
+    /** 任务交给用户、放在对话里的文件的地址前缀(见 KeptFiles);不给时只认存到「下载」的。 */
+    private val keptAuthority: String? = null,
 ) : WechatImageFiles {
     override suspend fun receive(peer: ChannelPeer, images: List<WechatImageSource>,
         accept: (List<SavedWechatImage>) -> Boolean): Boolean = withContext(Dispatchers.IO) {
@@ -119,7 +122,7 @@ internal class StoredWechatImages(
     }
 
     override suspend fun read(image: Delivery.Image): ByteArray = withContext(Dispatchers.IO) {
-        readWechatExport(image, openExport)
+        readWechatExport(image, keptAuthority, openExport)
     }
 }
 
@@ -128,10 +131,14 @@ private fun sha256(bytes: ByteArray) =
 
 private class DiscardedImageBatch : RuntimeException()
 
-/** Only explicit MediaStore exports can be sent. Verify the recorded size/hash before uploading any bytes. */
-internal suspend fun readWechatExport(image: Delivery.Image, open: (String) -> InputStream?): ByteArray {
+/**
+ * Only files the task handed over can be sent: a MediaStore export, or a file kept in the conversation
+ * ([keptAuthority], path under /kept/). Verify the recorded size/hash before uploading any bytes.
+ */
+internal suspend fun readWechatExport(image: Delivery.Image, keptAuthority: String? = null, open: (String) -> InputStream?): ByteArray {
     val uri = try { URI(image.uri) } catch (_: Exception) { throw IOException("Invalid image export") }
-    if (uri.scheme != "content" || uri.authority != "media" || uri.query != null || uri.fragment != null)
+    val kept = keptAuthority != null && uri.authority == keptAuthority && uri.path.orEmpty().startsWith("/kept/") && !uri.path.contains("..")
+    if (uri.scheme != "content" || (uri.authority != "media" && !kept) || uri.query != null || uri.fragment != null)
         throw IOException("Not a shared image export")
     if (image.size <= 0 || image.size > WechatImages.MAX_BYTES) throw IOException("Image size limit exceeded")
     val bytes = (open(image.uri) ?: throw IOException("Image export is unavailable")).use { input ->
