@@ -1,5 +1,7 @@
 package com.wangzan101.mika.chat.ui
 
+import com.wangzan101.mika.chat.ui.ChatReduce.active
+
 import com.wangzan101.mika.core.agent.GoalChecklist
 import com.wangzan101.mika.core.agent.QuoteMessage
 import com.wangzan101.mika.core.agent.AttachedPage
@@ -128,7 +130,7 @@ internal fun LazyListScope.exchange(
     }
     // Final duration once the run stops (the live mm:ss timer is in WorkBlock while it runs).
     // elapsedMs is only known for runs followed in this session, so older turns show nothing.
-    if (!active) ex.elapsedMs?.let { elapsed ->
+    if (!ex.status.active()) ex.elapsedMs?.let { elapsed ->
         item("t$index") {
             Text(
                 stringResource(R.string.chat_took, ChatCopy.clock(elapsed)),
