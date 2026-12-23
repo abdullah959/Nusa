@@ -40,7 +40,7 @@ jobs:
             echo "NUSA_DEV_KEYSTORE_PATH=$RUNNER_TEMP/nusa-dev.keystore" >> "$GITHUB_ENV"
           fi
       - name: Unit tests and independent test APK
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug -PdevInstall --stacktrace
+        run: sh ./gradlew :app:testDebugUnitTest :app:assembleDebug -PdevInstall --stacktrace
         env:
           NUSA_DEV_KEYSTORE_PASSWORD: ${{ secrets.NUSA_DEV_KEYSTORE_PASSWORD }}
           NUSA_DEV_KEY_ALIAS: ${{ secrets.NUSA_DEV_KEY_ALIAS }}
