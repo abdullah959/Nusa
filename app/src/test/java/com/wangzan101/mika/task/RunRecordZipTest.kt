@@ -54,12 +54,12 @@ class RunRecordZipTest {
         val ids = (1..6).map { "2026120$it-033700-abc12$it" }
         ids.forEach { id ->
             val dir = files.resolve("runs/$id").also { it.mkdirs() }
-            dir.resolve(RunStore.RUN_JSON).writeText(RunEvent.json.encodeToString(RunSummary.serializer(),
+            dir.resolve(RunRecordStore.RUN_JSON).writeText(RunEvent.json.encodeToString(RunSummary.serializer(),
                 RunSummary(id = id, goal = "goal $key", startedAtMs = 10, endedAtMs = 30, outcome = "failed")))
-            dir.resolve(RunStore.EVENTS).writeText(
+            dir.resolve(RunRecordStore.EVENTS).writeText(
                 RunEvent.encode(RunEvent.TaskEnded(30, "failed", "failed $key")) + "\n")
         }
-        val store = RunStore(files, { null }, 30, { 1L }) { it }
+        val store = RunRecordStore(files, { null }, 30, { 1L }) { it }
         store.metrics.append(RunMetrics(runId = ids.last(), goal = "goal $key", startedAtMs = 10))
         val log = tmp.newFile("recent.log").apply { writeText("W/Task: key=$key\n") }
         val crash = tmp.newFile("1790000000000-crash.txt").apply { writeText("kind: crash\n") }
