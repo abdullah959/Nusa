@@ -97,7 +97,8 @@ interface DeskBrain {
  * no tool, [judge] checks whether that reply claimed work is under way or refused/excused an actionable request;
  * if so the brain is sent back up to [MAX_SEND_BACKS] times ([NOT_STARTED_NOTE]) to start it, and if it still does
  * not, [harnessFallback] does a direct lookup or dispatches the work itself. If the model call itself fails before
- * anything started, the same fallback answers instead of leaving the user with nothing.
+ * anything started, the same fallback only tries a direct read-only lookup; it never turns the request into a task
+ * (the failure is surfaced to the caller instead).
  */
 class LlmBrain(
     private val model: ChatModel,
@@ -217,9 +218,10 @@ class LlmBrain(
      * One reply: model rounds until one calls no tool. [userText] is set when the user is the one being answered;
      * then a reply that called no tool at all but told the user work is under way is sent back once to start it.
      * Notes and late results never are: an `[update]` must not start anything on its own.
-     * If the model call itself fails before anything was started, the harness tries a direct read or dispatches
-     * instead of leaving the user with nothing; see [harnessFallback]. Every guard check and fallback is kept in
-     * [lastTrace] for diagnostics and tests.
+     * If the model call itself fails before anything was started, the harness only tries a direct read-only lookup
+     * (web search / fetch) and otherwise rethrows so the user sees the real failure; it never starts background work
+     * for a plain question. See [harnessFallback]. Every guard check and fallback is kept in [lastTrace] for
+     * diagnostics and tests.
      */
     private suspend fun run(ctx: ReplyContext, userText: String? = null) {
         var startedWork = false
@@ -250,7 +252,9 @@ class LlmBrain(
                         sayFallback(ctx, WORK_UNDER_WAY)
                         "started"
                     }
-                    else -> harnessFallback(userText, ctx)
+                    // Model call itself failed: search/fetch when possible, but never quietly turn a
+                    // question into background work. Let the caller surface the real failure reason.
+                    else -> harnessFallback(userText, ctx, allowDispatch = false)
                 }
                 if (source != null) {
                     fallbackSource = source
@@ -323,10 +327,12 @@ class LlmBrain(
 
     /**
      * What the harness itself does when the desk model fails or keeps declining: a quick lookup goes through
-     * web_search when it is configured, then web_fetch for a URL in the request, and otherwise the work is
-     * started with dispatch_task. Returns the source that answered (for [lastTrace]), or null when none could.
+     * web_search when it is configured, then web_fetch for a URL in the request, and otherwise (only when
+     * [allowDispatch] is true, i.e. the model replied and kept claiming work) the work is started with
+     * dispatch_task. A failed model call never dispatches: a simple question must not become a task.
+     * Returns the source that answered (for [lastTrace]), or null when none could.
      */
-    private suspend fun harnessFallback(userText: String, ctx: ReplyContext): String? {
+    private suspend fun harnessFallback(userText: String, ctx: ReplyContext, allowDispatch: Boolean = true): String? {
         val names = tools.map { it.name }.toSet()
         val request = UserWords.saidToDesk(userText).ifBlank { userText.trim() }
         if (request.isEmpty()) return null
@@ -351,7 +357,7 @@ class LlmBrain(
                 }
             }
         }
-        if (DeskTools.DISPATCH in names) {
+        if (allowDispatch && DeskTools.DISPATCH in names) {
             val title = request.lineSequence().firstOrNull().orEmpty().trim().take(60).ifBlank { "Task" }
             val result = fallbackTool(ctx, DeskTools.DISPATCH, buildJsonObject {
                 put("words", request)

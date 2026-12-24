@@ -64,8 +64,14 @@ object CrashGuard {
                 process = info.processName ?: app.packageName,
                 description = info.description.orEmpty(),
                 details = "importance: ${info.importance}\npss: ${info.pss} KB\nrss: ${info.rss} KB\nstatus: ${info.status}",
-                // ANR 的线程堆栈是文本;native 崩溃给的是二进制的 tombstone,不读
-                trace = { if (kind == CrashRecords.Kind.Anr) readTrace(info) else null },
+                // ANR 给文本线程堆栈;native 给二进制 tombstone(proto),抽出里面可读的符号/abort 文本,诊断才看得到原因
+                trace = {
+                    when (kind) {
+                        CrashRecords.Kind.Anr -> readTrace(info)
+                        CrashRecords.Kind.Native -> readNativeTrace(info)
+                        else -> null
+                    }
+                },
             )
         }
     }
@@ -81,4 +87,25 @@ object CrashGuard {
         }
         String(buf, 0, n)
     }
+
+    /** native tombstone 是二进制 protobuf;抽出里面可读的符号/原因行,够定位崩在哪个库/哪一行。 */
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
+    private fun readNativeTrace(info: ApplicationExitInfo): String? = runCatching {
+        info.traceInputStream?.use { input ->
+            val buf = ByteArray(NATIVE_TRACE_MAX)
+            var n = 0
+            while (n < NATIVE_TRACE_MAX) {
+                val r = input.read(buf, n, NATIVE_TRACE_MAX - n)
+                if (r < 0) break
+                n += r
+            }
+            if (n == 0) return@use null
+            val text = String(buf, 0, n, Charsets.ISO_8859_1)
+            PRINTABLE.findAll(text).map { it.value }.take(NATIVE_LINES_MAX).joinToString("\n")
+        }?.takeIf { it.isNotBlank() }
+    }.getOrNull()
+
+    private const val NATIVE_TRACE_MAX = 256 * 1024
+    private const val NATIVE_LINES_MAX = 400
+    private val PRINTABLE = Regex("[ -~]{4,}")
 }

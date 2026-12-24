@@ -75,7 +75,8 @@ import kotlinx.coroutines.launch
  * - [busy]:在浏览器里登录,按钮变浅灰加小转圈,下面一个「取消」;
  * - 上次没登成:按钮下一行红字说原因,按钮变「再试一次」;
  * - [noPlan]:ChatGPT 拒绝了这个账号(403)。账号没有 Skydive 和 Mika 版本太旧,服务端回的一样,
- *   所以文案两种都说、不断定是套餐问题,主按钮是「重新连接」,「换一个账号」放在下面一行小字。
+ *   所以文案两种都说、不断定是套餐问题。账号已经清掉;这里只给「换一个账号」重新登录,
+ *   不再提供「重新连接」——没权限的账号重连只会再被拒,旧实现还会在重连时触发 WebRTC 原生崩溃。
  */
 @Composable
 internal fun SkydiveSignInPage(busy: Boolean, noPlan: Boolean) {
@@ -119,23 +120,22 @@ internal fun SkydiveSignInPage(busy: Boolean, noPlan: Boolean) {
                     .clickable(role = Role.Button) { SkydiveController.cancelSignIn() }
                     .padding(horizontal = 12.dp, vertical = 8.dp).testTag("skydive-signin-cancel"),
             )
-        } else {
-            val label = when {
-                noPlan -> R.string.skydive_reconnect
-                failed -> R.string.skydive_signin_retry
-                else -> R.string.skydive_signin_button
-            }
+        } else if (noPlan) {
+            // Never retry WebRTC for an account the server already refused (403): clear the saved
+            // account and let the user sign in with another one only when they ask to.
             MikaButton(
-                stringResource(label),
-                { if (noPlan) SkydiveController.connect(context) else SkydiveController.signIn(context) },
+                stringResource(R.string.skydive_switch_account),
+                { SkydiveController.signOut(context); SkydiveController.signIn(context) },
                 size = ButtonSize.Large, modifier = Modifier.fillMaxWidth().testTag("skydive-primary"),
             )
-            if (noPlan) Text(
-                stringResource(R.string.skydive_switch_account), style = MikaType.Caption, color = c.ink,
-                modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp))
-                    .clickable(role = Role.Button) { SkydiveController.signOut(context); SkydiveController.signIn(context) }
-                    .padding(horizontal = 12.dp, vertical = 8.dp).testTag("skydive-switch-account"),
-            ) else Text(
+        } else {
+            val label = if (failed) R.string.skydive_signin_retry else R.string.skydive_signin_button
+            MikaButton(
+                stringResource(label),
+                { SkydiveController.signIn(context) },
+                size = ButtonSize.Large, modifier = Modifier.fillMaxWidth().testTag("skydive-primary"),
+            )
+            Text(
                 if (failed) problem.orEmpty() else stringResource(R.string.skydive_signin_note),
                 style = MikaType.Caption, color = if (failed) c.bad else c.ink3, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),

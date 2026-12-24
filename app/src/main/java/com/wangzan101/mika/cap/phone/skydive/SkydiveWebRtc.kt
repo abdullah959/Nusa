@@ -2,19 +2,24 @@ package com.wangzan101.mika.cap.phone.skydive
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.Build
 import com.wangzan101.mika.core.cap.phone.skydive.SkydiveLink
 import com.wangzan101.mika.core.cap.phone.skydive.SkydiveProtocol
 import com.wangzan101.mika.diag.MikaLog
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.webrtc.AnyH264EncoderFactory
 import org.webrtc.DataChannel
@@ -52,21 +57,37 @@ internal object SkydiveWebRtc {
     /** WebRTC 一帧音频的时长。 */
     private const val SILENT_FRAME_MS = 10L
 
-    private var factory: PeerConnectionFactory? = null
-    private var encoders: AnyH264EncoderFactory? = null
-    private var adm: JavaAudioDeviceModule? = null
+    @Volatile private var factory: PeerConnectionFactory? = null
+    @Volatile private var encoders: AnyH264EncoderFactory? = null
+    @Volatile private var adm: JavaAudioDeviceModule? = null
 
-    /** 这台手机能不能开(WebRTC 原生库只带了 arm64-v8a,且要有 H.264 编码器)。 */
-    fun supported(context: Context): Boolean = runCatching { factory(context); encoders?.codecName() != null }.getOrDefault(false)
+    /**
+     * 只做不碰 WebRTC 原生库的轻量检查:原生库只带了 arm64-v8a,且手机要有 H.264 编码器。
+     * 不能在这里建 PeerConnectionFactory/AudioDeviceModule——任务刚开始查一下有没有 Skydive 工具就初始化
+     * WebRTC 原生音频/视频栈,会在部分手机上直接 SIGABRT;真正连 Skydive 时才在 [open] 里初始化。
+     */
+    fun supported(@Suppress("UNUSED_PARAMETER") context: Context): Boolean = platformSupported()
+
+    /** 不加载 WebRTC 原生库的轻量兼容检查。 */
+    fun platformSupported(): Boolean = runCatching {
+        Build.SUPPORTED_ABIS.contains("arm64-v8a") && AnyH264EncoderFactory().codecName() != null
+    }.getOrDefault(false)
 
     @Synchronized
     private fun factory(context: Context): PeerConnectionFactory = factory ?: run {
         PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(context.applicationContext).createInitializationOptions())
         val adm = JavaAudioDeviceModule.builder(context.applicationContext)
             // 没开采集时(没录音权限、任务里不用麦克风)库的录音线程不等待、全速往发送队列塞静音帧,十来秒就把内存吃光闪退:
-            // 这里按一帧的时长(10ms)等一下。真在录音时 read 自己会等,不用管
+            // 这里按一帧的时长(10ms)等一下。真在录音时 read 自己会等,不用管。
+            // JNI 回调里不能让 InterruptedException 逃出去(ART 会中止进程),停录音打断时恢复中断标志即可。
             .setAudioBufferCallback { _, _, _, _, bytesRead, captureTimeNs ->
-                if (bytesRead <= 0) Thread.sleep(SILENT_FRAME_MS)
+                if (bytesRead <= 0) {
+                    try {
+                        Thread.sleep(SILENT_FRAME_MS)
+                    } catch (e: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                    }
+                }
                 captureTimeNs
             }
             .setSamplesReadyCallback { s -> _micLevel.value = if (micOn) level(s.data) else 0f }
@@ -154,7 +175,9 @@ internal object SkydiveWebRtc {
      * 为假时不初始化 AudioRecord(无录音权限或任务模式),实时操控页在用户随后授权后可由 [setMicOn] 动态开启。
      */
     suspend fun open(context: Context, screenW: Int, screenH: Int, mic: Boolean = false, frame: (width: Int) -> Bitmap?): SkydiveLink {
-        val f = factory(context)
+        // First initialization loads the WebRTC native libraries and builds the audio device module;
+        // keep it off the main thread now that supported() no longer warms it up.
+        val f = withContext(Dispatchers.Default) { factory(context) }
         micOn = false
         _micLevel.value = 0f
         adm?.let { prepareSkydiveMicForOpen(mic, it::setAudioRecordEnabled, it::setMicrophoneMute) }
@@ -184,6 +207,8 @@ internal object SkydiveWebRtc {
         private var dc: DataChannel? = null
         private var video: VideoSource? = null
         private val audio = f.createAudioSource(MediaConstraints())
+        @Volatile private var pushJob: Job? = null
+        @Volatile private var closed = false
         override var offerSdp: String = ""
 
         suspend fun start() {
@@ -249,16 +274,17 @@ internal object SkydiveWebRtc {
         private fun pushFrames(video: VideoSource) {
             val observer = video.capturerObserver
             observer.onCapturerStarted(true)
-            scope.launch {
+            pushJob = scope.launch {
                 val stride = videoWidth * 4
                 val rgba = ByteBuffer.allocateDirect(stride * videoHeight).order(ByteOrder.nativeOrder())
                 val interval = 1000L / FPS
                 var pushed = 0L
-                while (isActive) {
+                while (isActive && !closed) {
                     val started = System.nanoTime()
                     val bmp = runCatching { frame(videoWidth) }.getOrNull()
                     if (bmp != null) {
                         try {
+                            if (closed || !isActive) return@launch
                             val scaled = if (bmp.width == videoWidth && bmp.height == videoHeight) bmp
                                 else Bitmap.createScaledBitmap(bmp, videoWidth, videoHeight, true)
                             rgba.clear()
@@ -269,9 +295,13 @@ internal object SkydiveWebRtc {
                             // Android 的 ARGB_8888 内存里是 R,G,B,A,libyuv 管它叫 ABGR
                             YuvHelper.ABGRToI420(rgba, stride, i420.dataY, i420.strideY, i420.dataU, i420.strideU,
                                 i420.dataV, i420.strideV, videoWidth, videoHeight)
+                            if (closed || !isActive) { i420.release(); return@launch }
                             val vf = VideoFrame(i420, 0, System.nanoTime())
-                            observer.onFrameCaptured(vf)
-                            vf.release()
+                            try {
+                                observer.onFrameCaptured(vf)
+                            } finally {
+                                vf.release()
+                            }
                             if (pushed++ == 0L) android.util.Log.i(TAG, "first frame ${videoWidth}x$videoHeight")
                         } catch (t: Throwable) {
                             MikaLog.w(TAG, "frame push failed: ${t.javaClass.simpleName}")
@@ -298,7 +328,13 @@ internal object SkydiveWebRtc {
         }
 
         override fun close() {
+            if (closed) return
+            closed = true
             scope.cancel()
+            // 等帧推送真正停下再 dispose 视频源/PeerConnection,避免上一路还在 onFrameCaptured 时释放原生对象
+            val job = pushJob
+            pushJob = null
+            if (job != null) runBlocking { withTimeoutOrNull(300) { job.cancelAndJoin() } }
             messages.close()
             video?.let { v -> runCatching { v.capturerObserver.onCapturerStopped() } }
             dc?.let { d -> runCatching { d.unregisterObserver(); d.close(); d.dispose() } }

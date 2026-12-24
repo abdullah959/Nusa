@@ -160,6 +160,7 @@ internal object SkydiveController {
     /** 开屏(还没有时)并连 Skydive;连不上按原因换到对应的页。 */
     fun connect(context: Context) {
         val app = context.applicationContext
+        if (SkydiveAccountStore.get(app).account.value == null) { _phase.value = Phase.SignIn; return }
         connecting?.cancel()
         _live.value?.close()
         _live.value = null
@@ -225,7 +226,9 @@ internal object SkydiveController {
         resetMic()
         MikaLog.w(TAG, "skydive ended: ${s?.end} ${s?.detail?.take(120)}")
         _phase.value = when (s?.end) {
-            SkydiveEnd.NotEligible -> Phase.NoPlan
+            // This account is refused (403): drop the saved login so it cannot keep starting WebRTC
+            // at every task start or be retried from the NoPlan page. Use another account asks again.
+            SkydiveEnd.NotEligible -> { store.save(null); Phase.NoPlan }
             SkydiveEnd.SignInNeeded -> { store.save(null); Phase.SignIn }
             else -> { _problem.value = s?.detail ?: s?.end?.name; Phase.Ended }
         }

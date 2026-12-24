@@ -598,9 +598,10 @@ class DeskBrainTest {
         assertTrue(ctx.said.isNotEmpty())
     }
 
-    // Search not configured: the harness tries web_fetch when the request has a URL, then dispatch_task otherwise.
+    // Search not configured: the harness tries web_fetch when the request has a URL; without one a
+    // failed model call surfaces the failure instead of silently turning the question into a task.
     @Test
-    fun modelFailureFallsBackToWebFetchThenDispatch() = runBlocking {
+    fun modelFailureFallsBackToWebFetchButDoesNotDispatch() = runBlocking {
         val failing = object : ChatModel {
             override val name: String get() = "minimaxai/minimax-m3.1-flash"
             override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 8000, reasoning = false)
@@ -642,10 +643,16 @@ class DeskBrainTest {
             }
         }
         val brain2 = LlmBrain(failing, "rules", tools)
-        brain2.reply("what's the weather today?", ctx2)
-        assertEquals(listOf(DeskTools.WEB_SEARCH, DeskTools.DISPATCH), ctx2.calls)
-        assertEquals(LlmBrain.WORK_UNDER_WAY, ctx2.said.toString())
-        assertEquals("dispatch", brain2.lastTrace?.fallback)
+        var thrown: ModelError.Auth? = null
+        try {
+            brain2.reply("what's the weather today?", ctx2)
+        } catch (e: ModelError.Auth) {
+            thrown = e
+        }
+        assertEquals(listOf(DeskTools.WEB_SEARCH), ctx2.calls)
+        assertEquals("", ctx2.said.toString())
+        assertTrue("model failure should be surfaced to the caller", thrown != null)
+        assertNull(brain2.lastTrace?.fallback)
     }
 
     // A read-only lookup does not count as starting work: a following claim is still sent back.
