@@ -36,7 +36,7 @@ val repoNusaDevKeystore: File? = if (!hasEnvNusaDevSigning && nusaDevInstall) {
     } else null
 } else null
 val hasNusaDevSigning: Boolean = hasEnvNusaDevSigning || repoNusaDevKeystore != null
-val nusaVersionCode: Int = providers.environmentVariable("NUSA_VERSION_CODE").orNull?.toIntOrNull() ?: 115
+val nusaVersionCode: Int = providers.environmentVariable("NUSA_VERSION_CODE").orNull?.toIntOrNull() ?: 116
 
 android {
     namespace = "com.wangzan101.mika"
@@ -47,7 +47,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = nusaVersionCode
-        versionName = "1.0.15"
+        versionName = "1.0.16"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
         // 关于页版本号后的 Beta 标记;出正式版时改成 false
@@ -134,12 +134,14 @@ android {
             signingConfig = signingConfigs.getByName(if (hasNusaDevSigning) "nusaDev" else "debug")
             isProfileable = true
             matchingFallbacks += "release"
-            // Nusa optimised dev build: R8 minify + resource shrinking, not debuggable.
-            // With the stable Nusa dev key configured it installs over the previous
-            // .dev app and keeps its data; otherwise it falls back to the debug key.
+            // Nusa dev build: not debuggable, but NOT minified. Upstream Mika's perf
+            // build is unminified; enabling R8 here made libjingle's JNI_OnLoad abort
+            // (java_class == null) at Skydive/WebRTC init on device even with
+            // org.webrtc keep rules, crashing every task that touched Skydive.
+            // Keep rules in proguard-rules.pro stay for any future minified variant.
             isDebuggable = false
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // 真机比较滑动手感也用优化包,仍覆盖 .dev 测试版并保留它的数据。
             if (providers.gradleProperty("devInstall").isPresent) {
