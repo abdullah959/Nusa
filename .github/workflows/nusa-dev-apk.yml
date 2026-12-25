@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -45,3 +45,14 @@ jobs:
           name: nusa-dev-apk-v${{ env.NUSA_VERSION_NAME }}-arm64
           path: app/build/outputs/apk/Nusa-v${{ env.NUSA_VERSION_NAME }}-dev-arm64-v8a.apk
           if-no-files-found: error
+      - name: Publish direct-download GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${NUSA_VERSION_NAME}-dev"
+          APK="app/build/outputs/apk/Nusa-v${NUSA_VERSION_NAME}-dev-arm64-v8a.apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" --title "Nusa v${NUSA_VERSION_NAME} dev (arm64)" --prerelease --notes "Dev arm64 build v${NUSA_VERSION_NAME} (${GITHUB_SHA:0:7}). Install over the previous .dev app; data is kept."
+          fi
