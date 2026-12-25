@@ -28,7 +28,9 @@ jobs:
             printf '%s' "$NUSA_DEV_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/nusa-dev.keystore"
             echo "NUSA_DEV_KEYSTORE_PATH=$RUNNER_TEMP/nusa-dev.keystore" >> "$GITHUB_ENV"
           fi
-      - run: sh ./gradlew :app:testDebugUnitTest :app:assemblePerf -PdevInstall
+      # Do not let compileDebugKotlin and compilePerfKotlin run at the same time inside the
+      # 6g Kotlin daemon; overlapping compilations OOM on GitHub runners (~40 min then fail).
+      - run: sh ./gradlew :app:testDebugUnitTest :app:assemblePerf -PdevInstall --no-parallel --max-workers=2
         env:
           NUSA_DEV_KEYSTORE_PASSWORD: ${{ secrets.NUSA_DEV_KEYSTORE_PASSWORD }}
           NUSA_DEV_KEY_ALIAS: ${{ secrets.NUSA_DEV_KEY_ALIAS }}
