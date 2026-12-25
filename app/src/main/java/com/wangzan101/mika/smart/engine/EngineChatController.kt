@@ -64,6 +64,7 @@ class EngineChatController private constructor(private val app: Context) {
 
     private class Live(
         val model: String,
+        val workspace: String,
         val transport: OpenCodeProcessTransport,
         val client: AcpDiagnosticClient,
     ) {
@@ -84,7 +85,7 @@ class EngineChatController private constructor(private val app: Context) {
         onStep: suspend (EngineStep) -> Unit,
     ) {
         lock.withLock {
-            val engine = ensureEngine()
+            val engine = ensureEngine(conversationId)
             val sessionId = ensureSession(engine, conversationId, seed)
             engine.client.permissionDecider = { params -> decidePermission(mode, params) }
             val pending = ArrayDeque<AcpNotification>()
@@ -195,8 +196,10 @@ class EngineChatController private constructor(private val app: Context) {
                 "Reply in the user's language.\n\n$text"
     }
 
-    private suspend fun ensureEngine(): Live {
-        live?.takeIf { !it.client.closed }?.let { return it }
+    private suspend fun ensureEngine(conversationId: String): Live {
+        val desiredModel = modelFor(runCatching { providerStore.load() }.getOrNull())
+        live?.takeIf { !it.client.closed && it.model == desiredModel && it.workspace == conversationId }
+            ?.let { return it }
         stopLocked()
         if (!runtimeInstalled()) {
             try {
@@ -213,7 +216,7 @@ class EngineChatController private constructor(private val app: Context) {
         val env = if (custom != null) mapOf(OpenCodeConfigWriter.CUSTOM_KEY_ENV to custom.apiKey) else emptyMap()
         val process = try {
             sandbox.openOpenCode(
-                workspace = WORKSPACE_WIRE,
+                workspace = conversationId,
                 cwd = null,
                 runtimeDir = dirs.runtimeDir(),
                 configDir = dirs.config,
@@ -227,7 +230,7 @@ class EngineChatController private constructor(private val app: Context) {
             throw EngineUnavailable("OpenCode engine could not start: ${t.message ?: t.javaClass.simpleName}")
         }
         val transport = OpenCodeProcessTransport(process, listOfNotNull(custom?.apiKey))
-        val client = AcpDiagnosticClient(transport.input, transport.output, { transport.exitCode() }, { transport.stderrTail() })
+        val client = AcpDiagnosticClient(transport.input, transport.output, { transport.exitCode() }, { transport.stderrTail() }, retainNotifications = false)
         try {
             client.request("initialize", buildJsonObject {
                 put("protocolVersion", 1)
@@ -242,7 +245,7 @@ class EngineChatController private constructor(private val app: Context) {
             runCatching { transport.gracefulStop(1_500, 1_500) }
             throw EngineUnavailable("OpenCode engine handshake failed: ${t.message ?: t.javaClass.simpleName}")
         }
-        return Live(model, transport, client).also { live = it }
+        return Live(model, conversationId, transport, client).also { live = it }
     }
 
     private fun modelFor(custom: OpenCodeCustomProvider?): String {
@@ -308,7 +311,6 @@ class EngineChatController private constructor(private val app: Context) {
     }
 
     companion object {
-        private const val WORKSPACE_WIRE = "opencode-diagnostics"
         private const val HANDSHAKE_TIMEOUT_MS = 15_000L
         private const val SESSION_TIMEOUT_MS = 20_000L
         private const val PROMPT_TIMEOUT_MS = 600_000L

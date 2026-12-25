@@ -123,6 +123,8 @@ class AcpDiagnosticClient(
      * false to reject. Null keeps the diagnostic behaviour (cancel every request).
      */
     @Volatile var permissionDecider: ((JsonElement?) -> Boolean)? = null,
+    /** Chat engine streams via [onNotification] and does not retain every update. */
+    private val retainNotifications: Boolean = true,
 ) : Closeable {
     private val writeLock = Any()
     private val pendingLock = Any()
@@ -205,7 +207,7 @@ class AcpDiagnosticClient(
             method != null && idEl != null && idEl !is JsonNull -> handleAgentRequest(idEl, method, obj["params"])
             method != null -> {
                 val note = AcpNotification(method, obj["params"])
-                notificationsList += note
+                if (retainNotifications) notificationsList += note
                 runCatching { onNotification?.invoke(note) }
             }
             idEl != null && idEl !is JsonNull -> handleResponse(idEl, obj)
