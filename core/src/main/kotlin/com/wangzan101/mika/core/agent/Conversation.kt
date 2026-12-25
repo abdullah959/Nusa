@@ -64,6 +64,18 @@ data class Turn(
      * 前台和外部看到的对话文字都标出来(见 [com.wangzan101.mika.core.frontdesk.DeskTranscript]),界面在气泡上方写「经 …」。
      */
     val via: String? = null,
+    /** OpenCode engine tool steps shown live in this turn; empty for native turns and old records. */
+    val engineSteps: List<EngineStep> = emptyList(),
+)
+
+/** One OpenCode tool call in a desk turn, persisted so the card survives reopening the chat. */
+@kotlinx.serialization.Serializable
+data class EngineStep(
+    val callId: String,
+    val title: String,
+    val subtitle: String? = null,
+    val failed: Boolean = false,
+    val atMs: Long = 0L,
 )
 
 object Conversation {

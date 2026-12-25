@@ -103,8 +103,8 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
 
     private fun withConversationMainModel(check: Prerequisites.Check): Prerequisites.Check {
         if (Problem.NoModel !in check.problems) return check
-        val choice = vm.effectiveMainModelChoice(_ui.value.conversationId)
-        if (vm.mainModels?.usable(choice) == null) return check
+        // OpenCode is the main engine and needs no native main model; the native
+        // model is only a hidden fallback. Never block chat on NoModel alone.
         return Prerequisites.Check(check.problems.filterNot { it == Problem.NoModel })
     }
 

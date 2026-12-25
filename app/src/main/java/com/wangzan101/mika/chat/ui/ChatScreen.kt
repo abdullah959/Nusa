@@ -68,7 +68,8 @@ import com.wangzan101.mika.settings.RecommendedTask
 import com.wangzan101.mika.settings.TaskTemplate
 import com.wangzan101.mika.settings.RecommendedTaskStore
 import com.wangzan101.mika.smart.OpenCodeFreeModels
-import com.wangzan101.mika.smart.SmartModeStore
+import com.wangzan101.mika.smart.engine.EngineMode
+import com.wangzan101.mika.smart.engine.EngineModeStore
 import com.wangzan101.mika.smart.SmartModelSource
 import com.wangzan101.mika.smart.SmartModelStore
 import com.wangzan101.mika.ui.components.ActionSheet
@@ -166,23 +167,11 @@ fun ChatScreen(
     var answerLength by remember(ui.conversationId) {
         mutableStateOf(AnswerLengthStore.get(appContext, ui.conversationId))
     }
-    // Smart mode: persisted toggle above the composer; countdown turns it OFF when the chosen time is up.
-    var smartState by remember { mutableStateOf(SmartModeStore.get(appContext)) }
-    var smartNow by remember { mutableStateOf(System.currentTimeMillis()) }
-    var showSmartSheet by rememberSaveable { mutableStateOf(false) }
-    var smartModelConfig by remember { mutableStateOf(SmartModelStore.get(appContext)) }
-    var showSmartModelSheet by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(smartState.enabled, smartState.activeUntil) {
-        if (!smartState.enabled || smartState.activeUntil == null) return@LaunchedEffect
-        while (true) {
-            val now = System.currentTimeMillis()
-            smartNow = now
-            val next = SmartModeStore.get(appContext, now)
-            if (next != smartState) smartState = next
-            if (!next.enabled || next.activeUntil == null) break
-            delay(1000L)
-        }
-    }
+    // OpenCode main engine: Plan/Code mode pill above the composer; no on/off toggle.
+    var engineMode by remember { mutableStateOf(EngineModeStore.get(appContext)) }
+    var showEngineSheet by rememberSaveable { mutableStateOf(false) }
+    var engineModelConfig by remember { mutableStateOf(SmartModelStore.get(appContext)) }
+    var showEngineModelSheet by rememberSaveable { mutableStateOf(false) }
     val projects by vm.projects.collectAsState()
     val currentProject = remember(projects, ui.projectId) { ui.projectId?.let { pid -> projects.firstOrNull { it.id == pid } } }
     var deviceBrowserConversation by rememberSaveable { mutableStateOf<String?>(null) }
@@ -555,7 +544,7 @@ fun ChatScreen(
                                 onCallSettings = openCallSettings,
                                 onSkydive = onSkydive,
                                 onExport = { showExport = true }.takeIf { ui.conversationId != null && ui.exchanges.isNotEmpty() },
-                                onSmartMode = { showSmartSheet = true },
+                                onEngineMode = { showEngineSheet = true },
                                 bare = true,
                             )
                         }
@@ -651,13 +640,10 @@ fun ChatScreen(
                 answerLength = length
                 AnswerLengthStore.set(appContext, ui.conversationId, length)
             },
-            smartEnabled = smartState.enabled,
-            smartCountdown = smartState.countdown(smartNow),
-            onSmartToggle = {
-                val now = System.currentTimeMillis()
-                SmartModeStore.setEnabled(appContext, !smartState.enabled, now)
-                smartNow = now
-                smartState = SmartModeStore.get(appContext, now)
+            engineMode = engineMode,
+            onEngineModeToggle = {
+                engineMode = if (engineMode == EngineMode.Plan) EngineMode.Code else EngineMode.Plan
+                EngineModeStore.set(appContext, engineMode)
             },
             showThinking = true,
             onThinking = { showThinking = true },
@@ -697,53 +683,43 @@ fun ChatScreen(
                 onDismiss = { showMainModel = false },
             )
         }
-        if (showSmartSheet) {
-            val smartModelSummary = when (smartModelConfig.source) {
+        if (showEngineSheet) {
+            val engineModelSummary = when (engineModelConfig.source) {
                 SmartModelSource.ChatMain -> stringResource(
-                    R.string.smart_model_chat_summary,
-                    ui.mainModel.label ?: stringResource(R.string.smart_mode_model_none),
+                    R.string.engine_model_chat_summary,
+                    ui.mainModel.label ?: stringResource(R.string.engine_model_none),
                 )
                 SmartModelSource.OpenCodeFree -> stringResource(
-                    R.string.smart_model_free_summary,
-                    OpenCodeFreeModels.label(smartModelConfig.openCodeModelId),
+                    R.string.engine_model_free_summary,
+                    OpenCodeFreeModels.label(engineModelConfig.openCodeModelId),
                 )
             }
-            SmartModeSheet(
-                enabled = smartState.enabled,
-                duration = smartState.duration,
-                countdown = smartState.countdown(smartNow),
-                modelSummary = smartModelSummary,
-                onToggle = { on ->
-                    val now = System.currentTimeMillis()
-                    SmartModeStore.setEnabled(appContext, on, now)
-                    smartNow = now
-                    smartState = SmartModeStore.get(appContext, now)
+            EngineModeSheet(
+                mode = engineMode,
+                modelSummary = engineModelSummary,
+                onMode = { mode ->
+                    engineMode = mode
+                    EngineModeStore.set(appContext, mode)
                 },
-                onDuration = { duration ->
-                    val now = System.currentTimeMillis()
-                    SmartModeStore.setDuration(appContext, duration, now)
-                    smartNow = now
-                    smartState = SmartModeStore.get(appContext, now)
-                },
-                onModel = { showSmartSheet = false; showSmartModelSheet = true },
-                onDismiss = { showSmartSheet = false },
+                onModel = { showEngineSheet = false; showEngineModelSheet = true },
+                onDismiss = { showEngineSheet = false },
             )
         }
-        if (showSmartModelSheet) {
-            SmartModelSheet(
-                config = smartModelConfig,
+        if (showEngineModelSheet) {
+            EngineModelSheet(
+                config = engineModelConfig,
                 chatModelLabel = ui.mainModel.label,
                 onPickFree = { id ->
                     SmartModelStore.setOpenCodeFree(appContext, id)
-                    smartModelConfig = SmartModelStore.get(appContext)
+                    engineModelConfig = SmartModelStore.get(appContext)
                 },
                 onPickChatMain = {
                     SmartModelStore.setChatMain(appContext)
-                    smartModelConfig = SmartModelStore.get(appContext)
+                    engineModelConfig = SmartModelStore.get(appContext)
                 },
-                onChangeChatModel = { showSmartModelSheet = false; showMainModel = true },
-                onManageProviders = { showSmartModelSheet = false; openSettings() },
-                onDismiss = { showSmartModelSheet = false },
+                onChangeChatModel = { showEngineModelSheet = false; showMainModel = true },
+                onManageProviders = { showEngineModelSheet = false; openSettings() },
+                onDismiss = { showEngineModelSheet = false },
             )
         }
         if (showThinking) {

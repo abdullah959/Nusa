@@ -38,6 +38,7 @@ internal fun chatItemKeys(
         if (ex.deskReply != null) {
             if (ex.goal.isNotEmpty()) add("u$index")
             add("r$index")
+            if (ex.steps.isNotEmpty()) add("s$index")
             desk.at(index).forEach { add(deskCardKey(it.taskId)) }
             if (ex.audios.isNotEmpty()) add("au$index")
             if (ex.deskPhotos.isNotEmpty()) add("p$index")

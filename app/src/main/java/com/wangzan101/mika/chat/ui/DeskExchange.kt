@@ -57,6 +57,7 @@ internal fun LazyListScope.deskExchange(
     item("r$index") {
         JumpHighlight(highlightKey == "r$index", reduceMotion) { DeskReply(ex, "r$index", conversationId, reduceMotion, gapAbove) }
     }
+    if (ex.steps.isNotEmpty()) item("s$index") { EngineStepsCard(ex.steps) }
     deskTaskCards(cards, highlightKey, reduceMotion, vm, onTaskDetail)
     // 汇报那一行带着后台任务导出的文件(存到「下载/Mika」的),和任务卡片下面一样出文件卡片
     // 汇报那一行带着后台任务建的、写进的小应用：和任务卡片下面一样出小应用卡片和「已记进… · 撤销」
@@ -159,4 +160,37 @@ private fun <T> notInReply(items: List<T>, reply: String?, path: (T) -> String):
         .mapNotNull { com.wangzan101.mika.core.workspace.SandboxPaths.normalize(it) }.toSet()
     if (refs.isEmpty()) return items
     return items.filterNot { (com.wangzan101.mika.core.workspace.SandboxPaths.normalize(path(it)) ?: path(it)) in refs }
+}
+
+/** Live OpenCode tool calls for this turn, in the existing card style. */
+@Composable
+private fun EngineStepsCard(steps: List<StepRow>) {
+    val c = MikaTheme.colors
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+            .background(c.fill, MikaShapes.Card).padding(horizontal = 12.dp, vertical = 8.dp)
+            .testTag("engine-steps"),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        for (step in steps) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    Modifier.size(7.dp).background(
+                        when (step.state) {
+                            StepState.Run -> c.accent
+                            StepState.Dim -> c.warn
+                            else -> c.ink3
+                        },
+                        CircleShape,
+                    ),
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(step.title, style = MikaType.Caption, color = c.ink, maxLines = 2)
+                    if (step.subtitle.isNotBlank()) {
+                        Text(step.subtitle, style = MikaType.Micro, color = c.ink3, maxLines = 2)
+                    }
+                }
+            }
+        }
+    }
 }

@@ -116,6 +116,13 @@ class AcpDiagnosticClient(
     private val exitCode: () -> Int? = { null },
     private val stderrTail: () -> String = { "" },
     private val maxLineBytes: Int = 4 * 1024 * 1024,
+    /** Live session/update listener for the engine chat path; diagnostics leave it null. */
+    @Volatile var onNotification: ((AcpNotification) -> Unit)? = null,
+    /**
+     * Permission decider for the engine chat path: given ACP params, return true to allow once,
+     * false to reject. Null keeps the diagnostic behaviour (cancel every request).
+     */
+    @Volatile var permissionDecider: ((JsonElement?) -> Boolean)? = null,
 ) : Closeable {
     private val writeLock = Any()
     private val pendingLock = Any()
@@ -196,7 +203,11 @@ class AcpDiagnosticClient(
         val idEl = obj["id"]
         when {
             method != null && idEl != null && idEl !is JsonNull -> handleAgentRequest(idEl, method, obj["params"])
-            method != null -> notificationsList += AcpNotification(method, obj["params"])
+            method != null -> {
+                val note = AcpNotification(method, obj["params"])
+                notificationsList += note
+                runCatching { onNotification?.invoke(note) }
+            }
             idEl != null && idEl !is JsonNull -> handleResponse(idEl, obj)
             else -> markMalformed(line)
         }
@@ -222,12 +233,38 @@ class AcpDiagnosticClient(
     private fun handleAgentRequest(id: JsonElement, method: String, params: JsonElement?) {
         if (method == "session/request_permission") {
             permissionRequests++
-            // Diagnostic prompts are text-only and do not implement interactive approvals yet.
+            val decider = permissionDecider
+            if (decider == null) {
+                // Diagnostic prompts are text-only and do not implement interactive approvals yet.
+                sendRaw(buildJsonObject {
+                    put("jsonrpc", "2.0")
+                    put("id", id)
+                    putJsonObject("result") {
+                        putJsonObject("outcome") { put("outcome", "cancelled") }
+                    }
+                }.toString())
+                return
+            }
+            val allow = runCatching { decider(params) }.getOrDefault(false)
+            val options = (params as? JsonObject)?.get("options") as? JsonArray
+            val wanted = if (allow) listOf("allow_once", "allow_always") else listOf("reject_once", "reject_always")
+            val optionId = options?.firstNotNullOfOrNull { el ->
+                val o = el as? JsonObject ?: return@firstNotNullOfOrNull null
+                val kind = (o["kind"] as? JsonPrimitive)?.contentOrNull
+                if (kind in wanted) (o["optionId"] as? JsonPrimitive)?.contentOrNull else null
+            }
             sendRaw(buildJsonObject {
                 put("jsonrpc", "2.0")
                 put("id", id)
                 putJsonObject("result") {
-                    putJsonObject("outcome") { put("outcome", "cancelled") }
+                    putJsonObject("outcome") {
+                        if (optionId != null) {
+                            put("outcome", "selected")
+                            put("optionId", optionId)
+                        } else {
+                            put("outcome", "cancelled")
+                        }
+                    }
                 }
             }.toString())
         } else {

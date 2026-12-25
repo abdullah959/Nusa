@@ -3,6 +3,7 @@ package com.wangzan101.mika.frontdesk
 import com.wangzan101.mika.cap.sandbox.SharedFile
 import com.wangzan101.mika.chat.ConversationStore
 import com.wangzan101.mika.core.agent.DeskTurn
+import com.wangzan101.mika.core.agent.EngineStep
 import com.wangzan101.mika.core.agent.FailureCode
 import com.wangzan101.mika.core.agent.FailureTexts
 import com.wangzan101.mika.core.agent.Turn
@@ -74,6 +75,9 @@ interface DeskTurnSink {
 
     /** 这一轮说完了,落库之前。[stopped]:被停下(说出的那部分照样留着);[failure]:没说成的原因。 */
     fun finished(spoken: String, failure: String?, stopped: Boolean) {}
+
+    /** One OpenCode engine tool call started/updated in this turn. */
+    fun toolStep(step: EngineStep) {}
 }
 
 /** 一轮说完的结果:说了什么、没说成的原因、这一轮派出去的任务。 */
@@ -157,12 +161,13 @@ class DeskLine internal constructor(
     suspend fun reply(brain: DeskBrain, text: String, runId: String, startedAt: Long, sink: DeskTurnSink, via: String? = null): DeskTurnOutcome {
         val reply = StringBuilder()
         val tasks = mutableListOf<String>()
+        val engineSteps = mutableListOf<EngineStep>()
         var failure: String? = null
         try {
             prepare(brain)
             current = UserWords.saidToDesk(text).ifBlank { null }
             withContext(store.meter(conversationId)) {
-                brain.reply(text, context(reply, tasks, executor(words), sink))
+                brain.reply(text, context(reply, tasks, executor(words), sink, engineSteps))
             }
         } catch (e: CancellationException) {
             current = null
@@ -170,7 +175,7 @@ class DeskLine internal constructor(
             val spoken = reply.toString()
             sink.finished(spoken, null, stopped = true)
             // 派出去的任务得记进这一轮,下次打开对话才接得回来
-            withContext(NonCancellable) { persist(Turn(text, spoken, DeskTurn.STATUS, runId = runId, atMs = startedAt, deskTasks = tasks, via = via)) }
+            withContext(NonCancellable) { persist(Turn(text, spoken, DeskTurn.STATUS, runId = runId, atMs = startedAt, deskTasks = tasks, via = via, engineSteps = engineSteps.toList())) }
             throw e
         } catch (e: Exception) {
             failure = (e as? ModelError)?.let { FailureTexts.text(FailureCode.of(it)) } ?: e.message ?: e::class.simpleName ?: "error"
@@ -178,7 +183,7 @@ class DeskLine internal constructor(
         current = null
         val spoken = reply.toString()
         sink.finished(spoken, failure, stopped = false)
-        persist(Turn(text, spoken, DeskTurn.STATUS, note = failure, runId = runId, atMs = startedAt, deskTasks = tasks, via = via))
+        persist(Turn(text, spoken, DeskTurn.STATUS, note = failure, runId = runId, atMs = startedAt, deskTasks = tasks, via = via, engineSteps = engineSteps.toList()))
         return DeskTurnOutcome(spoken, failure, tasks.toList())
     }
 
@@ -233,7 +238,19 @@ class DeskLine internal constructor(
         }
     }
 
-    private fun context(reply: StringBuilder, tasks: MutableList<String>, exec: DeskToolExecutor, sink: DeskTurnSink) = object : ReplyContext {
+    private fun context(
+        reply: StringBuilder,
+        tasks: MutableList<String>,
+        exec: DeskToolExecutor,
+        sink: DeskTurnSink,
+        engineSteps: MutableList<EngineStep> = mutableListOf(),
+    ) = object : ReplyContext {
+        override suspend fun toolStep(step: EngineStep) {
+            val i = engineSteps.indexOfFirst { it.callId == step.callId }
+            if (i >= 0) engineSteps[i] = step else engineSteps += step
+            sink.toolStep(step)
+        }
+
         /** 新一步开始了、这一步还没说话:它一开口就换掉前面几步说的(一轮只留一句回话,见 [ReplyContext.nextRound])。 */
         private var fresh = false
 

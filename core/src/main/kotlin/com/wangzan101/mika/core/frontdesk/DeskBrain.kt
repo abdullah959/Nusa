@@ -2,6 +2,7 @@ package com.wangzan101.mika.core.frontdesk
 
 import com.wangzan101.mika.core.agent.ContextBuilder
 import com.wangzan101.mika.core.agent.ContextKind
+import com.wangzan101.mika.core.agent.EngineStep
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.core.model.Author
 import com.wangzan101.mika.core.model.ChatModel
@@ -51,6 +52,9 @@ interface ReplyContext {
      * if any, replaces what earlier rounds said — that was the way there. Rounds that say nothing leave it as it is.
      */
     suspend fun nextRound() {}
+
+    /** One engine tool call started/updated; native brains never call this. */
+    suspend fun toolStep(step: EngineStep) {}
 }
 
 /** What the last user reply's follow-through guard saw (for diagnostics and tests). */

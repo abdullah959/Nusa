@@ -498,6 +498,20 @@ internal class DeskChatOps(
             toolLabel(tool, taskId)?.let { label -> update(runId) { it.copy(deskTool = label) } }
         }
 
+        override fun toolStep(step: com.wangzan101.mika.core.agent.EngineStep) {
+            update(runId) { ex ->
+                val row = StepRow(
+                    step = ex.steps.firstOrNull { it.callId == step.callId }?.step ?: (ex.steps.size + 1),
+                    title = step.title,
+                    subtitle = step.subtitle.orEmpty(),
+                    state = if (step.failed) StepState.Dim else StepState.Run,
+                    callId = step.callId,
+                )
+                val i = ex.steps.indexOfFirst { it.callId == step.callId }
+                ex.copy(steps = if (i >= 0) ex.steps.toMutableList().also { it[i] = row } else ex.steps + row)
+            }
+        }
+
         override fun finished(spoken: String, failure: String?, stopped: Boolean) {
             update(runId) { it.copy(deskReply = spoken, status = failure?.let(ExchangeStatus::Failed) ?: ExchangeStatus.Done(spoken, null)) }
             if (!stopped) autoRead(runId)

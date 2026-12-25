@@ -19,7 +19,22 @@ import kotlinx.coroutines.withContext
  * 每一轮(回话、汇报)都新造一个,所以设置里换了模型,下一句就用新的。
  * [via] 是用户此刻经哪个别的 AI 在说(外部入口);在 Mika 里说时为 null。
  */
+/**
+ * Chat brain: OpenCode is the main engine. The native desk brain is only a
+ * hidden fallback (engine unavailable before output, phone tasks, reports).
+ * External-entry turns ([via] set) stay native so another AI's words keep the
+ * existing desk-tool semantics.
+ */
 fun textDeskBrain(app: MikaApp, conversationId: String, mainOverride: ModelChoice?, via: String? = null): DeskBrain? {
+    if (via == null) {
+        return com.wangzan101.mika.smart.engine.OpenCodeDeskBrain(app, conversationId) {
+            nativeDeskBrain(app, conversationId, mainOverride, via)
+        }
+    }
+    return nativeDeskBrain(app, conversationId, mainOverride, via)
+}
+
+private fun nativeDeskBrain(app: MikaApp, conversationId: String, mainOverride: ModelChoice?, via: String? = null): DeskBrain? {
     val session = ModelSession.of(conversationId)
     val model = deskModel(app, session, mainOverride, app.conversations.runReasoningEffort(conversationId)) ?: return null
     return LlmBrain(

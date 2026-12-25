@@ -51,8 +51,8 @@ internal fun ChatMoreMenu(
     onExport: (() -> Unit)? = null,
     /** 「Skydive 实时操控」:放在最上面;为 null 时不显示。 */
     onSkydive: (() -> Unit)? = null,
-    /** Opens the Smart mode sheet (toggle, active duration, model). */
-    onSmartMode: (() -> Unit)? = null,
+    /** Opens the engine sheet (Plan/Code mode, model). */
+    onEngineMode: (() -> Unit)? = null,
     /** 放在顶栏共用的玻璃块里:只画图标,不自带底。 */
     bare: Boolean = false,
     onAutoRead: (() -> Unit)? = null,
@@ -79,7 +79,7 @@ internal fun ChatMoreMenu(
             onAutoRead?.let { select ->
                 MenuRow(R.string.chat_auto_read, MikaIcons.Sound, "chat-menu-auto-read") { open = false; select() }
             }
-            onSmartMode?.let { smart -> MenuRow(R.string.smart_mode_title, MikaIcons.Spark, "chat-menu-smart") { open = false; smart() } }
+            onEngineMode?.let { engine -> MenuRow(R.string.engine_mode_title, MikaIcons.Spark, "chat-menu-engine") { open = false; engine() } }
             MenuRow(R.string.voicecall_settings, MikaIcons.Wave, "chat-menu-call-settings") { open = false; onCallSettings() }
             onExport?.let { export -> MenuRow(R.string.export_conversation, MikaIcons.Share, "chat-menu-export") { open = false; export() } }
         }

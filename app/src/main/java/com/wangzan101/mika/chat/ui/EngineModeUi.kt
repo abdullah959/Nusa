@@ -1,0 +1,207 @@
+package com.wangzan101.mika.chat.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.wangzan101.mika.R
+import com.wangzan101.mika.smart.OpenCodeFreeModels
+import com.wangzan101.mika.smart.SmartModelConfig
+import com.wangzan101.mika.smart.SmartModelSource
+import com.wangzan101.mika.smart.engine.EngineMode
+import com.wangzan101.mika.ui.components.ListRow
+import com.wangzan101.mika.ui.components.MikaSheet
+import com.wangzan101.mika.ui.components.RadioRow
+import com.wangzan101.mika.ui.theme.MikaIcons
+import com.wangzan101.mika.ui.theme.MikaTheme
+import com.wangzan101.mika.ui.theme.MikaType
+
+/** Plan/Code pill above the composer. Tap switches mode; there is no on/off engine toggle. */
+@Composable
+internal fun EngineModePill(
+    mode: EngineMode,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = MikaTheme.colors
+    val code = mode == EngineMode.Code
+    Row(
+        modifier
+            .clip(CircleShape)
+            .background(if (code) c.accent else c.neutralSoft)
+            .clickable(onClickLabel = stringResource(R.string.engine_mode_button_description), onClick = onToggle)
+            .padding(horizontal = 11.dp, vertical = 6.dp)
+            .testTag("engine-mode-pill"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Icon(MikaIcons.Spark, null, Modifier.size(13.dp), tint = if (code) c.onAccent else c.ink2)
+        Text(
+            stringResource(if (code) R.string.engine_mode_code else R.string.engine_mode_plan),
+            style = MikaType.Caption,
+            color = if (code) c.onAccent else c.ink2,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Engine sheet: Plan/Code choice and the OpenCode model row. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun EngineModeSheet(
+    mode: EngineMode,
+    modelSummary: String,
+    onMode: (EngineMode) -> Unit,
+    onModel: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val c = MikaTheme.colors
+    MikaSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp).testTag("engine-mode-sheet"),
+        ) {
+            Text(
+                stringResource(R.string.engine_mode_title),
+                Modifier.padding(horizontal = 16.dp),
+                style = MikaType.BodyStrong,
+                color = c.ink,
+            )
+            Text(
+                stringResource(R.string.engine_mode_note),
+                Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                style = MikaType.Caption,
+                color = c.ink3,
+            )
+            RadioRow(
+                title = stringResource(R.string.engine_mode_plan),
+                subtitle = stringResource(R.string.engine_mode_plan_note),
+                selected = mode == EngineMode.Plan,
+                onClick = { onMode(EngineMode.Plan) },
+                modifier = Modifier.testTag("engine-mode-plan"),
+            )
+            RadioRow(
+                title = stringResource(R.string.engine_mode_code),
+                subtitle = stringResource(R.string.engine_mode_code_note),
+                selected = mode == EngineMode.Code,
+                onClick = { onMode(EngineMode.Code) },
+                modifier = Modifier.testTag("engine-mode-code"),
+            )
+            ListRow(
+                MikaIcons.Spark,
+                stringResource(R.string.engine_model_title),
+                subtitle = modelSummary,
+                note = stringResource(R.string.engine_model_note),
+                onClick = onModel,
+                modifier = Modifier.testTag("engine-mode-model"),
+            )
+        }
+    }
+}
+
+/** OpenCode model picker: free models first, then the native chat model choice. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun EngineModelSheet(
+    config: SmartModelConfig,
+    chatModelLabel: String?,
+    onPickFree: (String) -> Unit,
+    onPickChatMain: () -> Unit,
+    onChangeChatModel: () -> Unit,
+    onManageProviders: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val c = MikaTheme.colors
+    MikaSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp).testTag("engine-model-sheet"),
+        ) {
+            Text(
+                stringResource(R.string.engine_model_sheet_title),
+                Modifier.padding(horizontal = 16.dp),
+                style = MikaType.BodyStrong,
+                color = c.ink,
+            )
+            Text(
+                stringResource(R.string.engine_model_sheet_note),
+                Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                style = MikaType.Caption,
+                color = c.ink3,
+            )
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
+                item(key = "free-heading") {
+                    Text(
+                        stringResource(R.string.engine_model_free_heading),
+                        Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        style = MikaType.Caption,
+                        color = c.ink3,
+                    )
+                }
+                items(OpenCodeFreeModels.all, key = { it.id }) { model ->
+                    RadioRow(
+                        title = model.label,
+                        subtitle = model.id,
+                        selected = config.source == SmartModelSource.OpenCodeFree && config.openCodeModelId == model.id,
+                        onClick = { onPickFree(model.id); onDismiss() },
+                        modifier = Modifier.testTag("engine-model-free-${model.id}"),
+                    )
+                }
+                item(key = "own-heading") {
+                    Text(
+                        stringResource(R.string.engine_model_own_heading),
+                        Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        style = MikaType.Caption,
+                        color = c.ink3,
+                    )
+                }
+                item(key = "chat-main") {
+                    RadioRow(
+                        title = stringResource(R.string.engine_model_chat_main),
+                        subtitle = chatModelLabel ?: stringResource(R.string.engine_model_none),
+                        selected = config.source == SmartModelSource.ChatMain,
+                        onClick = { onPickChatMain(); onDismiss() },
+                        modifier = Modifier.testTag("engine-model-chat-main"),
+                    )
+                }
+                item(key = "change-chat") {
+                    ListRow(
+                        MikaIcons.Spark,
+                        stringResource(R.string.engine_model_change_chat),
+                        subtitle = stringResource(R.string.engine_model_change_chat_subtitle),
+                        onClick = onChangeChatModel,
+                        modifier = Modifier.testTag("engine-model-change-chat"),
+                    )
+                }
+                item(key = "manage") {
+                    ListRow(
+                        MikaIcons.Gear,
+                        stringResource(R.string.engine_model_manage_providers),
+                        subtitle = stringResource(R.string.engine_model_manage_providers_subtitle),
+                        onClick = onManageProviders,
+                        modifier = Modifier.testTag("engine-model-manage-providers"),
+                    )
+                }
+            }
+        }
+    }
+}
