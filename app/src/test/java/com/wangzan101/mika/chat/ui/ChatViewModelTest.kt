@@ -37,7 +37,6 @@ import com.wangzan101.mika.core.run.record.RunEvent
 import com.wangzan101.mika.settings.AccessibilityState
 import com.wangzan101.mika.settings.ModelChoice
 import com.wangzan101.mika.settings.Prerequisites
-import com.wangzan101.mika.settings.Problem
 import com.wangzan101.mika.core.device.shell.BuiltinShellStatus
 import com.wangzan101.mika.settings.SystemStatus
 import com.wangzan101.mika.takeover.Takeover
@@ -471,7 +470,9 @@ class ChatViewModelTest {
         vm.input("draft A")
         vm.openConversation("b")
         vm.input("draft B")
-        assertFalse(vm.send(vm.ui.value.input, Prerequisites.check(ready, hasMainModel = false)))
+        // A send that does not go out (blank text) keeps the draft. Having no
+        // native main model no longer blocks chat: OpenCode is the main engine.
+        assertFalse(vm.send("   ", ok))
         assertEquals("draft B", vm.ui.value.input)
         assertTrue(vm.send(vm.ui.value.input, ok))
         assertEquals("", vm.ui.value.input)
@@ -912,19 +913,21 @@ class ChatViewModelTest {
         assertNull(restored.ui.value.sharedDraft)
     }
 
-    @Test fun blocksWhenPrerequisiteMissing() = runTest {
+    @Test fun noNativeModelDoesNotBlockChat() = runTest {
         val vm = vm()
+        // OpenCode is the main engine and needs no native main model; the
+        // native model is only a hidden fallback, so NoModel never blocks
+        // chat. Accessibility is only needed for phone-app operation.
         val check = Prerequisites.check(ready.copy(accessibility = AccessibilityState.Off), hasMainModel = false)
-        assertFalse(vm.send("查天气", check))
-        assertTrue(calls.isEmpty())
-        // 无障碍只在操作手机 App 时需要,不挡任务;挡住的只有没模型
-        assertEquals(listOf(Problem.NoModel), vm.ui.value.blocked)
-        assertTrue(vm.ui.value.exchanges.isEmpty())
-
-        // 通知没开不算挡路
-        assertTrue(vm.send("查天气", Prerequisites.check(ready.copy(notificationsAllowed = false), hasMainModel = true)))
+        assertTrue(vm.send("查天气", check))
         assertNull(vm.ui.value.blocked)
         assertEquals(listOf("start:查天气"), calls)
+        emit(TaskState.Succeeded("done"))
+
+        // Notifications off is a warning, not a blocker either.
+        assertTrue(vm.send("查天气", Prerequisites.check(ready.copy(notificationsAllowed = false), hasMainModel = true)))
+        assertNull(vm.ui.value.blocked)
+        assertEquals(listOf("start:查天气", "start:查天气"), calls)
     }
 
     @Test fun showsStepsFromState() = runTest {

@@ -1184,7 +1184,7 @@ class DeskChatOpsTest {
         assertTrue(h.vm.ui.value.blocked.orEmpty().isEmpty())
     }
 
-    @Test fun invalidConversationChoiceKeepsTheNoModelGate() = runTest {
+    @Test fun invalidConversationChoiceDoesNotGateChat() = runTest {
         val store = ConversationStore(tmp.newFolder())
         val valid = ModelChoice.Model("cfg-selected")
         assertTrue(store.setSettings("c", ConversationSettings(ModelChoice.Model("cfg-missing"))))
@@ -1197,11 +1197,14 @@ class DeskChatOpsTest {
         h.vm.input("不能使用失效模型")
         val noGlobalMain = Prerequisites.check(ready, hasMainModel = false)
 
-        assertFalse(h.vm.send(h.vm.ui.value.input, noGlobalMain))
+        // OpenCode is the main engine; a stale native-model choice and no
+        // global native main model must not block chat with a NoModel gate.
+        assertTrue(h.vm.send(h.vm.ui.value.input, noGlobalMain))
+        runCurrent()
 
-        assertFalse(brainCalled)
-        assertEquals(listOf<Problem>(Problem.NoModel), h.vm.ui.value.blocked)
-        assertEquals("不能使用失效模型", h.vm.ui.value.input)
+        assertTrue(brainCalled)
+        assertTrue(h.vm.ui.value.blocked.orEmpty().isEmpty())
+        assertEquals("", h.vm.ui.value.input)
     }
 
     @Test fun immediateSharedDraftKeepsPendingChoiceForActualSend() = runTest {
