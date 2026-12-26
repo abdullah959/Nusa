@@ -537,6 +537,7 @@ private sealed class ModelSubPage(val depth: Int) {
     data object Advanced : ModelSubPage(1)
     /** 「OpenCode models」: Settings › Model 里的 OpenCode 免费模型选择页。 */
     data object OpenCodeModels : ModelSubPage(1)
+    data object Decision : ModelSubPage(2)
     /** 「服务商」页(含下面摊开的「添加服务商」目录):比打开它的那一页深一层。 */
     data class Providers(val level: Int) : ModelSubPage(level)
     data object Groups : ModelSubPage(2)
