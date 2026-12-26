@@ -1,5 +1,7 @@
 package com.wangzan101.mika.diag
 
+import com.wangzan101.mika.smart.engine.EngineMode
+import com.wangzan101.mika.smart.engine.logEngineTurn
 import java.io.File
 import java.nio.file.Files
 import org.junit.After
@@ -18,6 +20,15 @@ class MikaLogTest {
     }
 
     @After fun tearDown() = MikaLog.clearForTest()
+
+    @Test fun engineFailureIsInFullLogFiles() {
+        MikaLog.init(files)
+        logEngineTurn("prompt", "opencode/test", EngineMode.Plan, "42", null, 150, 1, "Rate limited")
+        MikaLog.flush()
+        val log = MikaLog.files().single { it.name == MikaLog.RECENT }.readText()
+        assertTrue(log.contains("model=opencode/test mode=Plan session=42"))
+        assertTrue(log.contains("ms=150 tools=1 error=Rate limited"))
+    }
 
     /** 照常转给 logcat,同时留在环里;满了丢最旧的。 */
     @Test fun keepsTheNewestEntriesAndStillForwards() {

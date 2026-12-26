@@ -273,7 +273,15 @@ data class RoleChoices(
         ModelRole.Vision -> copy(vision = choice)
         ModelRole.Light -> if (choice == RoleChoice.Off) null else copy(light = choice)
     })?.let { next ->
-        if (get(role) == choice) next else next.copy(reasoningEfforts = reasoningEfforts - role)
+        if (get(role) == choice) return@let next
+        var updated = next.copy(reasoningEfforts = reasoningEfforts - role)
+        for (dependent in listOf(ModelRole.Light, ModelRole.Vision)) {
+            if (role == dependent || role == ModelRole.Main && next[dependent] == RoleChoice.SameAsMain) {
+                updated = updated.withFallbacks(dependent, emptyList())
+                    .copy(reasoningEfforts = updated.reasoningEfforts - dependent)
+            }
+        }
+        updated
     }
 
     fun reasoningEffort(role: ModelRole): String? = when (get(role)) {
@@ -294,14 +302,18 @@ data class RoleChoices(
         }
         val mainModel = main?.takeIf { it in validConfigs }
         val mainGroupId = mainGroup?.takeIf { it in validGroups }
+        fun retained(choice: RoleChoice, backups: List<String>) = when {
+            choice.gone() || choice == RoleChoice.SameAsMain && (mainModel != main || mainGroupId != mainGroup) -> emptyList()
+            else -> backups.filter { it in validConfigs }
+        }
         return RoleChoices(
             main = mainModel,
             mainGroup = if (mainModel == null) mainGroupId else null,
             vision = if (vision.gone()) RoleChoice.Off else vision,
             light = if (light.gone()) RoleChoice.SameAsMain else light,
             mainFallbacks = mainFallbacks.filter { it in validConfigs },
-            visionFallbacks = visionFallbacks.filter { it in validConfigs },
-            lightFallbacks = lightFallbacks.filter { it in validConfigs },
+            visionFallbacks = retained(vision, visionFallbacks),
+            lightFallbacks = retained(light, lightFallbacks),
             reasoningEfforts = reasoningEfforts.filterKeys { role ->
                 when (val c = get(role)) {
                     is RoleChoice.Model -> c.configId in validConfigs

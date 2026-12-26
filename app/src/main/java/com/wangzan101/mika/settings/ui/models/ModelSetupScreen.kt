@@ -66,6 +66,7 @@ import com.wangzan101.mika.ui.theme.MikaType
 import com.wangzan101.mika.settings.ui.JevSettingsScreen
 import com.wangzan101.mika.smart.OpenCodeFreeModels
 import com.wangzan101.mika.smart.SmartModelStore
+import com.wangzan101.mika.smart.engine.EngineState
 import com.wangzan101.mika.smart.ui.OpenCodeDiagScreen
 import com.wangzan101.mika.settings.ui.UsageCopy
 import com.wangzan101.mika.setup.ui.Onboarding
@@ -123,12 +124,15 @@ fun ModelSetupScreen(
     }
     val ui by vm.state.collectAsState()
     val voiceSettings = if (onOpenVoice != null) (context.applicationContext as? VoiceSettings.Owner)?.voiceSettings else null
-    val voiceState = voiceSettings?.state?.collectAsState()?.value
+    val voiceFlow = remember(voiceSettings) { voiceSettings?.state ?: kotlinx.coroutines.flow.MutableStateFlow(null) }
+    val voiceState by voiceFlow.collectAsState()
     val voiceChoice = voiceState?.choice
     // 子页里改了朗读/通话的选择,回到这页要马上看到,所以直接跟目录走,不等 vm 下次同步
-    val liveVoiceCatalog = if (onOpenCallMode != null) {
-        remember { com.wangzan101.mika.voice.model.VoiceModelEnvironment.get(context) }.catalog.state.collectAsState().value
-    } else null
+    val catalogFlow = remember(context, onOpenCallMode != null) {
+        if (onOpenCallMode != null) com.wangzan101.mika.voice.model.VoiceModelEnvironment.get(context).catalog.state
+        else kotlinx.coroutines.flow.MutableStateFlow(null)
+    }
+    val liveVoiceCatalog by catalogFlow.collectAsState()
     var picking by rememberSaveable { mutableStateOf<ModelRole?>(null) }
     var pickingFallbackRole by rememberSaveable { mutableStateOf<ModelRole?>(null) }
     var pickingFallbackSlot by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -191,7 +195,8 @@ fun ModelSetupScreen(
     var openCodeModelsOpen by rememberSaveable { mutableStateOf(false) }
     // WP2: Settings › Model › OpenCode models › OpenCode engine diagnostics.
     var openCodeDiagnosticsOpen by rememberSaveable { mutableStateOf(false) }
-    var openCodeModelId by remember { mutableStateOf(OpenCodeFreeModels.normalizeId(SmartModelStore.get(context).openCodeModelId)) }
+    val engineRevision by EngineState.revision.collectAsState()
+    val openCodeModelId = remember(engineRevision) { runCatching { EngineState.selected(context) }.getOrDefault("Provider unavailable") }
     // 账号登录的面板:在添加表单和服务商详情里都能打开,登录中关掉也不打断登录
     var signInSheet by rememberSaveable { mutableStateOf<SignInKind?>(null) }
 
@@ -382,7 +387,6 @@ fun ModelSetupScreen(
                 selectedId = openCodeModelId,
                 onPick = { id ->
                     SmartModelStore.setOpenCodeFree(context, id)
-                    openCodeModelId = OpenCodeFreeModels.normalizeId(id)
                     openCodeModelsOpen = false
                 },
                 onBack = { openCodeModelsOpen = false },
@@ -676,6 +680,7 @@ fun ModelSetupContent(
                     }
                     // 存下服务商、推荐的模型没试通过时的说明和「选主模型」(上手时在服务商一组下面)
                     ProbeNote(ui, actions)
+                    FooterNote("Main, Vision and Light apply to native tools and fallback. Choose the chat engine under OpenCode models.")
                     // 迁移到语音目录后,三种用途和来源账号收成一组「语音」;迁移前仍是旧的分散入口
                     // 设置页的 vm 不带语音控制器,迁移与否直接看目录本身
                     val voiceCatalog = liveVoiceCatalog?.takeIf { it.legacyMigrationComplete } ?: ui.sttCatalog
@@ -697,6 +702,13 @@ fun ModelSetupContent(
                     }
                     WebSearchSection(actions.openWebSearch)
                     OpenCodeModelsSection(actions.openCodeModelsSelected, actions.openOpenCodeModels)
+                    if (actions.openOpenCodeModels != null) {
+                        val id = actions.openCodeModelsSelected
+                        val health = ui.health[id]
+                        val custom = id.startsWith("nusa-custom/")
+                        FooterNote(health?.label() ?: if (custom) "Key saved, not tested" else "Not tested")
+                        if (custom) FooterNote("Provider allowance unavailable · Local replies: " + (health?.replies ?: 0))
+                    }
                     // 不设也能正常用的调法(轻量模型、思考强度、上下文、备用模型、模型组、决策模型)收在一页里
                     GroupCard {
                         ListRow(MikaIcons.Sliders, stringResource(R.string.models_advanced), stringResource(R.string.models_advanced_sub),

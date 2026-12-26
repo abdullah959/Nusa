@@ -35,6 +35,18 @@ class PersonalSkillFilesTest {
         PersonalSkill(name, "---\nname: $name\nsource: demonstrated\n---\n正文", SkillStatus.pending, TeachSkill.PREFIX + "0".repeat(32), null, 123L,
             emptyList(), source = TeachSkill.SOURCE)
 
+    @Test fun engineSnapshotIncludesAttachmentsAndTracksSuspension() {
+        val store = files()
+        store.putImported(skill("demo"), mapOf("scripts/run" to byteArrayOf(1)), null)
+        val snapshot = store.engineFiles()
+        assertTrue(snapshot === store.engineFiles())
+        assertArrayEquals(byteArrayOf(1), snapshot["demo/scripts/run"])
+        tmp.root.resolve("skills/personal/demo/scripts/run").writeBytes(byteArrayOf(2, 3))
+        assertArrayEquals(byteArrayOf(2, 3), store.engineFiles()["demo/scripts/run"])
+        store.update("demo") { it.copy(status = SkillStatus.suspended) }
+        assertTrue(store.engineFiles().isEmpty())
+    }
+
     @Test fun roundTripActiveAndPending() {
         val a = skill("lao-ma-msg")
         val s = skill("my-trip", status = SkillStatus.suspended)

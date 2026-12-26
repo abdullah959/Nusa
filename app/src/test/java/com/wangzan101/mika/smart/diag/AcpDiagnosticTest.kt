@@ -251,6 +251,19 @@ class AcpDiagnosticTest {
         }
     }
 
+    @Test fun permissionNeverGrantsPersistentAccess() {
+        val p = Pipes()
+        val client = AcpDiagnosticClient(p.clientIn, p.clientOut, permissionDecider = { true })
+        try {
+            p.write("""{"jsonrpc":"2.0","id":1,"method":"session/request_permission","params":{"options":[{"kind":"allow_always","optionId":"always"},{"kind":"allow_once","optionId":"once"}]}}""" + "\n")
+            val outcome = p.readRequest()["result"]!!.jsonObject["outcome"]!!.jsonObject
+            assertEquals("once", outcome["optionId"]!!.jsonPrimitive.content)
+        } finally {
+            client.close()
+            p.closeServerOut()
+        }
+    }
+
     @Test fun parseModesAndConfigOptionsTolerateMissingFields() {
         val result = Json.parseToJsonElement(
             """{"sessionId":"s2","modes":{"currentModeId":"code","availableModes":[{"id":"plan","name":"Plan"},{"id":"code","name":"Code"}]},"configOptions":[{"id":"model","options":[{"value":"opencode/big-pickle"}]}]}""",

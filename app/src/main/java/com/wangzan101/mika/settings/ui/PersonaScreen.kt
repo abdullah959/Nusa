@@ -168,10 +168,6 @@ private fun levelOptions(style: PersonaStyle): List<StyleOption> {
     return listOf(
         level("emoji", R.string.persona_opt_emoji, null, style.emoji) { s, v -> s.copy(emoji = v) },
         level(
-            "length", R.string.persona_opt_length, R.string.persona_opt_length_about, style.length,
-            listOf(R.string.persona_length_less, R.string.persona_level_default, R.string.persona_length_more),
-        ) { s, v -> s.copy(length = v) },
-        level(
             "progress", R.string.persona_opt_progress, R.string.persona_opt_progress_about, style.progress,
             listOf(R.string.persona_progress_less, R.string.persona_level_default, R.string.persona_progress_more),
         ) { s, v -> s.copy(progress = v) },

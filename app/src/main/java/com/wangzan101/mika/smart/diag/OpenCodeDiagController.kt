@@ -1,6 +1,9 @@
 package com.wangzan101.mika.smart.diag
 
 import android.content.Context
+import com.wangzan101.mika.settings.ProviderStore
+import com.wangzan101.mika.smart.engine.EngineState
+import com.wangzan101.mika.smart.engine.syncSkills
 import com.wangzan101.mika.BuildConfig
 import com.wangzan101.mika.cap.sandbox.AndroidSandbox
 import com.wangzan101.mika.device.DeviceProfiles
@@ -77,6 +80,7 @@ private class LiveEngine(
     val client: AcpDiagnosticClient,
 ) {
     var session: AcpSessionDiag? = null
+    var skills = emptyMap<String, ByteArray>()
 }
 
 private class BoundedBytes(private val cap: Int) {
@@ -424,6 +428,7 @@ class OpenCodeDiagController private constructor(private val app: Context) {
         val removal: OpenCodeRemoval = installer.remove(deleteData)
         if (deleteData) {
             runCatching { providerStore.clear() }
+            SmartModelStore.setOpenCodeFree(app, SmartModelStore.get(app).openCodeModelId)
         }
         val v = readVerify()
         val rs = runCatching { installer.state() }.getOrNull()
@@ -490,6 +495,8 @@ class OpenCodeDiagController private constructor(private val app: Context) {
             )
             val key = OpenCodeConfigWriter.validateApiKey(apiKey)
             providerStore.save(OpenCodeCustomProvider(config, key))
+            ProviderStore.get(app).replies.clear(OpenCodeConfigWriter.customModelRef(config.modelId))
+            EngineState.selectCustom(app, config.modelId)
             registerSecret(key)
             val smallContext = OpenCodeConfigWriter.contextWarning(contextTokens)
             _state.update {
@@ -511,6 +518,7 @@ class OpenCodeDiagController private constructor(private val app: Context) {
 
     fun clearProvider() {
         runCatching { providerStore.clear() }
+        SmartModelStore.setOpenCodeFree(app, SmartModelStore.get(app).openCodeModelId)
         _state.update {
             it.copy(
                 provider = null,
@@ -533,7 +541,7 @@ class OpenCodeDiagController private constructor(private val app: Context) {
 
     private suspend fun ensureEngine(config: EngineConfig, retry: DiagRetry): LiveEngine {
         var live = engine
-        if (live != null && (live.client.closed || live.config != config)) {
+        if (live != null && (live.client.closed || live.config != config || live.skills != EngineState.skills(app))) {
             stopEngineInternal()
             live = null
         }
@@ -562,7 +570,9 @@ class OpenCodeDiagController private constructor(private val app: Context) {
         val custom = config.custom
         registerSecret(custom?.apiKey)
         val secrets = listOfNotNull(custom?.apiKey)
+        val skills = EngineState.skills(app)
         try {
+            syncSkills(dirs.config, skills)
             OpenCodeConfigWriter.write(dirs.configFile, OpenCodeConfig(config.model, custom?.config))
         } catch (e: Exception) {
             throw DiagFailure("Could not write OpenCode config: ${e.message ?: e.javaClass.simpleName}", retry)
@@ -608,7 +618,7 @@ class OpenCodeDiagController private constructor(private val app: Context) {
             runCatching { transport.gracefulStop(1_500, 1_500) }
             throw DiagFailure("Invalid ACP initialize response: ${t.message ?: t.javaClass.simpleName}", retry)
         }
-        val live = LiveEngine(config, transport, client)
+        val live = LiveEngine(config, transport, client).also { it.skills = skills }
         engine = live
         val sizesNow = dirs.sizes()
         _state.update {
@@ -932,6 +942,11 @@ class OpenCodeDiagController private constructor(private val app: Context) {
             rssLastKb = rssLast.get(),
             processFailed = processFailure != null,
         )
+        ProviderStore.get(app).replies.record(model, when {
+            !ok -> "Provider test failed"
+            text.isBlank() -> "Empty reply"
+            else -> null
+        })
         if (processFailure != null) stopEngineInternal()
         return result
     }

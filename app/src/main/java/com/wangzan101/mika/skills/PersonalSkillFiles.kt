@@ -231,6 +231,50 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
 
     private fun changed() { generation++ }
 
+    private var engineGeneration = -1L
+    private var engineSnapshot = emptyMap<String, ByteArray>()
+
+    private var engineStamps = emptyMap<File, Pair<Long, Long>>()
+
+    // Watch directories for additions and files for edits made outside this store.
+    private fun File.stamp() = lastModified() to length()
+
+    // Store edits advance generation even on filesystems with coarse timestamps.
+    // Preserve the snapshot on outcome-only updates.
+    @Synchronized internal fun engineFiles(): Map<String, ByteArray> {
+        if (engineGeneration == generation && engineStamps.all { (file, stamp) -> file.stamp() == stamp }) {
+            return engineSnapshot
+        }
+        val stamps = mutableMapOf(personalDir to personalDir.stamp())
+        if (personalDir.exists()) {
+            java.nio.file.Files.walk(personalDir.toPath()).use { paths ->
+                paths.forEach { path ->
+                    require(!java.nio.file.Files.isSymbolicLink(path))
+                    val file = path.toFile()
+                    stamps[file] = file.stamp()
+                }
+            }
+        }
+        val next = mutableMapOf<String, ByteArray>()
+        for (skill in list()) {
+            if (skill.status != SkillStatus.active && skill.status != SkillStatus.trial) continue
+            require(PersonalSkills.NAME.matches(skill.name))
+            val dir = File(personalDir, skill.name)
+            require(!java.nio.file.Files.isSymbolicLink(dir.toPath()))
+            next[skill.name + "/$SKILL_FILE"] = skill.markdown.toByteArray()
+            for ((path, bytes) in filesOf(dir)) {
+                require(SkillTree.safe(path))
+                next[skill.name + "/$path"] = bytes
+            }
+        }
+        if (next.size != engineSnapshot.size || next.any { (path, bytes) -> !bytes.contentEquals(engineSnapshot[path]) }) {
+            engineSnapshot = next
+        }
+        engineStamps = stamps
+        engineGeneration = generation
+        return engineSnapshot
+    }
+
     /**
      * 在用、试用的导入标准技能要放进沙箱的文件:`imported/<name>/<相对路径>`,再加一份按脚本和依赖生成的
      * `imported/<name>/scripts/manifest.json`(run_bundled_script 认的清单)。按改动代数缓存。
@@ -259,7 +303,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
     private fun filesOf(d: File): Map<String, ByteArray> {
         if (!d.isDirectory) return emptyMap()
         val base = d.toPath()
-        return d.walkTopDown().filter { it.isFile && !java.nio.file.Files.isSymbolicLink(it.toPath()) }
+        return d.walkTopDown().onEnter { !java.nio.file.Files.isSymbolicLink(it.toPath()) }.filter { it.isFile && !java.nio.file.Files.isSymbolicLink(it.toPath()) }
             .map { base.relativize(it.toPath()).joinToString("/") to it }
             .filter { (rel, _) -> rel != SKILL_FILE && rel != META }
             .associate { (rel, f) -> rel to f.readBytes() }

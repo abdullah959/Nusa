@@ -17,7 +17,7 @@ data class PersonaStyle(
     val base: Base = Base.Default,
     /** 表情符号。 */
     val emoji: Level = Level.Default,
-    /** 回答篇幅。 */
+    /** Legacy storage only. The chat Short toggle controls length. */
     val length: Level = Level.Default,
     /** 办事时进度说明的详略。 */
     val progress: Level = Level.Default,
@@ -38,7 +38,7 @@ data class PersonaStyle(
         @SerialName("more") More("more"),
     }
 
-    val isDefault: Boolean get() = this == DEFAULT
+    val isDefault: Boolean get() = base == Base.Default && emoji == Level.Default && progress == Level.Default
 
     /** 选中的各项在 style.md 里的键,顺序固定(同一组选项拼出来的文字逐字节一样)。 */
     internal fun keys(): List<String> = buildList {
@@ -47,7 +47,7 @@ data class PersonaStyle(
     }
 
     /** 三档选项:名字 → 取值,按界面上的顺序。 */
-    fun levels(): List<Pair<String, Level>> = listOf("emoji" to emoji, "length" to length, "progress" to progress)
+    fun levels(): List<Pair<String, Level>> = listOf("emoji" to emoji, "progress" to progress)
 
     companion object {
         val DEFAULT = PersonaStyle()

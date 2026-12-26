@@ -36,7 +36,7 @@ val repoNusaDevKeystore: File? = if (!hasEnvNusaDevSigning && nusaDevInstall) {
     } else null
 } else null
 val hasNusaDevSigning: Boolean = hasEnvNusaDevSigning || repoNusaDevKeystore != null
-val nusaVersionCode: Int = providers.environmentVariable("NUSA_VERSION_CODE").orNull?.toIntOrNull() ?: 117
+val nusaVersionCode: Int = providers.environmentVariable("NUSA_VERSION_CODE").orNull?.toIntOrNull() ?: 118
 
 android {
     namespace = "com.wangzan101.mika"
@@ -47,7 +47,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = nusaVersionCode
-        versionName = "1.0.17"
+        versionName = "1.0.18"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
         // 关于页版本号后的 Beta 标记;出正式版时改成 false

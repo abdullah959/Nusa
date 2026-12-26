@@ -11,9 +11,13 @@ import com.wangzan101.mika.core.frontdesk.DeskBrain
 import com.wangzan101.mika.core.frontdesk.ReplyContext
 import com.wangzan101.mika.core.workspace.SandboxPaths
 import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
-import com.wangzan101.mika.smart.OpenCodeFreeModels
-import com.wangzan101.mika.smart.SmartModelSource
-import com.wangzan101.mika.smart.SmartModelStore
+import com.wangzan101.mika.chat.AnswerLengthStore
+import com.wangzan101.mika.diag.MikaLog
+import com.wangzan101.mika.settings.ProviderStore
+import com.wangzan101.mika.settings.replyFailure
+import com.wangzan101.mika.smart.diag.AcpSessionSummary
+import com.wangzan101.mika.smart.diag.AcpProcessClosedException
+import com.wangzan101.mika.smart.diag.AcpTimeoutException
 import com.wangzan101.mika.smart.diag.AcpDiagnosticClient
 import com.wangzan101.mika.smart.diag.AcpNotification
 import com.wangzan101.mika.smart.diag.AcpResultParser
@@ -42,9 +46,6 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-/** Engine could not run at all; caller may fall back to the native harness before any output. */
-class EngineUnavailable(message: String) : Exception(message)
-
 /**
  * Long-lived OpenCode engine for chat: one ACP process, one session per
  * conversation, Plan/Code mode enforced at the ACP permission layer.
@@ -63,18 +64,17 @@ class EngineChatController private constructor(private val app: Context) {
     private val lock = Mutex()
 
     private class Live(
-        val model: String,
+        var model: String,
         val workspace: String,
         val transport: OpenCodeProcessTransport,
         val client: AcpDiagnosticClient,
     ) {
-        val sessions = HashMap<String, String>()
+        var session: AcpSessionSummary? = null
+        var skills = emptyMap<String, ByteArray>()
+        var custom: OpenCodeCustomProvider? = null
     }
 
     @Volatile private var live: Live? = null
-
-    /** True when the pinned runtime is installed and verified; cheap, no process start. */
-    fun runtimeInstalled(): Boolean = runCatching { installer.verifyInstalled().ok }.getOrDefault(false)
 
     suspend fun prompt(
         conversationId: String,
@@ -84,65 +84,109 @@ class EngineChatController private constructor(private val app: Context) {
         onText: suspend (String) -> Unit,
         onStep: suspend (EngineStep) -> Unit,
     ) {
-        lock.withLock {
-            val engine = ensureEngine(conversationId)
-            val sessionId = ensureSession(engine, conversationId, seed)
-            engine.client.permissionDecider = { params -> decidePermission(mode, params) }
-            val pending = ArrayDeque<AcpNotification>()
-            val gate = Any()
-            var failure: Throwable? = null
-            engine.client.onNotification = { note ->
-                synchronized(gate) { pending.addLast(note) }
-            }
-            try {
-                val params = buildJsonObject {
-                    put("sessionId", sessionId)
-                    putJsonArray("prompt") {
-                        add(buildJsonObject {
-                            put("type", "text")
-                            put("text", promptText(text, mode))
-                        })
-                    }
-                }
-                // Drain notifications while the prompt runs so text/tool cards stream live.
-                val drainer = Thread {
-                    while (!Thread.currentThread().isInterrupted) {
-                        val note = synchronized(gate) { if (pending.isEmpty()) null else pending.removeFirst() }
-                        if (note == null) {
-                            try { Thread.sleep(40) } catch (_: InterruptedException) { break }
-                            continue
-                        }
-                        kotlinx.coroutines.runBlocking { handleUpdate(note, sessionId, onText, onStep) }
-                    }
-                }.apply { isDaemon = true; start() }
+        withContext(Dispatchers.IO) {
+            lock.withLock {
+                val start = System.nanoTime()
+                fun elapsed() = (System.nanoTime() - start) / 1_000_000
+                var model = "unknown"
+                var session = "none"
+                var prompted = false
+                var phase = "startup"
+                var safeModel = "unknown"
+                var replied = false
+                var reason: String? = null
+                var first: Long? = null
+                val calls = mutableMapOf<String, String>()
+                var work = EngineWork(conversationId, model, mode)
                 try {
-                    val res = engine.client.request("session/prompt", params, PROMPT_TIMEOUT_MS)
-                    val stop = ((res as? JsonObject)?.get("stopReason") as? JsonPrimitive)?.contentOrNull
-                    if (stop == "error") throw EngineUnavailable("OpenCode ended the turn with an error.")
-                } catch (e: CancellationException) {
-                    withContext(NonCancellable) {
-                        runCatching {
-                            engine.client.notify("session/cancel", buildJsonObject { put("sessionId", sessionId) })
+                    model = EngineState.selected(app)
+                    safeModel = if (model.startsWith("nusa-custom/")) "nusa-custom" else "opencode"
+                    work = work.copy(model = model)
+                    EngineState.publish(work)
+                    val engine = ensureEngine(conversationId, model)
+                    safeModel = engine.transport.stderrBuffer.redactor.redact(model)
+                        .takeIf { it.matches(Regex("[a-zA-Z0-9._:/-]{1,220}")) && !it.contains("sk-") } ?: "redacted"
+                    phase = "session"
+                    val fresh = engine.session == null
+                    val summary = ensureSession(engine)
+                    val id = requireNotNull(summary.sessionId)
+                    session = id.hashCode().toUInt().toString(16)
+                    phase = "configure"
+                    configure(engine, summary, mode)
+                    val prior = if (fresh) seed.takeLast(6) else emptyList()
+                    val skillCount = engine.skills.keys.count { it.substringAfter('/') == "SKILL.md" }
+                    work = work.copy(history = prior.size, skills = skillCount)
+                    EngineState.publish(work)
+                    val history = prior.joinToString("\n") { "User: " + it.userText.take(500) + "\nNusa: " + it.outcome.take(500) }
+                    val context = if (history.isEmpty()) "" else "Earlier turns for reference only. Do not repeat actions.\n$history\n\nCurrent request:\n"
+                    val directive = AnswerLengthStore.get(app, conversationId).directive()
+                    val params = buildJsonObject {
+                        put("sessionId", id)
+                        putJsonArray("prompt") {
+                            add(buildJsonObject {
+                                put("type", "text")
+                                put("text", promptText("$directive\n\n$context$text", mode))
+                            })
                         }
                     }
+                    val client = engine.client
+                    client.permissionDecider = { params -> decidePermission(mode, params, session) }
+                    phase = "prompt"
+                    prompted = true
+                    val result = streamTurn({ emit ->
+                        client.onNotification = emit
+                        client.request("session/prompt", params, PROMPT_TIMEOUT_MS)
+                    }) { note ->
+                        val p = note.params as? JsonObject
+                        if (note.method == "session/update" && (p?.get("sessionId") as? JsonPrimitive)?.contentOrNull == id) {
+                            val update = p?.get("update") as? JsonObject
+                            if (update != null && AcpResultParser.updateType(p) == "usage_update") {
+                                work = work.usage(update)
+                                EngineState.publish(work)
+                            }
+                        }
+                        handleUpdate(note, id, { chunk ->
+                            if (chunk.isNotBlank()) replied = true
+                            if (first == null) first = elapsed()
+                            onText(chunk)
+                        }, { step ->
+                            val title = if (step.title == "Tool") calls[step.callId] ?: step.title else step.title
+                            calls[step.callId] = title
+                            work = work.copy(tools = calls.size)
+                            EngineState.publish(work)
+                            MikaLog.w("Engine", "tool session=$session call=" + step.callId.hashCode() + " status=" + (step.subtitle ?: "started") + " ms=" + elapsed())
+                            onStep(step.copy(title = title))
+                        })
+                    } as? JsonObject
+                    (result?.get("usage") as? JsonObject)?.let { work = work.usage(it) }
+                    reason = turnFailure((result?.get("stopReason") as? JsonPrimitive)?.contentOrNull, replied)
+                    reason?.let { throw IllegalStateException(it) }
+                } catch (e: CancellationException) {
+                    reason = "Cancelled"
+                    prompted = false
+                    withContext(NonCancellable) { stopLocked() }
                     throw e
-                } catch (t: Throwable) {
-                    failure = t
-                } finally {
-                    drainer.interrupt()
-                    // Final drain so the last chunks/cards are not lost.
-                    while (true) {
-                        val note = synchronized(gate) { if (pending.isEmpty()) null else pending.removeFirst() } ?: break
-                        handleUpdate(note, sessionId, onText, onStep)
+                } catch (e: Exception) {
+                    val message = reason ?: when (e) {
+                        is EngineSelectionError -> e.message ?: "Engine selection failed"
+                        is EngineUnavailable -> e.message ?: "Engine unavailable"
+                        is AcpTimeoutException -> "Engine request timed out"
+                        is AcpProcessClosedException -> "Engine process closed"
+                        else -> replyFailure(e)
                     }
+                    reason = message
+                    stopLocked()
+                    if (canFallback(mode, replied, calls.size)) {
+                        throw EngineUnavailable(message)
+                    }
+                    throw IllegalStateException(message)
+                } finally {
+                    live?.client?.onNotification = null
+                    live?.client?.permissionDecider = null
+                    EngineState.publish(work.copy(elapsed = elapsed(), failure = reason))
+                    logEngineTurn(phase, safeModel, mode, session, first, elapsed(), calls.size, reason)
+                    if (prompted) ProviderStore.get(app).replies.record(model, reason)
                 }
-            } finally {
-                engine.client.onNotification = null
-                engine.client.permissionDecider = null
-            }
-            failure?.let {
-                if (engine.client.closed) stopLocked()
-                throw EngineUnavailable(it.message ?: it.javaClass.simpleName)
             }
         }
     }
@@ -170,20 +214,22 @@ class EngineChatController private constructor(private val app: Context) {
         onStep(
             EngineStep(
                 callId = callId,
-                title = title.take(120),
-                subtitle = status?.takeIf { it != "completed" && it != "in_progress" && it != "pending" },
+                title = live?.transport?.stderrBuffer?.redactor?.redact(title)?.take(120) ?: "Tool",
+                subtitle = status?.takeIf { it in setOf("completed", "failed", "pending", "in_progress") },
                 failed = status == "failed",
                 atMs = System.currentTimeMillis(),
             ),
         )
     }
 
-    private fun decidePermission(mode: EngineMode, params: JsonElement?): Boolean {
+    private fun decidePermission(mode: EngineMode, params: JsonElement?, session: String): Boolean {
         val toolCall = (params as? JsonObject)?.get("toolCall") as? JsonObject
         val kind = (toolCall?.get("kind") as? JsonPrimitive)?.contentOrNull
         val title = (toolCall?.get("title") as? JsonPrimitive)?.contentOrNull
         val action = EngineModePolicy.classify(kind, title)
-        return EngineModePolicy.decide(mode, action) == EngineDecision.Allow
+        val decision = EngineModePolicy.decide(mode, action)
+        MikaLog.w("Engine", "permission session=$session mode=$mode action=$action decision=$decision")
+        return decision == EngineDecision.Allow
     }
 
     private fun promptText(text: String, mode: EngineMode): String = when (mode) {
@@ -196,22 +242,32 @@ class EngineChatController private constructor(private val app: Context) {
                 "Reply in the user's language.\n\n$text"
     }
 
-    private suspend fun ensureEngine(conversationId: String): Live {
-        val desiredModel = modelFor(runCatching { providerStore.load() }.getOrNull())
-        live?.takeIf { !it.client.closed && it.model == desiredModel && it.workspace == conversationId }
-            ?.let { return it }
-        stopLocked()
-        if (!runtimeInstalled()) {
-            try {
-                installer.install()
-            } catch (t: Throwable) {
-                throw EngineUnavailable("OpenCode runtime could not be installed: ${t.message ?: t.javaClass.simpleName}")
+    private suspend fun ensureEngine(conversationId: String, model: String): Live {
+        val custom = if (model.startsWith("nusa-custom/")) {
+            providerStore.load()?.takeIf { OpenCodeConfigWriter.customModelRef(it.config.modelId) == model }
+                ?: throw EngineUnavailable("Saved provider could not be opened")
+        } else null
+        val skills = EngineState.skills(app)
+        live?.takeIf { !it.client.closed && it.workspace == conversationId && it.custom == custom &&
+            it.skills == skills }?.let { running ->
+            if (running.model == model) return running
+            if (running.session?.option("model")?.options?.any { it.first == model } == true) {
+                running.model = model
+                return running
             }
-            if (!runtimeInstalled()) throw EngineUnavailable("OpenCode runtime is not installed.")
+        }
+        stopLocked()
+        if (!installer.verifyInstalled().ok) {
+            try {
+                if (!installer.install().verification.ok) throw EngineUnavailable("Runtime verification failed")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                throw EngineUnavailable("OpenCode runtime could not be installed")
+            }
         }
         ensureSandbox()
-        val custom = runCatching { providerStore.load() }.getOrNull()
-        val model = modelFor(custom)
+        syncSkills(dirs.config, skills)
         OpenCodeConfigWriter.write(dirs.configFile, OpenCodeConfig(model, custom?.config))
         val env = if (custom != null) mapOf(OpenCodeConfigWriter.CUSTOM_KEY_ENV to custom.apiKey) else emptyMap()
         val process = try {
@@ -227,7 +283,8 @@ class EngineChatController private constructor(private val app: Context) {
                 timeoutSec = 0,
             )
         } catch (t: Throwable) {
-            throw EngineUnavailable("OpenCode engine could not start: ${t.message ?: t.javaClass.simpleName}")
+            if (t is CancellationException) throw t
+            throw EngineUnavailable("OpenCode engine could not start")
         }
         val transport = OpenCodeProcessTransport(process, listOfNotNull(custom?.apiKey))
         val client = AcpDiagnosticClient(transport.input, transport.output, { transport.exitCode() }, { transport.stderrTail() }, retainNotifications = false)
@@ -243,54 +300,45 @@ class EngineChatController private constructor(private val app: Context) {
         } catch (t: Throwable) {
             runCatching { client.close() }
             runCatching { transport.gracefulStop(1_500, 1_500) }
-            throw EngineUnavailable("OpenCode engine handshake failed: ${t.message ?: t.javaClass.simpleName}")
+            if (t is CancellationException) throw t
+            throw EngineUnavailable("OpenCode engine handshake failed")
         }
-        return Live(model, conversationId, transport, client).also { live = it }
-    }
-
-    private fun modelFor(custom: OpenCodeCustomProvider?): String {
-        if (custom != null) return OpenCodeConfigWriter.customModelRef(custom.config.modelId)
-        val smart = runCatching { SmartModelStore.get(app) }.getOrNull()
-        return if (smart?.source == SmartModelSource.OpenCodeFree) {
-            OpenCodeFreeModels.normalizeId(smart.openCodeModelId)
-        } else {
-            OpenCodeFreeModels.DEFAULT_ID
+        return Live(model, conversationId, transport, client).also {
+            it.custom = custom
+            it.skills = skills
+            live = it
         }
     }
 
-    private suspend fun ensureSession(engine: Live, conversationId: String, seed: List<Turn>): String {
-        engine.sessions[conversationId]?.let { return it }
-        val res = try {
-            engine.client.request("session/new", buildJsonObject {
-                put("cwd", SandboxPaths.WORKSPACE)
-                put("mcpServers", JsonArray(emptyList()))
-            }, SESSION_TIMEOUT_MS)
-        } catch (t: Throwable) {
-            throw EngineUnavailable("OpenCode session could not start: ${t.message ?: t.javaClass.simpleName}")
-        }
+    private suspend fun ensureSession(engine: Live): AcpSessionSummary {
+        engine.session?.let { return it }
+        val res = engine.client.request("session/new", buildJsonObject {
+            put("cwd", SandboxPaths.WORKSPACE)
+            put("mcpServers", JsonArray(emptyList()))
+        }, SESSION_TIMEOUT_MS)
         val summary = AcpResultParser.parseSession(res)
-        val sessionId = summary.sessionId?.takeIf { it.isNotBlank() }
-            ?: throw EngineUnavailable("OpenCode session returned no session id.")
-        engine.sessions[conversationId] = sessionId
-        // Seed a fresh session with recent turns so reopened chats keep context.
-        val prior = seed.takeLast(6).filter { it.userText.isNotBlank() || it.outcome.isNotBlank() }
-        if (prior.isNotEmpty()) {
-            val history = prior.joinToString("\n") { t ->
-                "User: ${t.userText.take(500)}\nNusa: ${t.outcome.take(500)}"
+        if (summary.sessionId.isNullOrBlank()) throw EngineUnavailable("Engine returned no session ID")
+        engine.session = summary
+        return summary
+    }
+
+    private suspend fun configure(engine: Live, initial: AcpSessionSummary, mode: EngineMode) {
+        val deadline = System.nanoTime() + SESSION_TIMEOUT_MS * 1_000_000
+        var summary = initial
+        suspend fun select(key: String, value: String) {
+            summary = summary.selectOption(key, value) { method, params ->
+                val remaining = (deadline - System.nanoTime()) / 1_000_000
+                if (remaining <= 0) throw AcpTimeoutException(method, SESSION_TIMEOUT_MS)
+                engine.client.request(method, params, remaining)
             }
-            runCatching {
-                engine.client.request("session/prompt", buildJsonObject {
-                    put("sessionId", sessionId)
-                    putJsonArray("prompt") {
-                        add(buildJsonObject {
-                            put("type", "text")
-                            put("text", "Earlier conversation for context only. Do not reply to it; just remember it.\n$history")
-                        })
-                    }
-                }, SESSION_TIMEOUT_MS)
-            }
+            engine.session = summary
         }
-        return sessionId
+        val modes = initial.option("mode")?.options.orEmpty().map { it.first }
+        if (mode == EngineMode.Plan && "plan" in modes) select("mode", "plan")
+        if (mode == EngineMode.Code) modes.firstOrNull { it == "build" || it == "code" }?.let { select("mode", it) }
+        select("model", engine.model)
+        val effort = summary.option("effort") ?: summary.option("variant") ?: summary.option("thinking")
+        EngineState.discover(app, engine.model, effort)?.let { select(requireNotNull(effort).id, it) }
     }
 
     private suspend fun ensureSandbox() {
@@ -306,14 +354,15 @@ class EngineChatController private constructor(private val app: Context) {
     private suspend fun stopLocked() {
         val old = live ?: return
         live = null
+        old.client.permissionDecider = null
+        old.client.onNotification = null
         runCatching { old.client.close() }
-        withContext(Dispatchers.IO) { runCatching { old.transport.gracefulStop(2_000, 1_500) } }
+        withContext(Dispatchers.IO) { runCatching { old.transport.gracefulStop(500, 1_500) } }
     }
 
     companion object {
         private const val HANDSHAKE_TIMEOUT_MS = 15_000L
         private const val SESSION_TIMEOUT_MS = 20_000L
-        private const val PROMPT_TIMEOUT_MS = 600_000L
         private const val SANDBOX_WAIT_MS = 180_000L
 
         @Volatile private var instance: EngineChatController? = null
@@ -325,24 +374,9 @@ class EngineChatController private constructor(private val app: Context) {
     }
 }
 
-/** Clear phone-task requests stay on the native harness until the phone bridge exists. */
-object PhoneTaskHint {
-    private val markers = listOf(
-        "open facebook", "open whatsapp", "open youtube", "open messenger", "open telegram",
-        "open the app", "launch ", "call ", "send sms", "send a message to", "take a screenshot",
-        "facebook feed", "my feed", "scroll ", "tap ", "phone e", "app kholo", "facebook kholo",
-        "whatsapp kholo", "call dao", "sms pathao",
-    )
-
-    fun isPhoneTask(text: String): Boolean {
-        val t = text.lowercase()
-        return markers.any { it in t }
-    }
-}
-
 /**
  * Per-turn desk brain adapter: OpenCode main engine first, native harness as
- * hidden fallback when the engine fails before producing output, and for
+ * visible fallback when the engine fails before producing output, and for
  * clear phone tasks. Notice/late-result reports stay native.
  */
 class OpenCodeDeskBrain(
@@ -357,28 +391,30 @@ class OpenCodeDeskBrain(
     }
 
     override suspend fun reply(userText: String, ctx: ReplyContext) {
-        if (PhoneTaskHint.isPhoneTask(userText)) {
-            nativeBrain()?.reply(userText, ctx)
-                ?: throw EngineUnavailable("Phone tasks need a native model configured in Settings.")
-            return
+        suspend fun native(reason: String) {
+            val brain = nativeBrain()
+            MikaLog.w("Engine", "fallback reason=$reason available=" + (brain != null))
+            ctx.toolStep(EngineStep("native-route", if (brain == null) "Native model unavailable" else "Using native model",
+                reason, failed = brain == null, atMs = System.currentTimeMillis()))
+            if (brain == null) throw EngineUnavailable("$reason. No native model is configured.")
+            brain.seed(seed)
+            try {
+                brain.reply(userText, ctx)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                MikaLog.w("Engine", "fallback failed reason=" + replyFailure(e))
+                throw IllegalStateException(replyFailure(e))
+            }
         }
-        var produced = false
+        val mode = EngineModeStore.get(app)
+        if (mode == EngineMode.Code && PhoneTaskHint.isPhoneTask(userText)) return native("Phone actions require native tools")
         try {
-            EngineChatController.get(app).prompt(
-                conversationId = conversationId,
-                text = userText,
-                mode = EngineModeStore.get(app),
-                seed = seed,
-                onText = { delta -> produced = true; ctx.say(delta) },
-                onStep = { step -> produced = true; ctx.toolStep(step) },
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (t: Throwable) {
-            if (produced) throw t
-            val native = nativeBrain() ?: throw t
-            native.seed(seed)
-            native.reply(userText, ctx)
+            EngineChatController.get(app).prompt(conversationId, userText, mode, seed, ctx::say, ctx::toolStep)
+        } catch (e: EngineUnavailable) {
+            // Native tools do not enforce the engine's read-only policy.
+            if (mode == EngineMode.Plan) throw e
+            native(e.message ?: "Engine unavailable")
         }
     }
 

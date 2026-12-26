@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
  */
 /**
  * Chat brain: OpenCode is the main engine. The native desk brain is only a
- * hidden fallback (engine unavailable before output, phone tasks, reports).
+ * visible fallback (engine unavailable before output, phone tasks, reports).
  * External-entry turns ([via] set) stay native so another AI's words keep the
  * existing desk-tool semantics.
  */
@@ -39,7 +39,10 @@ private fun nativeDeskBrain(app: MikaApp, conversationId: String, mainOverride: 
     val model = deskModel(app, session, mainOverride, app.conversations.runReasoningEffort(conversationId)) ?: return null
     return LlmBrain(
         model,
-        DeskPrompt.user(spoken = false, persona = deskPersona(app), toolIndex = DeskToolIndex.text, via = via),
+        com.wangzan101.mika.chat.AnswerLength.withDirective(
+            DeskPrompt.user(spoken = false, persona = deskPersona(app), toolIndex = DeskToolIndex.text, via = via),
+            com.wangzan101.mika.chat.AnswerLengthStore.get(app, conversationId),
+        ),
         DeskTools.specs(DeskToolSet.User).map(LlmBrain::toolSpec),
         background = app.desks.background(conversationId),
         log = { MikaLog.w("MikaDesk", it) },

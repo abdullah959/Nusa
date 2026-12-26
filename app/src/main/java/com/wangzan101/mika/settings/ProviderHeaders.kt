@@ -112,6 +112,7 @@ fun ProviderStore.setProviderHeaders(providerId: String, headers: List<ProviderH
         requireNotNull(provider(providerId))
         headerSecrets.set(providerId, headers) { text -> writeAtomically(headerFile, text) }
         health.clearProvider(providerId)
+        replies.clear(providerId)
     }
 }
 

@@ -318,11 +318,14 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
             GroupLabel(ModelsCopy.CONNECTION)
             GroupCard {
                 ListRow(null, ModelsCopy.STATUS, first = true) {
-                    when (state) {
-                        ListState.Running -> RowValue(ModelsCopy.LISTING)
-                        is ListState.Failed -> RowValue(ModelsCopy.LIST_FAILED, ValueTone.Bad)
-                        else -> RowValue(ModelsCopy.CONNECTED, ValueTone.Ok)
-                    }
+                    val health = ui.healthFor(p)
+                    Text(health?.label() ?: if (p.id in ui.keyed) "Key saved, not tested" else "Not tested",
+                        Modifier.weight(1f, fill = false), style = MikaType.Caption,
+                        color = when {
+                            health == null -> c.ink3
+                            health.failure != null -> c.bad
+                            else -> c.ok
+                        })
                 }
                 ListRow(
                     null, ModelsCopy.BASE_URL, onClick = if (p.canEditBaseUrl) ({ editingUrl = true }) else null,

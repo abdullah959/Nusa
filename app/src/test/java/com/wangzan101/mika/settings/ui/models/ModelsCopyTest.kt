@@ -12,6 +12,8 @@ import com.wangzan101.mika.settings.ProviderConfig
 import com.wangzan101.mika.settings.ProviderPresets
 import com.wangzan101.mika.settings.RoleChoice
 import com.wangzan101.mika.settings.RoleChoices
+import com.wangzan101.mika.settings.ReplyHealth
+import com.wangzan101.mika.settings.nativeReplyId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -32,6 +34,20 @@ class ModelsCopyTest {
     private fun ui(roles: RoleChoices, providers: List<Provider> = listOf(ds, qw), configs: List<ProviderConfig> = listOf(main, vl),
         groups: List<ModelGroup> = emptyList()) =
         ModelSetupUi(AddForm.of(ProviderPresets.all.first()), providers = providers, configs = configs, roles = roles, groups = groups)
+
+    @Test fun statusFollowsSelectedModelAndSurfacesListingErrors() {
+        val light = main.copy(id = "other", model = "deepseek-chat")
+        val roles = RoleChoices(main = main.id, light = RoleChoice.Model(light.id))
+        val selected = ReplyHealth(1, null, 1)
+        val state = ui(roles, configs = listOf(main, light)).copy(health = mapOf(
+            nativeReplyId(ds.id, main.model) to selected,
+            nativeReplyId(ds.id, light.model) to ReplyHealth(2, "Rate limited", 0),
+        ))
+        assertEquals(selected, state.healthFor(ds))
+        assertEquals(null, state.copy(configs = listOf(main.copy(model = "different"))).healthFor(ds))
+        val failed = state.copy(listing = mapOf(ds.id to ListState.Failed("Failed")))
+        assertEquals(ModelsCopy.LIST_FAILED, ModelsCopy.providerLine(ds, failed))
+    }
 
     @Test fun inUseModelsComeFirstAndPickedIgnoresSameAsMain() {
         val u = ui(RoleChoices(main = "c1", vision = RoleChoice.SameAsMain))

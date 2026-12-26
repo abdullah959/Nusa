@@ -107,7 +107,7 @@ internal fun ProviderRow(p: Provider, line: String, first: Boolean, warning: Str
             Column(Modifier.weight(1f)) {
                 Text(shownName, style = MikaType.Body, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val poolCount = com.wangzan101.mika.core.model.KeyPoolManager.shared.keyCount(p.id)
-                Text(KeyPoolCopy.providerLine(line, poolCount), Modifier.padding(top = 2.dp), style = MikaType.Caption, color = if (poolCount > 1) c.ok else c.ink3)
+                Text(KeyPoolCopy.providerLine(line, poolCount), Modifier.padding(top = 2.dp), style = MikaType.Caption, color = c.ink3)
                 warning?.let { Text(it, Modifier.padding(top = 2.dp).testTag("provider-warning-${p.name}"), style = MikaType.Caption, color = c.warn) }
             }
             RowChevron()

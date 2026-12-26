@@ -8,6 +8,13 @@ import org.junit.Test
 
 class SmartModelTest {
 
+    @Test fun upgradingDoesNotSelectASavedCustomProviderOverFree() {
+        assertFalse(SmartModelConfig().legacyCustom(true))
+        val legacy = SmartModelConfig(SmartModelSource.ChatMain)
+        assertFalse(legacy.legacyCustom(false))
+        assertTrue(legacy.legacyCustom(true))
+    }
+
     @Test fun defaultPrefersOpenCodeFreeWithBigPickle() {
         val config = SmartModelConfig()
         assertEquals(SmartModelSource.OpenCodeFree, config.source)

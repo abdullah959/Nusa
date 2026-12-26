@@ -33,23 +33,14 @@ class AnswerLengthTest {
         assertEquals("chat:abc-123", AnswerLengthStore.chatKey("abc-123"))
     }
 
-    @Test fun budgetsIncreaseWithLength() {
-        assertTrue(AnswerLength.SHORT.maxAnswerWords < AnswerLength.MEDIUM.maxAnswerWords)
-        assertTrue(AnswerLength.MEDIUM.maxAnswerWords < AnswerLength.LONG.maxAnswerWords)
-        assertTrue(AnswerLength.SHORT.maxAnswerWords <= 100)
-    }
-
-    @Test fun directivesStateBudgetSelfCheckAndWorkScope() {
-        for (length in AnswerLength.entries) {
-            val directive = length.directive()
-            assertTrue(directive, directive.contains(length.maxAnswerWords.toString()))
-            assertTrue(directive, directive.contains("Self-check"))
-            // Length must never shrink the actual work, only the writing.
-            assertTrue(directive, directive.contains("never how much work you do"))
-        }
-        assertTrue(AnswerLength.SHORT.directive().contains("No preamble"))
-        assertTrue(AnswerLength.LONG.directive().contains("not a wall of text"))
-        assertTrue(AnswerLength.LONG.directive().contains("headed sections"))
+    @Test fun normalAnswersHaveNoBudgetAndLegacyLongIsNormal() {
+        val normal = AnswerLength.DEFAULT.directive()
+        assertTrue(normal.contains("detailed"))
+        assertTrue(normal.contains("bold only"))
+        assertFalse(normal.contains("at most"))
+        assertEquals(normal, AnswerLength.LONG.directive())
+        assertTrue(AnswerLength.SHORT.directive().contains("80 words"))
+        assertTrue(AnswerLength.SHORT.directive().contains("finish the task completely"))
     }
 
     @Test fun directivesContainNoChinese() {

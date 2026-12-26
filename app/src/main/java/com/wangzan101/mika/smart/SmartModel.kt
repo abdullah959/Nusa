@@ -74,6 +74,9 @@ data class SmartModelConfig(
     /** Full OpenCode model id (`opencode/<model-id>`) used when [source] is [SmartModelSource.OpenCodeFree]. */
     val openCodeModelId: String = OpenCodeFreeModels.DEFAULT_ID,
 ) {
+    // Before useCustom existed, an explicit free selection must win over a saved provider.
+    internal fun legacyCustom(hasProvider: Boolean) = source == SmartModelSource.ChatMain && hasProvider
+
     /** The model id OpenCode should run; [chatMainModelId] is the Nusa main model's OpenCode id, when known. */
     fun openCodeModel(chatMainModelId: String?): String? = when (source) {
         SmartModelSource.OpenCodeFree -> OpenCodeFreeModels.normalizeId(openCodeModelId)
@@ -96,9 +99,11 @@ object SmartModelStore {
 
     fun setOpenCodeFree(context: Context, modelId: String) {
         prefs(context).edit()
+            .putBoolean("useCustom", false)
             .putString(KEY_SOURCE, SmartModelSource.OpenCodeFree.storageValue)
             .putString(KEY_OPENCODE_MODEL, OpenCodeFreeModels.normalizeId(modelId))
             .apply()
+        com.wangzan101.mika.smart.engine.EngineState.revision.value++
     }
 
     fun setChatMain(context: Context) {

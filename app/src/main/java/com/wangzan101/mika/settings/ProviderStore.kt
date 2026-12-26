@@ -84,6 +84,7 @@ class ProviderStore(
     internal val chatGptTokens = mutableMapOf<String, ChatGptTokens>()
     /** 每个订阅账号一份,和 ChatGPT 一样同一时刻只有一个在换令牌。 */
     internal val accountTokens = mutableMapOf<String, AccountTokens>()
+    internal val replies = ReplyLedger(File(dir, "reply-health.json"))
     internal val configFile = File(dir, CONFIG_FILE)
     internal val keyFile = File(dir, KEY_FILE)
     internal val headerFile = File(dir, HEADER_FILE)

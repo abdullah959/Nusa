@@ -339,7 +339,6 @@
     <string name="chat_source_trigger">Scheduled task</string>
     <string name="opencode_diag_provider_model" translatable="false">Model ID</string>
     <string name="opencode_diag_stop_button" translatable="false">Stop and verify clean exit</string>
-    <string name="chat_answer_length_medium" translatable="false">Medium</string>
     <string name="opencode_diag_report_preview" translatable="false">Gate report preview</string>
     <string name="opencode_diag_provider_hint" translatable="false">Saved encrypted with Android Keystore. The key is sent only as env NUSA_OC_CUSTOM_API_KEY and never displayed in reports. Sandbox shell children can read the process env — prototype only.</string>
     <string name="opencode_diag_entry_subtitle" translatable="false">Install runtime, ACP handshake, test prompts, gate report</string>
@@ -350,7 +349,6 @@
     <string name="opencode_diag_version_result" translatable="false">Version check</string>
     <string name="opencode_diag_prompt_free_button" translatable="false">Run test prompt (free models, rotation)</string>
     <string name="opencode_diag_runtime_missing" translatable="false">Runtime not installed or failed verification</string>
-    <string name="chat_answer_length_long" translatable="false">Long</string>
     <string name="opencode_diag_proc_result" translatable="false">Jail /proc visibility (ls /proc)</string>
     <string name="opencode_diag_runtime_checking" translatable="false">Checking installed runtime…</string>
     <string name="opencode_diag_engine_note" translatable="false">The free test (Gate B1) rotates through the live free models OpenCode lists, starting with Muse Ember, until one replies. The 60 s idle RAM check needs a running ACP engine. Stop cancels any running check and verifies no orphan proot/OpenCode processes remain.</string>
@@ -400,13 +398,13 @@
     <string name="opencode_diag_section_results" translatable="false">Measurements</string>
     <string name="opencode_diag_remove_confirm_title" translatable="false">Remove OpenCode everything?</string>
     <string name="engine_mode_plan" translatable="false">Plan</string>
-    <string name="engine_mode_code" translatable="false">Code</string>
+    <string name="engine_mode_code" translatable="false">Build</string>
     <string name="engine_mode_button_description" translatable="false">Switch between Plan (read-only) and Code mode</string>
     <string name="engine_mode_title" translatable="false">OpenCode engine</string>
     <string name="engine_mode_plan_note" translatable="false">Read-only: answer and investigate, no edits or shell</string>
     <string name="engine_mode_code_note" translatable="false">Full workspace tools: edit files and run commands</string>
     <string name="engine_model_title" translatable="false">Model</string>
-    <string name="engine_model_note" translatable="false">OpenCode free models need no key; chat main uses your Nusa provider</string>
+    <string name="engine_model_note" translatable="false">Choose a free model or a saved custom provider</string>
     <string name="engine_model_sheet_title" translatable="false">Engine model</string>
     <string name="engine_model_sheet_note" translatable="false">Pick the model the OpenCode main engine uses. OpenCode free models need no API key.</string>
     <string name="engine_model_free_heading" translatable="false">OpenCode free models · no key needed</string>

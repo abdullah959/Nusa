@@ -1,6 +1,7 @@
 package com.wangzan101.mika.settings.ui.models
 
 import com.wangzan101.mika.R
+import com.wangzan101.mika.settings.nativeReplyId
 import com.wangzan101.mika.core.model.ApiKeyText
 import com.wangzan101.mika.core.model.Capabilities
 import com.wangzan101.mika.core.model.KeyPoolManager
@@ -156,6 +157,8 @@ fun ModelSetupViewModel.testAndSave(stay: Boolean = false) {
             _state.update { it.copy(form = it.form.copy(test = ListState.Failed(listFailureText(e)))) }
             return@launch
         }
+        // The pre-save probe has no provider ID. Saved-provider probes are recorded by buildModel.
+        if (typedProbe != null) withContext(io) { store.replies.record(nativeReplyId(saved.id, typed), null) }
         var note: String? = null
         if (!store.roles.value.hasMain && typedProbe != null) {
             // 列不出模型时手填的那个刚试过:会调用工具就当主模型,不再试第二次
@@ -291,6 +294,7 @@ internal suspend fun ModelSetupViewModel.probeModel(
             }
         }
     } catch (e: TimeoutCancellationException) {
+        if (providerId.isNotBlank()) withContext(io) { store.replies.record(nativeReplyId(providerId, model), "Request timed out") }
         return ProbeOutcome.Failed(tr(R.string.model_probe_timeout, model, (PROBE_TIMEOUT_MS / 1000).toInt()))
     }
     return when (result) {

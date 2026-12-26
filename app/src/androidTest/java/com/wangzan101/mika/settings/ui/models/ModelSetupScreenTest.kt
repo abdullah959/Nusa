@@ -450,7 +450,7 @@ class ModelSetupScreenTest {
                 )
             }
         }
-        compose.onNodeWithText(ModelsCopy.CONNECTED).assertIsDisplayed()
+        compose.onNodeWithText("Key saved, not tested").assertIsDisplayed()
         // Key 在「API Key」卡里按条列出,默认遮住中间
         compose.onNodeWithText("sk-qwen-…6789").performScrollTo().assertIsDisplayed()
         // 在用的排最前,只放 3 个;Key 卡和用量卡在上面,模型要先滚到

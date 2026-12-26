@@ -376,7 +376,8 @@ object ModelsCopy {
         val main = ui.configFor(ModelRole.Main)
         return when (val choice = ui.roles[role]) {
             null -> RoleLine(UNSET, if (ui.providers.isEmpty()) MAIN_ADD_FIRST else MAIN_PICK, unset = true)
-            RoleChoice.SameAsMain -> RoleLine(SAME_AS_MAIN, main?.model ?: MAIN_NOT_PICKED)
+            RoleChoice.SameAsMain -> RoleLine(SAME_AS_MAIN, main?.model
+                ?: ui.groups.firstOrNull { it.id == ui.roles.mainGroup }?.name ?: MAIN_NOT_PICKED)
             RoleChoice.Off -> RoleLine(OFF, OFF_NOTE)
             is RoleChoice.Model -> ui.configs.firstOrNull { it.id == choice.configId }?.let(::modelLine)
                 ?: RoleLine(UNSET, MAIN_PICK, unset = true)
@@ -444,9 +445,10 @@ object ModelsCopy {
     /** 服务商一行的说明:已连接 · N 个模型 · 哪些用途在用;刷新失败时说明。 */
     fun providerLine(p: Provider, ui: ModelSetupUi): String {
         if (ui.listing[p.id] is ListState.Failed) return LIST_FAILED
+        val status = ui.healthFor(p)?.label() ?: if (p.id in ui.keyed) "Key saved, not tested" else "Not tested"
         val uses = ui.rolesOf(p).mapTo(mutableListOf(), ::roleName)
         if (ui.usedForThink(p.id)) uses.add(tr(R.string.call_mode_think))
         val usage = uses.takeIf { it.isNotEmpty() }?.let { tr(R.string.models_used_by, it.joinToString(tr(R.string.list_sep))) }
-        return listOfNotNull(CONNECTED, modelCount(p), usage).joinToString(" · ")
+        return listOfNotNull(status, modelCount(p), usage).joinToString(" · ")
     }
 }

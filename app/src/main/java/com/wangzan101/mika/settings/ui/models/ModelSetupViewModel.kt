@@ -61,7 +61,7 @@ class ModelSetupViewModel(
 
     init {
         // 别处(开发者选项等)改了存储时跟着更新
-        scope.launch { merge(store.providers, store.configs, store.roles, store.groups, store.rejectedProviderKeys).collect { sync() } }
+        scope.launch { merge(store.replies.records, store.providers, store.configs, store.roles, store.groups, store.rejectedProviderKeys).collect { sync() } }
         speech?.let { s -> scope.launch { s.choice.collect { sync() } } }
         stt?.let { controller -> scope.launch { controller.catalog.state.collect { sync() } } }
         voiceAccounts?.let { accounts -> scope.launch { accounts.catalogState.collect { sync() } } }
@@ -122,6 +122,7 @@ class ModelSetupViewModel(
         return ui.copy(
             providers = providers, configs = store.configs.value, roles = store.roles.value, groups = store.groups.value,
             thinkConfigIds = voiceAccounts?.catalogState?.value?.selections?.referencedProviderConfigIds().orEmpty(),
+            health = store.replies.records.value,
             keyed = providers.filter { store.hasKey(it.id) }.map { it.id }.toSet(),
             providerKeyMap = providers.associate { it.id to store.providerKeys(it.id) },
             providerHeaders = providers.associate { it.id to store.providerHeaders(it.id) },

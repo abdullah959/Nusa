@@ -92,6 +92,7 @@ fun ProviderStore.reactivateProviderKeys(providerId: String) = KeyPoolManager.sh
 internal fun ProviderStore.setKey(providerId: String, apiKey: String) {
     keys = if (apiKey.isEmpty()) keys - providerId else keys + (providerId to encode(cipher.encrypt(apiKey.toByteArray())))
     writeAtomically(keyFile, keysJson())
+    replies.clear(providerId)
     val revisions = _providerKeyRevisions.value
     _providerKeyRevisions.value = revisions + (providerId to ((revisions[providerId] ?: 0L) + 1))
     KeyPoolManager.shared.register(providerId, apiKey)

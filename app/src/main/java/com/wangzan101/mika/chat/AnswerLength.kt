@@ -3,7 +3,7 @@ package com.wangzan101.mika.chat
 import android.content.Context
 
 /**
- * How long answers should be, chosen with the Short / Medium / Long control in the chat bar.
+ * How long answers should be, chosen with the Short toggle in the chat bar.
  *
  * The choice is kept per chat and as a global default for new chats (see [AnswerLengthStore]).
  * It reaches the model only through the system prompt ([directive] appended by the task prompt
@@ -24,7 +24,6 @@ enum class AnswerLength(
     LONG("long", 1200),
     ;
 
-    /** System-prompt section that makes this length actually happen. English only, by design. */
     fun directive(): String = when (this) {
         SHORT -> """
             ## Answer length: Short
@@ -36,26 +35,9 @@ enum class AnswerLength(
             - If essential detail would be lost, give the short answer first and name the one thing worth asking about; do not smuggle in the long version.
             - Self-check before finishing: if the draft is longer than the budget, cut it down instead of sending it as is. Code, quoted text, and data the user explicitly asked for are exempt from the word budget, but keep any explanation around them this short.
         """.trimIndent()
-        MEDIUM -> """
-            ## Answer length: Medium
-            The user chose Medium answers. This controls how much you write, never how much work you do:
-            still use tools and finish the task completely.
-            - Final answer: at most about $maxAnswerWords words. Lead with the answer or result, then the few points that matter.
-            - Use a short bullet list or a heading only when it genuinely makes the answer easier to scan; plain paragraphs are fine.
-            - No preamble, no recap of the request, and no padding. Mention caveats only when they change what the user should do.
-            - Progress notes while working: brief, one line each.
-            - Self-check before finishing: remove anything that repeats an earlier point or does not help the user act on the answer. Code, quoted text, and data the user explicitly asked for are exempt from the word budget, but keep any explanation around them within it.
-        """.trimIndent()
-        LONG -> """
-            ## Answer length: Long
-            The user chose Long answers. This controls how much you write, never how much work you do:
-            still use tools and finish the task completely.
-            - Final answer: organised detail, roughly 600-$maxAnswerWords words when the topic deserves it; shorter is fine when it does not. Never pad to reach a length.
-            - Structure it: a one-or-two-sentence summary first, then headed sections or bullets covering how it works, the evidence or steps, trade-offs and caveats, and concrete next steps where relevant.
-            - Long means complete and scannable, not a wall of text: short paragraphs, lists for enumerations, and no repetition between sections.
-            - Progress notes while working: brief, one line each; save the detail for the final answer.
-            - Self-check before finishing: every section must add information the user can use; merge or delete sections that restate each other. Code, quoted text, and data the user explicitly asked for are exempt from the word budget, but keep any explanation around them organised the same way.
-        """.trimIndent()
+        MEDIUM, LONG -> "Give a clear, detailed answer proportionate to the task. Lead with the result, " +
+            "use short paragraphs, helpful headings or lists where useful, and bold only a few key words. " +
+            "Explain evidence and practical next steps. Avoid padding and repetition."
     }
 
     companion object {

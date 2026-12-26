@@ -1,6 +1,9 @@
 package com.wangzan101.mika.settings.ui.models
 
 import com.wangzan101.mika.R
+import com.wangzan101.mika.settings.nativeReplyId
+import com.wangzan101.mika.settings.nativeReplyPrefix
+import com.wangzan101.mika.settings.ReplyHealth
 import com.wangzan101.mika.core.model.chatgpt.signInWithChatGpt
 import com.wangzan101.mika.core.model.ApiKeyText
 import com.wangzan101.mika.core.model.ModelGroup
@@ -216,6 +219,7 @@ data class ModelSetupUi(
     val configs: List<ProviderConfig> = emptyList(),
     val roles: RoleChoices = RoleChoices(),
     val groups: List<ModelGroup> = emptyList(),
+    val health: Map<String, ReplyHealth> = emptyMap(),
     val keyed: Set<String> = emptySet(),
     val providerKeyMap: Map<String, List<String>> = emptyMap(),
     val providerHeaders: Map<String, List<ProviderHttpHeader>> = emptyMap(),
@@ -283,6 +287,13 @@ data class ModelSetupUi(
         group.usableFor(role) { id ->
             configOf(id)?.let { cfg -> cfg.withEffectiveVision(providerOf(cfg)).capabilities }
         }
+
+    fun healthFor(provider: Provider): ReplyHealth? {
+        val selected = ModelRole.entries.mapNotNull { configFor(it) }.firstOrNull { it.providerId == provider.id }
+        if (selected != null) return health[nativeReplyId(provider.id, selected.model)]
+        val prefix = nativeReplyPrefix(provider.id)
+        return health.filterKeys { it.startsWith(prefix) }.values.maxByOrNull { it.at }
+    }
 
     fun providerOf(cfg: ProviderConfig): Provider? = providers.firstOrNull { it.id == cfg.providerId }
 

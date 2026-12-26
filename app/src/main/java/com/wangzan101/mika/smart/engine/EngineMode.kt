@@ -5,12 +5,12 @@ import android.content.Context
 /**
  * OpenCode is Nusa's main engine. There is no Smart on/off mode any more:
  * every chat turn goes to the engine first, and the native harness is only a
- * hidden fallback when the engine cannot run. The user-visible choice is
+ * visible fallback when the engine cannot run. The user-visible choice is
  * [EngineMode.Plan] (read-only) versus [EngineMode.Code] (full tools).
  */
 enum class EngineMode(val storageValue: String, val label: String) {
     Plan("plan", "Plan"),
-    Code("code", "Code"),
+    Code("code", "Build"),
     ;
 
     companion object {

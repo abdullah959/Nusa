@@ -125,6 +125,7 @@ fun ProviderStore.updateProviderBaseUrl(providerId: String, rawBaseUrl: String):
         _providers.value = updatedProviders
         _configs.value = updatedConfigs
         health.clearProvider(providerId)
+        replies.clear(providerId)
         BaseUrlUpdate.Updated
     }
 }

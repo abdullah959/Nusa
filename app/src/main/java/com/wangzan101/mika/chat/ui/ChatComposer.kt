@@ -148,15 +148,17 @@ internal fun Composer(
     deskHidden: List<com.wangzan101.mika.core.frontdesk.DeskTaskView> = emptyList(),
     /** 点那行提示:滚回那件事的卡片。 */
     onTaskOpen: (String) -> Unit = {},
-    /** Answer length for this chat (Short / Medium / Long), shown above the input bar. */
+    /** Answer length for this chat (Short toggle), shown above the input bar. */
     answerLength: AnswerLength = AnswerLength.DEFAULT,
     /** Null hides the control (surfaces without a per-chat length choice). */
     onAnswerLength: ((AnswerLength) -> Unit)? = null,
-    /** Plan/Code engine pill above the input bar; null hides it. */
+    /** Plan/Code picker below the input bar; null hides it. */
     engineMode: com.wangzan101.mika.smart.engine.EngineMode = com.wangzan101.mika.smart.engine.EngineMode.Code,
     onEngineModeToggle: (() -> Unit)? = null,
-    /** Opt in to the thinking-effort pill next to Short / Medium / Long; still gated by [thinkingPillVisible]. */
-    showThinking: Boolean = false,
+    engineLabel: String = "",
+    thinkingLabel: String? = null,
+    onEngineModel: () -> Unit = {},
+    onWork: () -> Unit = {},
     /** Opens the thinking-effort picker for this chat. */
     onThinking: () -> Unit = {},
 ) {
@@ -243,20 +245,20 @@ internal fun Composer(
                     }
                 }
             }
-            if (onAnswerLength != null || thinkingPillVisible(showThinking, mainModel) || onEngineModeToggle != null) {
+            if (onAnswerLength != null || onEngineModeToggle != null) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     onAnswerLength?.let { AnswerLengthControl(answerLength, it) }
-                    onEngineModeToggle?.let { toggle ->
-                        EngineModePill(engineMode, toggle, Modifier.weight(1f, fill = false))
-                    }
-                    if (thinkingPillVisible(showThinking, mainModel)) {
-                        // weight(fill = false): on narrow screens / large fonts the pill ellipsises
-                        // instead of pushing the answer-length control off the edge.
-                        ThinkingPill(mainModel, onThinking, Modifier.weight(1f, fill = false))
+                    if (onEngineModeToggle != null) {
+                        Row(Modifier.clip(CircleShape).background(c.neutralSoft).clickable(onClick = onWork)
+                            .padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(MikaIcons.Chart, null, Modifier.size(14.dp), tint = c.accent)
+                            Text("Work status", style = MikaType.Caption, color = c.ink2)
+                        }
                     }
                 }
             }
@@ -273,12 +275,15 @@ internal fun Composer(
                 // 空着(没点进去、没字、也没附件引用这些)时一行:＋ / 提示 / 话筒 / 发送;点进去或有字变两行:
                 // 第一行纯输入,第二行按钮,字再多按钮排布也不动。同一个输入框只挪位置,切换时不丢焦点
                 val chipShown = mainModel.available && mainModel.label != null && (mainModel.override != null || mainModel.fallback)
-                val oneLine = !fieldFocused && text.isEmpty() && attachments.isEmpty() && quote == null && editing == null && !chipShown
+                val oneLine = onEngineModeToggle == null && !fieldFocused && text.isEmpty() && attachments.isEmpty() && quote == null && editing == null && !chipShown
                 ComposerLayout(oneLine, reduceMotion, Modifier.weight(1f)) {
                     Box(Modifier.fillMaxWidth()) {
                         val converting = vState is HoldToTalk.State.Converting
                         if (text.isEmpty() && !converting) {
-                            if (vh != null) VoicePlaceholder(mode)
+                            if (onEngineModeToggle != null && mode == ComposerMode.Idle) {
+                                Text(if (engineMode.label == "Plan") "Plan, ask, or explore" else "Plan, build, or ask",
+                                    style = MikaType.Body, color = c.ink3)
+                            } else if (vh != null) VoicePlaceholder(mode)
                             else Text(ChatCopy.placeholder(mode, hasHistory), style = MikaType.Body, color = c.ink3, maxLines = 1)
                         }
                         BasicTextField(
@@ -289,6 +294,7 @@ internal fun Composer(
                                 .onFocusChanged { fieldFocused = it.isFocused; onFieldFocusChanged(it.isFocused) },
                             textStyle = MikaType.Body.copy(color = c.ink, textDirection = TextDirection.Content),
                             cursorBrush = SolidColor(c.accent),
+                            minLines = if (onEngineModeToggle == null) 1 else 2,
                             maxLines = 5,
                             keyboardOptions = if (sendFromIme) KeyboardOptions(imeAction = ImeAction.Send) else KeyboardOptions.Default,
                             keyboardActions = if (sendFromIme) KeyboardActions(onSend = {
@@ -319,7 +325,7 @@ internal fun Composer(
                                 Icon(MikaIcons.Plus, label, Modifier.size(20.dp), tint = c.ink)
                             }
                         }
-                        MainModelChip(mainModel, onClick = onMainModel, onReset = onResetMainModel, Modifier.padding(start = 2.dp))
+                        if (onEngineModeToggle == null) MainModelChip(mainModel, onClick = onMainModel, onReset = onResetMainModel, Modifier.padding(start = 2.dp))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // 话筒常驻:按住才听,点一下提示按住(引擎不可用则直接弹说明页);键盘出来以后长按输入框留给系统选字
@@ -358,6 +364,18 @@ internal fun Composer(
                 }
             }
             if (vh != null) VoiceBarCover(vh, vState, reduceMotion, Modifier.matchParentSize())
+            }
+            onEngineModeToggle?.let { openMode ->
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("$engineLabel ▾", Modifier.weight(1f).clickable(onClick = onEngineModel).padding(6.dp),
+                        color = c.ink, style = MikaType.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    thinkingLabel?.let { label ->
+                        Text("$label ▾", Modifier.clickable(onClick = onThinking).padding(6.dp),
+                            color = c.ink2, style = MikaType.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    EngineModePill(engineMode, openMode)
+                }
             }
             if (vh != null) VoiceSheetHost(vh, onPickSpeech, onOpenVoicePacks)
         }
@@ -406,11 +424,6 @@ private fun ComposerLayout(oneLine: Boolean, reduceMotion: Boolean, modifier: Mo
 /** 键盘高度报 0 之后要持续这么久才当作用户真的收起了键盘。 */
 private const val IME_HIDE_SETTLE_MS = 450L
 
-/**
- * Short / Medium / Long segmented control above the chat bar. The selected segment is a filled
- * pill; tapping another segment reports it through [onSelect] (the caller persists it per chat
- * and as the global default). Labels are English-only for now (translatable="false" strings).
- */
 @Composable
 internal fun AnswerLengthControl(
     selected: AnswerLength,
@@ -423,57 +436,10 @@ internal fun AnswerLengthControl(
             .testTag("answer-length-control"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        for (length in AnswerLength.entries) {
-            val isSelected = length == selected
-            val label = stringResource(
-                when (length) {
-                    AnswerLength.SHORT -> R.string.chat_answer_length_short
-                    AnswerLength.MEDIUM -> R.string.chat_answer_length_medium
-                    AnswerLength.LONG -> R.string.chat_answer_length_long
-                },
-            )
-            Box(
-                Modifier.clip(CircleShape)
-                    .background(if (isSelected) c.ink else c.neutralSoft)
-                    .clickable(onClickLabel = label) { onSelect(length) }
-                    .padding(horizontal = 12.dp, vertical = 5.dp)
-                    .testTag("answer-length-${length.storageValue}"),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(label, style = MikaType.Caption, color = if (isSelected) c.bg else c.ink2)
-            }
-        }
-    }
-}
-
-/**
- * Whether the composer shows the thinking-effort pill. Mirrors the "+" sheet row: the surface must
- * opt in ([showThinking]), a main model must be available, and the model must offer efforts — or a
- * saved [MainModelUi.effort] must still be clearable even when the model no longer lists any.
- */
-internal fun thinkingPillVisible(showThinking: Boolean, mainModel: MainModelUi): Boolean =
-    showThinking && mainModel.available && (mainModel.efforts.isNotEmpty() || mainModel.effort != null)
-
-/**
- * Thinking-effort pill next to Short / Medium / Long: current level via [thinkingLevelText]
- * (e.g. "Thinking · Default · Medium"), tapping opens the same picker as the "+" sheet row.
- * English-only label for now (translatable="false" string), like the answer-length control.
- */
-@Composable
-internal fun ThinkingPill(mainModel: MainModelUi, onThinking: () -> Unit, modifier: Modifier = Modifier) {
-    val c = MikaTheme.colors
-    Row(
-        modifier.clip(CircleShape).background(c.neutralSoft)
-            .clickable(onClickLabel = stringResource(R.string.chat_thinking_switch), onClick = onThinking)
-            .padding(horizontal = 12.dp, vertical = 7.dp)
-            .testTag("thinking-pill"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Icon(MikaIcons.Leaf, null, Modifier.size(13.dp), tint = c.ink2)
-        Text(
-            stringResource(R.string.chat_thinking_pill, thinkingLevelText(mainModel)),
-            style = MikaType.Caption, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
+        val active = selected == AnswerLength.SHORT
+        Text("Short", Modifier.clip(CircleShape).background(if (active) c.ink else c.neutralSoft)
+            .clickable { onSelect(if (active) AnswerLength.DEFAULT else AnswerLength.SHORT) }
+            .padding(horizontal = 12.dp, vertical = 5.dp).testTag("answer-length-short"),
+            style = MikaType.Caption, color = if (active) c.bg else c.ink2)
     }
 }

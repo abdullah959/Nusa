@@ -127,6 +127,16 @@ private fun ConversationTokens(usage: ConversationUsage) {
 /** 本对话的主模型和它服务商的余额:面板打开时现查,不缓存旧值;没有可用的主模型时整个区不显示。 */
 @Composable
 private fun CurrentModelSection(store: ProviderStore, mainOverride: ModelChoice?) {
+    val context = LocalContext.current
+    val revision by com.wangzan101.mika.smart.engine.EngineState.revision.collectAsState()
+    val id = remember(revision) { runCatching { com.wangzan101.mika.smart.engine.EngineState.selected(context) }.getOrNull() }
+    val records by store.replies.records.collectAsState()
+    if (id != null) {
+        GroupLabel("Chat engine", Modifier.padding(top = 12.dp))
+        Text(id, style = MikaType.BodyStrong, color = MikaTheme.colors.ink)
+        Text("Provider allowance unavailable · Local replies: " + (records[id]?.replies ?: 0),
+            style = MikaType.Caption, color = MikaTheme.colors.ink2)
+    }
     val roles by store.roles.collectAsState()
     val configs by store.configs.collectAsState()
     val groups by store.groups.collectAsState()
@@ -135,15 +145,17 @@ private fun CurrentModelSection(store: ProviderStore, mainOverride: ModelChoice?
     // 收集这四个流只为在全局选择、配置、组、服务商变化时重算;取值与解析覆盖走 store 同一刻的快照
     val current = remember(roles, configs, groups, providers, mainOverride) { currentModelAllowance(store, mainOverride) }
         ?: return
-    GroupLabel(stringResource(R.string.chat_current_model), Modifier.padding(top = 12.dp))
+    GroupLabel("Native model", Modifier.padding(top = 12.dp))
     Text(current.modelLabel, Modifier.padding(top = 2.dp), style = MikaType.BodyStrong, color = MikaTheme.colors.ink)
     current.providers.forEach { provider ->
-        AllowanceLine(provider, store, revisions[provider.id] ?: 0L)
+        val prefix = com.wangzan101.mika.settings.nativeReplyPrefix(provider.id)
+        val replies = records.filterKeys { it.startsWith(prefix) }.values.sumOf { it.replies }
+        AllowanceLine(provider, store, revisions[provider.id] ?: 0L, replies)
     }
 }
 
 @Composable
-private fun AllowanceLine(provider: Provider, store: ProviderStore, revision: Long) {
+private fun AllowanceLine(provider: Provider, store: ProviderStore, revision: Long, replies: Long) {
     val route = AllowanceRoute.forProvider(provider)
     val query = rememberAllowanceQuery(provider, route.source, store, revision)
     val current = query.value
@@ -152,7 +164,7 @@ private fun AllowanceLine(provider: Provider, store: ProviderStore, revision: Lo
         current != null -> allowanceText(current)
         route.source != null -> stringResource(R.string.usage_allowance_unavailable)
         route.selfHosted -> stringResource(R.string.usage_allowance_self_hosted)
-        else -> stringResource(R.string.usage_allowance_unsupported)
+        else -> "Provider allowance unavailable · Local replies: " + replies
     }
     CountRow(provider.name, value)
 }

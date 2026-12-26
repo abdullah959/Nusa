@@ -178,7 +178,7 @@ internal fun ChatPlusSheet(
                             var first = true
                             if (mainModel.available) {
                                 PlusRow(
-                                    MikaIcons.Spark, stringResource(R.string.chat_model_switch), null, first = true,
+                                    MikaIcons.Spark, "Native model", null, first = true,
                                     onClick = onMainModel, tag = "plus-model",
                                     trailing = {
                                         val current = when {
@@ -194,7 +194,7 @@ internal fun ChatPlusSheet(
                                 first = false
                                 if (mainModel.efforts.isNotEmpty() || mainModel.effort != null) {
                                     PlusRow(
-                                        MikaIcons.Leaf, stringResource(R.string.chat_thinking_switch), null,
+                                        MikaIcons.Leaf, "Native thinking", null,
                                         onClick = onThinking, tag = "plus-thinking",
                                         trailing = {
                                             Text(thinkingLevelText(mainModel), Modifier.widthIn(max = 160.dp), style = MikaType.Caption,

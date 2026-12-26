@@ -35,12 +35,11 @@ internal fun OpenCodeModelsSection(
         ListRow(
             MikaIcons.Spark,
             stringResource(R.string.opencode_models_title),
-            subtitle = stringResource(R.string.opencode_models_row_subtitle),
+            subtitle = selectedId,
             first = true,
             onClick = onOpen,
             modifier = Modifier.testTag("models-opencode"),
         ) {
-            RowValue(OpenCodeFreeModels.label(selectedId))
             RowChevron()
         }
     }
@@ -64,6 +63,15 @@ internal fun OpenCodeModelsPickerScreen(
             Modifier.padding(bottom = 12.dp).testTag("opencode-models-preview"),
             tone = TileTone.Warn,
         )
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val custom = com.wangzan101.mika.smart.engine.EngineState.customId(context)
+        if (custom != null) GroupCard {
+            RadioRow(title = custom, subtitle = "Custom provider", first = true,
+                selected = selectedId == "nusa-custom/$custom", onClick = {
+                    com.wangzan101.mika.smart.engine.EngineState.selectCustom(context, custom)
+                    onBack()
+                })
+        }
         GroupCard(Modifier.testTag("opencode-models-list")) {
             OpenCodeFreeModels.all.forEachIndexed { i, model ->
                 RadioRow(

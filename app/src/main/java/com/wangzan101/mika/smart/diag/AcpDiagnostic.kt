@@ -249,11 +249,11 @@ class AcpDiagnosticClient(
             }
             val allow = runCatching { decider(params) }.getOrDefault(false)
             val options = (params as? JsonObject)?.get("options") as? JsonArray
-            val wanted = if (allow) listOf("allow_once", "allow_always") else listOf("reject_once", "reject_always")
+            val wanted = if (allow) "allow_once" else "reject_once"
             val optionId = options?.firstNotNullOfOrNull { el ->
                 val o = el as? JsonObject ?: return@firstNotNullOfOrNull null
                 val kind = (o["kind"] as? JsonPrimitive)?.contentOrNull
-                if (kind in wanted) (o["optionId"] as? JsonPrimitive)?.contentOrNull else null
+                if (kind == wanted) (o["optionId"] as? JsonPrimitive)?.contentOrNull else null
             }
             sendRaw(buildJsonObject {
                 put("jsonrpc", "2.0")
@@ -369,14 +369,19 @@ object AcpResultParser {
                 val current = (o["currentValue"] as? JsonPrimitive)?.contentOrNull
                 val opts = mutableListOf<Pair<String, String>>()
                 val optionArr = o["options"] as? JsonArray
-                if (optionArr != null) {
-                    for (optEl in optionArr) {
-                        val opt = optEl as? JsonObject ?: continue
+                fun readOptions(entries: JsonArray) {
+                    for (entry in entries) {
+                        val opt = entry as? JsonObject ?: continue
+                        val group = opt["options"] as? JsonArray
+                        if (group != null) {
+                            readOptions(group)
+                            continue
+                        }
                         val value = (opt["value"] as? JsonPrimitive)?.contentOrNull ?: continue
-                        val label = (opt["name"] as? JsonPrimitive)?.contentOrNull ?: value
-                        opts += value to label
+                        opts += value to ((opt["name"] as? JsonPrimitive)?.contentOrNull ?: value)
                     }
                 }
+                optionArr?.let(::readOptions)
                 // modes may appear as a legacy `modes` object, not configOptions; parsed separately by controller if needed.
                 options += AcpConfigOption(id, name, current, opts)
             }
@@ -412,7 +417,7 @@ object AcpResultParser {
         // user_message_chunk echoes our prompt and agent_thought_chunk is reasoning; counting
         // either would fake a real reply (Gate B passes on real text only).
         val kind = (update["sessionUpdate"] as? JsonPrimitive)?.contentOrNull
-        if (kind != null && kind != "agent_message_chunk") return ""
+        if (kind != "agent_message_chunk") return ""
         val content = update["content"] as? JsonObject ?: return ""
         val type = (content["type"] as? JsonPrimitive)?.contentOrNull
         if (type != null && type != "text") return ""

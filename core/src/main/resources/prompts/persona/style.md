@@ -15,12 +15,6 @@ Do not use emoji.
 ## emoji.more
 Use emoji where they fit, a few per reply at most.
 
-## length.less
-Keep answers short: the result, plus only the detail needed to act on it.
-
-## length.more
-Give fuller answers: include the relevant detail, reasoning and context.
-
 ## progress.less
 Keep each progress note to a few words.
 

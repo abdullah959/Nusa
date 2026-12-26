@@ -36,6 +36,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -67,10 +70,9 @@ import com.wangzan101.mika.settings.Prerequisites
 import com.wangzan101.mika.settings.RecommendedTask
 import com.wangzan101.mika.settings.TaskTemplate
 import com.wangzan101.mika.settings.RecommendedTaskStore
-import com.wangzan101.mika.smart.OpenCodeFreeModels
 import com.wangzan101.mika.smart.engine.EngineMode
 import com.wangzan101.mika.smart.engine.EngineModeStore
-import com.wangzan101.mika.smart.SmartModelSource
+import com.wangzan101.mika.smart.engine.EngineState
 import com.wangzan101.mika.smart.SmartModelStore
 import com.wangzan101.mika.ui.components.ActionSheet
 import com.wangzan101.mika.ui.components.SheetAction
@@ -167,10 +169,16 @@ fun ChatScreen(
     var answerLength by remember(ui.conversationId) {
         mutableStateOf(AnswerLengthStore.get(appContext, ui.conversationId))
     }
-    // OpenCode main engine: Plan/Code mode pill above the composer; no on/off toggle.
+    // The composer and engine share the same persisted model selection.
     var engineMode by remember { mutableStateOf(EngineModeStore.get(appContext)) }
     var showEngineSheet by rememberSaveable { mutableStateOf(false) }
-    var engineModelConfig by remember { mutableStateOf(SmartModelStore.get(appContext)) }
+    val revision by EngineState.revision.collectAsState()
+    val engineId = remember(revision) { runCatching { EngineState.selected(appContext) }.getOrDefault("Provider unavailable") }
+    val engineLabel = EngineState.label(engineId)
+    val levels = remember(revision) { EngineState.options(appContext, engineId) }
+    val effort = remember(revision) { EngineState.effort(appContext, engineId) }
+    var showEffort by rememberSaveable { mutableStateOf(false) }
+    var showWork by rememberSaveable { mutableStateOf(false) }
     var showEngineModelSheet by rememberSaveable { mutableStateOf(false) }
     val projects by vm.projects.collectAsState()
     val currentProject = remember(projects, ui.projectId) { ui.projectId?.let { pid -> projects.firstOrNull { it.id == pid } } }
@@ -191,6 +199,7 @@ fun ChatScreen(
     val live by frames.collectAsState()
     val webLive by webOpen.collectAsState()
     val pipInputLive by pipInput.collectAsState()
+    val pipAudio by pipSoundOn.collectAsState()
     // 任务一结束虚拟屏就释放了;完成时小窗还要停留几秒打勾,继续显示最后一帧
     var lastFrame by remember { mutableStateOf<Bitmap?>(null) }
     var lastFrameWasWeb by remember { mutableStateOf(false) }
@@ -527,7 +536,11 @@ fun ChatScreen(
                         Row(Modifier.clip(TopBarShape).clickable(role = Role.Button, onClickLabel = stringResource(R.string.chat_usage_title)) { showUsage = true }
                             .testTag("chat-usage-title").height(MikaSize.IconButton + 4.dp).padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(ChatCopy.APP_TITLE, style = MikaType.Title.copy(fontWeight = WordmarkWeight), color = c.ink, maxLines = 1)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(ChatCopy.APP_TITLE, style = MikaType.BodyStrong.copy(fontWeight = WordmarkWeight), color = c.ink, maxLines = 1)
+                                Text(engineLabel, Modifier.widthIn(max = 96.dp).horizontalScroll(rememberScrollState()),
+                                    style = MikaType.Micro, color = c.ink2, softWrap = false)
+                            }
                         }
                     }
                     GlassSurface(haze = haze, modifier = Modifier.align(Alignment.CenterEnd), shape = TopBarShape) {
@@ -641,12 +654,12 @@ fun ChatScreen(
                 AnswerLengthStore.set(appContext, ui.conversationId, length)
             },
             engineMode = engineMode,
-            onEngineModeToggle = {
-                engineMode = if (engineMode == EngineMode.Plan) EngineMode.Code else EngineMode.Plan
-                EngineModeStore.set(appContext, engineMode)
-            },
-            showThinking = true,
-            onThinking = { showThinking = true },
+            onEngineModeToggle = { showEngineSheet = true },
+            engineLabel = engineLabel,
+            onEngineModel = { showEngineModelSheet = true },
+            thinkingLabel = engineThinkingLabel(levels, effort),
+            onThinking = { showEffort = true },
+            onWork = { showWork = true },
         )
 
         val composerBottomDp = with(density) { composerHeight.toDp() }
@@ -684,22 +697,13 @@ fun ChatScreen(
             )
         }
         if (showEngineSheet) {
-            val engineModelSummary = when (engineModelConfig.source) {
-                SmartModelSource.ChatMain -> stringResource(
-                    R.string.engine_model_chat_summary,
-                    ui.mainModel.label ?: stringResource(R.string.engine_model_none),
-                )
-                SmartModelSource.OpenCodeFree -> stringResource(
-                    R.string.engine_model_free_summary,
-                    OpenCodeFreeModels.label(engineModelConfig.openCodeModelId),
-                )
-            }
             EngineModeSheet(
                 mode = engineMode,
-                modelSummary = engineModelSummary,
+                modelSummary = engineLabel,
                 onMode = { mode ->
                     engineMode = mode
                     EngineModeStore.set(appContext, mode)
+                    showEngineSheet = false
                 },
                 onModel = { showEngineSheet = false; showEngineModelSheet = true },
                 onDismiss = { showEngineSheet = false },
@@ -707,21 +711,19 @@ fun ChatScreen(
         }
         if (showEngineModelSheet) {
             EngineModelSheet(
-                config = engineModelConfig,
-                chatModelLabel = ui.mainModel.label,
-                onPickFree = { id ->
-                    SmartModelStore.setOpenCodeFree(appContext, id)
-                    engineModelConfig = SmartModelStore.get(appContext)
-                },
-                onPickChatMain = {
-                    SmartModelStore.setChatMain(appContext)
-                    engineModelConfig = SmartModelStore.get(appContext)
-                },
-                onChangeChatModel = { showEngineModelSheet = false; showMainModel = true },
+                selected = engineId,
+                custom = EngineState.customId(appContext),
+                onPickFree = { SmartModelStore.setOpenCodeFree(appContext, it) },
+                onPickCustom = { EngineState.selectCustom(appContext, it) },
                 onManageProviders = { showEngineModelSheet = false; openSettings() },
                 onDismiss = { showEngineModelSheet = false },
             )
         }
+        if (showEffort) EngineEffortSheet(engineLabel, levels, effort, {
+            EngineState.choose(appContext, engineId, it)
+            showEffort = false
+        }) { showEffort = false }
+        if (showWork) EngineWorkSheet(ui.conversationId, engineLabel, engineMode) { showWork = false }
         if (showThinking) {
             ThinkingLevelDialog(ui = ui.mainModel, onPick = vm::chooseReasoningEffort, onDismiss = { showThinking = false })
         }
@@ -795,7 +797,7 @@ fun ChatScreen(
             frame = frame,
             webContent = webContent,
             pipInput = pipInputLive,
-            soundOn = pipSoundOn.collectAsState().value,
+            soundOn = pipAudio,
             reduceMotion = reduceMotion,
             topInset = topHeight.toFloat(),
             bottomInset = composerHeight.toFloat(),

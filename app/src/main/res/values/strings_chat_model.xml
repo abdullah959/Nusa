@@ -11,7 +11,6 @@
     <string name="chat_model_switch">Change model</string>
     <string name="chat_model_reset">Use default</string>
     <string name="chat_thinking_switch">Thinking effort</string>
-    <string name="chat_thinking_pill" translatable="false">Thinking · %1$s</string>
     <string name="chat_thinking_title">Thinking effort for this chat</string>
     <string name="chat_thinking_note">Applies to the next task in this chat. Default follows the main model\'s effort in Settings.</string>
 </resources>

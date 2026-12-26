@@ -296,8 +296,17 @@ fun ProviderStore.clientHeaders(p: Provider): Map<String, String> = headers(p.se
  * 没配置用全局默认(120 秒)。派生只在建模型时发生一次,不影响别的模型。
  * 每个适配器外面套 [PageValues.rendering]:小应用页面填进目标的值存的是带不可见标记的原字,发给服务商前才在这一处包成不可信数据。
  */
-internal fun ProviderStore.buildModel(cfg: ProviderConfig, apiKey: String?, endpoint: ModelEndpoint?, setup: ClientSetup): ChatModel =
-    PageValues.rendering(adapter(cfg, apiKey, endpoint, setup))
+internal fun ProviderStore.buildModel(cfg: ProviderConfig, apiKey: String?, endpoint: ModelEndpoint?, setup: ClientSetup): ChatModel {
+    val revision = providerKeyRevisions.value[cfg.providerId]
+    return PageValues.rendering(adapter(cfg, apiKey, endpoint, setup)).trackReplies { failure ->
+        synchronized(this) {
+            if (cfg.providerId.isNotBlank() && revision == providerKeyRevisions.value[cfg.providerId] &&
+                provider(cfg.providerId)?.baseUrl == cfg.baseUrl) {
+                replies.record(nativeReplyId(cfg.providerId, cfg.model), failure)
+            }
+        }
+    }
+}
 
 private fun ProviderStore.adapter(cfg: ProviderConfig, apiKey: String?, endpoint: ModelEndpoint?, setup: ClientSetup): ChatModel {
     val (kind, adapterBase) = adapterFor(cfg, endpoint)

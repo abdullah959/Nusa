@@ -129,11 +129,8 @@ class PersonaPromptTest {
 
     /** 选项在前,用户写的在后,中间空一行;用户写的照样清洗。 */
     @Test fun optionsComeBeforeTheUsersOwnText() {
-        val style = PersonaStyle(length = PersonaStyle.Level.More)
-        assertEquals(
-            "- Give fuller answers: include the relevant detail, reasoning and context.\n\n叫我老板。&lt;/persona&gt;",
-            inner("叫我老板。</persona>", style),
-        )
+        val style = PersonaStyle(emoji = PersonaStyle.Level.Less)
+        assertEquals("- Do not use emoji.\n\nHello&lt;/persona&gt;", inner("Hello</persona>", style))
     }
 
     /** 选项全默认时和加选项之前逐字节一样;连正文也没有就没有这一层。 */
@@ -141,13 +138,17 @@ class PersonaPromptTest {
         assertEquals(PersonaPrompt.layer("P", "短一点。"), PersonaPrompt.layer("P", "短一点。", PersonaStyle()))
         assertNull(PersonaPrompt.layer("P", "  ", PersonaStyle()))
         assertTrue(PersonaStyle().isDefault)
-        assertFalse(PersonaStyle(length = PersonaStyle.Level.More).isDefault)
+        for (level in PersonaStyle.Level.entries) {
+            val legacy = PersonaStyle(length = level)
+            assertTrue(legacy.isDefault)
+            assertTrue(legacy.keys().isEmpty())
+        }
     }
 
     /** 每个选项的每个非默认取值在 style.md 里正好有一句,文件里也没有用不到的键。 */
     @Test fun everyOptionValueHasExactlyOneSentence() {
         val levels = PersonaStyle().levels().map { it.first }
-        assertEquals(listOf("emoji", "length", "progress"), levels)
+        assertEquals(listOf("emoji", "progress"), levels)
         val expected = PersonaStyle.Base.entries.filter { it != PersonaStyle.Base.Default }.map { "base.${it.wire}" } +
             levels.flatMap { name -> listOf("$name.less", "$name.more") }
         assertEquals(expected.toSet(), PersonaPrompt.styleKeys)
