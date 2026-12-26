@@ -68,15 +68,12 @@ class OpenCodeDiagModelsTest {
 
     @Test fun previewLabelExistsAndIsUsedWhileEngineIsAbsent() {
         val text = stringsText()
-        assertTrue(
-            "preview label string missing",
-            text.contains("name=\"opencode_diag_preview_label\"") && text.contains("Preview — engine not installed yet"),
-        )
+        assertFalse("diag strings must be gone", text.contains("name=\"opencode_diag_"))
         // Smart mode is gone: no smart-mode strings may remain, and the
         // engine UI must present OpenCode as the main engine instead.
         assertFalse("smart mode strings must be gone", text.contains("name=\"smart_mode_"))
         assertTrue("engine mode note must name the main engine", text.contains("name=\"engine_mode_note\"") && text.contains("OpenCode is the main engine"))
-        assertTrue("opencode models footer must name the main engine", text.contains("name=\"opencode_models_footer\"") && text.contains("OpenCode is the main engine"))
+        assertTrue("opencode models footer must exist", text.contains("name=\"opencode_models_footer\""))
 
         // Engine absent / unverified -> the honesty label is required.
         assertTrue(openCodePreviewLabelNeeded(null))

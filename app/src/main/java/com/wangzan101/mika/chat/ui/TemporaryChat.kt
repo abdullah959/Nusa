@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -17,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.wangzan101.mika.core.agent.Turn
 import com.wangzan101.mika.smart.engine.EngineChatController
 import com.wangzan101.mika.smart.engine.EngineUnavailable
+import com.wangzan101.mika.ui.components.MikaTextField
 import com.wangzan101.mika.ui.theme.MikaTheme
 import com.wangzan101.mika.ui.theme.MikaType
 import kotlinx.coroutines.CancellationException
@@ -53,7 +53,7 @@ internal fun TemporaryChat(onClose: () -> Unit) {
             }
         }
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(draft, { draft = it }, Modifier.weight(1f), maxLines = 4, label = { Text("Message") })
+            MikaTextField(draft, { draft = it }, Modifier.weight(1f), maxLines = 4, label = { Text("Message") })
             TextButton(enabled = !busy && draft.isNotBlank(), onClick = {
                 val message = draft.trim()
                 draft = ""

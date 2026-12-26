@@ -365,5 +365,5 @@
     <string name="engine_model_chat_summary" translatable="false">Chat main · %1$s</string>
     <string name="engine_mode_note" translatable="false">OpenCode is the main engine. Plan is read-only; Code can edit and run tools in the workspace. Phone tasks stay with Nusa native tools.</string>
     <string name="opencode_models_footer" translatable="false">OpenCode provides the chat model picker. Model availability depends on the installed runtime.</string>
-    <string name="chat_temporary">Temporary chat</string>
+    <string name="chat_temporary" translatable="false">Temporary chat</string>
 </resources>
