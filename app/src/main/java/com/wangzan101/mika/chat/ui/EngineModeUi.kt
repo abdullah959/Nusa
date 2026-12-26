@@ -138,6 +138,7 @@ internal fun EngineModeSheet(
 @Composable
 internal fun EngineModelSheet(
     selected: String,
+    freeAvailable: (String) -> Boolean,
     custom: String?,
     onPickFree: (String) -> Unit,
     onPickCustom: (String) -> Unit,
@@ -170,7 +171,7 @@ internal fun EngineModelSheet(
                         color = c.ink3,
                     )
                 }
-                items(OpenCodeFreeModels.all, key = { it.id }) { model ->
+                items(OpenCodeFreeModels.all.filter { freeAvailable(it.id) }, key = { it.id }) { model ->
                     RadioRow(
                         title = model.label,
                         subtitle = model.id,
@@ -187,7 +188,7 @@ internal fun EngineModelSheet(
                     ListRow(
                         MikaIcons.Gear,
                         stringResource(R.string.engine_model_manage_providers),
-                        subtitle = "Manage models and OpenCode diagnostics",
+                        subtitle = "Manage provider connections",
                         onClick = onManageProviders,
                         modifier = Modifier.testTag("engine-model-manage-providers"),
                     )
@@ -206,64 +207,6 @@ internal fun EngineEffortSheet(model: String, levels: List<String>, current: Str
         LazyColumn(Modifier.navigationBarsPadding()) {
             items(levels) { level ->
                 RadioRow(title = level, subtitle = "", selected = current == level, onClick = { pick(level) })
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun EngineWorkSheet(chat: String?, model: String, mode: EngineMode, dismiss: () -> Unit) {
-    val c = MikaTheme.colors
-    val app = LocalContext.current.applicationContext as? MikaApp
-    val scope = rememberCoroutineScope()
-    val latest by EngineState.work.collectAsState()
-    val work = chat?.let { latest[it] }
-    val store = app?.mcpServers
-    val serverFlow = remember(store) { store?.servers ?: kotlinx.coroutines.flow.MutableStateFlow(null) }
-    val servers by serverFlow.collectAsState()
-    val context = if (work?.used != null && work.size != null && work.size > 0) {
-        "%.1f%% · %d / %d tokens".format(100.0 * work.used / work.size, work.used, work.size)
-    } else "Unknown"
-    MikaSheet(onDismissRequest = dismiss) {
-        LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item {
-                Text("Work status", style = MikaType.Title, color = c.ink)
-                Text(model + " · " + mode.label, style = MikaType.Body, color = c.ink2)
-                if (work != null) Text("Latest turn · " + EngineState.label(work.model) + " · " + work.mode.label,
-                    style = MikaType.Caption, color = c.ink3)
-                work?.failure?.let { Text(it, style = MikaType.Caption, color = c.warn) }
-            }
-            item {
-                Column(Modifier.fillMaxWidth().background(c.neutralSoft, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-                    .padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Context · $context", style = MikaType.BodyStrong, color = c.ink)
-                    Text("Prompt cache · " + (work?.cached?.let { "$it tokens read" } ?: "Unknown"), style = MikaType.Body, color = c.ink2)
-                    Text("Context sources", style = MikaType.BodyStrong, color = c.ink)
-                    Text(if (work == null) "No session data" else "Instructions and request · " + work.history +
-                        " prior turns added · " + work.skills + " available skills. Token breakdown unknown.", style = MikaType.Caption, color = c.ink2)
-                }
-            }
-            item {
-                Text("Turn stats", style = MikaType.BodyStrong, color = c.ink)
-                Text(if (work == null) "No recent engine turn" else "Input " + (work.input ?: "—") + " · Output " +
-                    (work.output ?: "—") + " · Tools " + work.tools + " · " + (work.elapsed?.let { "$it ms" } ?: "Running"),
-                    style = MikaType.Body, color = c.ink2)
-            }
-            item { Text("Subagents · Unknown", style = MikaType.Body, color = c.ink2) }
-            item {
-                Text("MCP servers · " + (servers?.let { list -> list.count { it.enabled }.toString() + " of " + list.size + " on" } ?: "Unknown"),
-                    style = MikaType.BodyStrong, color = c.ink)
-                Text("Native tools only. OpenCode has no MCP bridge yet.", style = MikaType.Caption, color = c.ink3)
-            }
-            if (store != null) items(servers.orEmpty(), key = { it.id }) { server ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(server.name, Modifier.weight(1f), style = MikaType.Body, color = c.ink)
-                    Switch(checked = server.enabled, onCheckedChange = { enabled ->
-                        scope.launch(Dispatchers.IO) { store.setEnabled(server.id, enabled) }
-                    })
-                }
             }
         }
     }

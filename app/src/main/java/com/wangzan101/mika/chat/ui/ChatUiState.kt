@@ -35,7 +35,12 @@ enum class StepState { Ok, Run, Wait, Dim }
  * 执行过程里的一行,来自实际做过的事(运行事件里的活动):[title] 是做了什么(读取类合并成「看了微信的聊天列表」),
  * [reason] 是模型给那一步写的用意(没写时为空),[subtitle] 是没成功时的说明,平时为空。
  */
-data class StepRow(val step: Int, val title: String, val subtitle: String, val state: StepState, val reason: String = "", val callId: String = "") {
+data class StepRow(
+    val step: Int, val title: String, val subtitle: String, val state: StepState, val reason: String = "", val callId: String = "",
+    val kind: String? = null, val toolName: String? = null, val detail: String? = null,
+    val startedAtMs: Long? = null, val endedAtMs: Long? = null, val outputPreview: String? = null,
+    val addedFiles: Int? = null, val removedFiles: Int? = null,
+) {
     /** 这一步在界面上的说法:模型自己的话,没有时用工具的说法。 */
     val text: String get() = if (shouldHideRawReason(reason)) title else reason.ifEmpty { title }
 

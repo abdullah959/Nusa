@@ -504,8 +504,15 @@ internal class DeskChatOps(
                     step = ex.steps.firstOrNull { it.callId == step.callId }?.step ?: (ex.steps.size + 1),
                     title = step.title,
                     subtitle = step.subtitle.orEmpty(),
-                    state = if (step.failed) StepState.Dim else StepState.Run,
+                    state = if (step.failed) StepState.Dim else if (step.endedAtMs != null) StepState.Ok else StepState.Run,
                     callId = step.callId,
+                    kind = step.kind,
+                    toolName = step.toolName,
+                    detail = step.detail,
+                    startedAtMs = step.startedAtMs,
+                    endedAtMs = step.endedAtMs,
+                    outputPreview = step.outputPreview,
+                    addedFiles = step.addedFiles, removedFiles = step.removedFiles,
                 )
                 val i = ex.steps.indexOfFirst { it.callId == step.callId }
                 ex.copy(steps = if (i >= 0) ex.steps.toMutableList().also { it[i] = row } else ex.steps + row)

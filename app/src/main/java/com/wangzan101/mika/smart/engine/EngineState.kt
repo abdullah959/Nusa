@@ -38,6 +38,11 @@ internal object EngineState {
         val next = (work.value - value.chat) + (value.chat to value)
         work.value = if (next.size > 32) next - next.keys.first() else next
     }
+    private val rejectedModels = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    fun modelAvailable(id: String) = id !in rejectedModels
+    fun rejectModel(id: String) {
+        if (rejectedModels.add(id)) revision.value++
+    }
     val revision = MutableStateFlow(0L)
     private fun prefs(app: Context) = app.getSharedPreferences(SmartModelStore.PREFS, Context.MODE_PRIVATE)
     fun customId(app: Context): String? {

@@ -13,12 +13,33 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 
-class EngineUnavailable(message: String) : Exception(message)
+class EngineUnavailable(message: String, internal val freeAlternative: String? = null) : Exception(message)
 
 internal const val PROMPT_TIMEOUT_MS = 600_000L
 
 internal fun canFallback(mode: EngineMode, replied: Boolean, tools: Int) =
     mode == EngineMode.Code && !replied && tools == 0
+
+internal fun temporaryConversationIsPersistent() = false
+
+internal fun engineInstructions(skills: Map<String, ByteArray>): String = buildString {
+    appendLine("# Nusa engine instructions")
+    appendLine("Reply helpfully in the user's language. Give a clear, polished answer with useful structure and restrained emphasis.")
+    appendLine("Use native file read, search, and glob tools before shell. Combine related shell work into one clear command when practical.")
+    appendLine("Do not repeat database or environment probes. If token or session usage is absent from engine state, say it is unknown.")
+    appendLine("Phone actions are unavailable to this engine. Never claim to have performed them.")
+    appendLine("Active skills are synchronized into this config directory. Their contents are the source of skill instructions.")
+    appendLine("Active skill files: ${skills.keys.count { it.substringAfter('/') == "SKILL.md" }}")
+}
+
+internal fun writeEngineInstructions(home: File, skills: Map<String, ByteArray>) {
+    val file = File(home, "AGENTS.md")
+    val contents = engineInstructions(skills)
+    if (!file.isFile || file.readText() != contents) {
+        file.parentFile?.mkdirs()
+        file.writeText(contents)
+    }
+}
 
 /** One consumer owns all callbacks, including the last chunk and updates before an RPC error. */
 internal suspend fun <T> streamTurn(
@@ -113,4 +134,13 @@ internal suspend fun AcpSessionSummary.selectOption(
     val updated = AcpResultParser.parseSession(response)
     if (updated.option(key)?.currentValue != value) throw EngineSelectionError("Engine did not confirm $key")
     return updated.copy(sessionId = sessionId)
+}
+
+internal fun reportedHttpStatus(error: com.wangzan101.mika.smart.diag.AcpRemoteError): Int? {
+    val data = runCatching { kotlinx.serialization.json.Json.parseToJsonElement(error.dataJson.orEmpty())
+        as? kotlinx.serialization.json.JsonObject }.getOrNull()
+    return sequenceOf("httpStatus", "statusCode").mapNotNull { key ->
+        (data?.get(key) as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull()
+    }.firstOrNull { it in 400..599 } ?: Regex("""(?i)\bHTTP(?:/\d(?:\.\d)?)?\s+([45]\d{2})\b""")
+        .find(error.rpcMessage)?.groupValues?.get(1)?.toIntOrNull()
 }

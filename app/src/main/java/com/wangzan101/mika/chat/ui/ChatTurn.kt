@@ -114,10 +114,11 @@ internal fun LazyListScope.exchange(
     taskTitle: String = "",
     /** 用户的话要在气泡里写「经 …」时那个 AI 的名字(见 [viaShown]);不写为 null。 */
     via: String? = null,
+    onRetry: (String) -> Unit = {},
 ) {
     // 前台的一轮:用户的话、前台回的话、派出的每件事一张卡片
     if (ex.deskReply != null) {
-        deskExchange(index, ex, conversationId, reduceMotion, highlightKey, gapAbove, vm, deskCards, onTaskDetail, via)
+        deskExchange(index, ex, conversationId, reduceMotion, highlightKey, gapAbove, vm, deskCards, onTaskDetail, via, onRetry)
         return
     }
     // 没经前台直接开跑的一轮:和前台的事同一种样子(气泡、任务卡片、回话)

@@ -101,9 +101,7 @@ internal fun ChatPlusSheet(
     selected: List<PendingAttachment>,
     /** 设备支持运行环境、能附图片和文件;不支持时第一块只留剪贴板,下面一句说明,也没有「手机文件」。 */
     canAttach: Boolean = true,
-    /** 第二块第一行「换模型」:右边写当前用的模型;没配模型时这一行不出现。 */
     mainModel: MainModelUi = MainModelUi(),
-    onMainModel: () -> Unit = {},
     /** 「换模型」下面一行「思考程度」:当前主模型有思考档位时才出现。 */
     onThinking: () -> Unit = {},
     onDismiss: () -> Unit,
@@ -176,33 +174,17 @@ internal fun ChatPlusSheet(
                         // 第二块:这一轮怎么做、存下来的拿来再用。和设置页一样的列表
                         MikaCard {
                             var first = true
-                            if (mainModel.available) {
+                            if (mainModel.efforts.isNotEmpty() || mainModel.effort != null) {
                                 PlusRow(
-                                    MikaIcons.Spark, "Native model", null, first = true,
-                                    onClick = onMainModel, tag = "plus-model",
+                                    MikaIcons.Leaf, "Native thinking", null, first = first,
+                                    onClick = onThinking, tag = "plus-thinking",
                                     trailing = {
-                                        val current = when {
-                                            mainModel.override == null && !mainModel.fallback ->
-                                                stringResource(R.string.chat_model_chip_follow) + (mainModel.label?.let { " · $it" } ?: "")
-                                            else -> mainModel.label.orEmpty()
-                                        }
-                                        Text(current, Modifier.widthIn(max = 160.dp), style = MikaType.Caption,
-                                            color = if (mainModel.fallback) c.warn else c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(thinkingLevelText(mainModel), Modifier.widthIn(max = 160.dp), style = MikaType.Caption,
+                                            color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         RowChevron()
                                     },
                                 )
                                 first = false
-                                if (mainModel.efforts.isNotEmpty() || mainModel.effort != null) {
-                                    PlusRow(
-                                        MikaIcons.Leaf, "Native thinking", null,
-                                        onClick = onThinking, tag = "plus-thinking",
-                                        trailing = {
-                                            Text(thinkingLevelText(mainModel), Modifier.widthIn(max = 160.dp), style = MikaType.Caption,
-                                                color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            RowChevron()
-                                        },
-                                    )
-                                }
                             }
                             onTeach?.let { teach ->
                                 PlusRow(MikaIcons.Hand, stringResource(R.string.teach_menu), stringResource(R.string.plus_sub_teach), first = first, onClick = teach, tag = "plus-teach")

@@ -106,7 +106,7 @@ fun MikaSwitch(
     val pressed by interactionSource.collectIsPressedAsState()
     val position by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
-        animationSpec = if (reduce) snap() else spring(dampingRatio = 0.86f, stiffness = 500f),
+        animationSpec = if (reduce) snap() else spring(dampingRatio = 0.58f, stiffness = 500f),
         label = "switch",
     )
     val thumbStretch by animateFloatAsState(

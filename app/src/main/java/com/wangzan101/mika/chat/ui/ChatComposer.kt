@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -118,9 +119,6 @@ internal fun Composer(
     editing: EditingMessage? = null,
     onCancelEdit: () -> Unit = {},
     /** 这个对话单独选了模型时「＋」旁的小标签;用默认模型时不显示。 */
-    mainModel: MainModelUi = MainModelUi(),
-    onMainModel: () -> Unit = {},
-    onResetMainModel: () -> Unit = {},
     editRequest: Int = 0,
     /** 输入栏后面那层内容的画面;为 null 时输入栏不做模糊、用不透明底。 */
     haze: HazeState? = null,
@@ -156,9 +154,9 @@ internal fun Composer(
     engineMode: com.wangzan101.mika.smart.engine.EngineMode = com.wangzan101.mika.smart.engine.EngineMode.Code,
     onEngineModeToggle: (() -> Unit)? = null,
     engineLabel: String = "",
+    contextPercent: Int? = null,
     thinkingLabel: String? = null,
     onEngineModel: () -> Unit = {},
-    onWork: () -> Unit = {},
     /** Opens the thinking-effort picker for this chat. */
     onThinking: () -> Unit = {},
 ) {
@@ -252,13 +250,10 @@ internal fun Composer(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     onAnswerLength?.let { AnswerLengthControl(answerLength, it) }
-                    if (onEngineModeToggle != null) {
-                        Row(Modifier.clip(CircleShape).background(c.neutralSoft).clickable(onClick = onWork)
-                            .padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(MikaIcons.Chart, null, Modifier.size(14.dp), tint = c.accent)
-                            Text("Work status", style = MikaType.Caption, color = c.ink2)
-                        }
+                    androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                    contextPercent?.let { percent ->
+                        Text("$percent% context", Modifier.clip(CircleShape).background(c.neutralSoft)
+                            .padding(horizontal = 10.dp, vertical = 5.dp), color = c.ink2, style = MikaType.Caption)
                     }
                 }
             }
@@ -269,13 +264,12 @@ internal fun Composer(
             }
             Box(Modifier.fillMaxWidth()) {
             // 实底卡片:半透明玻璃在两行身后衬的底不一致会显出两个色,输入栏不走高斯模糊
-            GlassBar(Modifier.fillMaxWidth().keepsKeyboard()) {
+            GlassBar(Modifier.fillMaxWidth().keepsKeyboard(), haze = haze, shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)) {
                 val canSend = if (editing != null) EditableMessageParts.canSave(editing.originalGoal, text)
                 else AttachTray.canSend(text, attachments, importing)
                 // 空着(没点进去、没字、也没附件引用这些)时一行:＋ / 提示 / 话筒 / 发送;点进去或有字变两行:
                 // 第一行纯输入,第二行按钮,字再多按钮排布也不动。同一个输入框只挪位置,切换时不丢焦点
-                val chipShown = mainModel.available && mainModel.label != null && (mainModel.override != null || mainModel.fallback)
-                val oneLine = onEngineModeToggle == null && !fieldFocused && text.isEmpty() && attachments.isEmpty() && quote == null && editing == null && !chipShown
+                val oneLine = onEngineModeToggle == null && !fieldFocused && text.isEmpty() && attachments.isEmpty() && quote == null && editing == null
                 ComposerLayout(oneLine, reduceMotion, Modifier.weight(1f)) {
                     Box(Modifier.fillMaxWidth()) {
                         val converting = vState is HoldToTalk.State.Converting
@@ -325,7 +319,6 @@ internal fun Composer(
                                 Icon(MikaIcons.Plus, label, Modifier.size(20.dp), tint = c.ink)
                             }
                         }
-                        if (onEngineModeToggle == null) MainModelChip(mainModel, onClick = onMainModel, onReset = onResetMainModel, Modifier.padding(start = 2.dp))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // 话筒常驻:按住才听,点一下提示按住(引擎不可用则直接弹说明页);键盘出来以后长按输入框留给系统选字
@@ -367,14 +360,20 @@ internal fun Composer(
             }
             onEngineModeToggle?.let { openMode ->
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("$engineLabel ▾", Modifier.weight(1f).clickable(onClick = onEngineModel).padding(6.dp),
+                    horizontalArrangement = Arrangement.Center) {
+                    Text("$engineLabel ▾", Modifier.widthIn(max = 124.dp).clickable(onClick = onEngineModel).padding(6.dp),
                         color = c.ink, style = MikaType.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     thinkingLabel?.let { label ->
+                        Text("/", color = c.ink3, style = MikaType.Caption)
                         Text("$label ▾", Modifier.clickable(onClick = onThinking).padding(6.dp),
                             color = c.ink2, style = MikaType.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    EngineModePill(engineMode, openMode)
+                    Text("/", color = c.ink3, style = MikaType.Caption)
+                    Icon(MikaIcons.Shield, "Mode and tool permissions", Modifier.size(13.dp)
+                        .clip(CircleShape).clickable(onClickLabel = "Open mode and tool permissions", onClick = openMode),
+                        tint = c.accent)
+                    Text(if (engineMode == com.wangzan101.mika.smart.engine.EngineMode.Plan) "Plan ▾" else "Build ▾",
+                        Modifier.clickable(onClick = openMode).padding(6.dp), color = c.accent, style = MikaType.Caption)
                 }
             }
             if (vh != null) VoiceSheetHost(vh, onPickSpeech, onOpenVoicePacks)

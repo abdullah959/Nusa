@@ -337,66 +337,12 @@
     <string name="chat_source_via">via %1$s</string>
     <string name="chat_source_channel">From a channel</string>
     <string name="chat_source_trigger">Scheduled task</string>
-    <string name="opencode_diag_provider_model" translatable="false">Model ID</string>
-    <string name="opencode_diag_stop_button" translatable="false">Stop and verify clean exit</string>
-    <string name="opencode_diag_report_preview" translatable="false">Gate report preview</string>
-    <string name="opencode_diag_provider_hint" translatable="false">Saved encrypted with Android Keystore. The key is sent only as env NUSA_OC_CUSTOM_API_KEY and never displayed in reports. Sandbox shell children can read the process env — prototype only.</string>
-    <string name="opencode_diag_entry_subtitle" translatable="false">Install runtime, ACP handshake, test prompts, gate report</string>
-    <string name="opencode_diag_prompt_own_button" translatable="false">Run test prompt (my provider)</string>
     <string name="chat_took" translatable="false">Took %1$s</string>
-    <string name="opencode_diag_provider_output" translatable="false">Max output tokens</string>
     <string name="opencode_models_hint" translatable="false">OpenCode\'s free models work without an API key. Pick the one the OpenCode main engine should use.</string>
-    <string name="opencode_diag_version_result" translatable="false">Version check</string>
-    <string name="opencode_diag_prompt_free_button" translatable="false">Run test prompt (free models, rotation)</string>
-    <string name="opencode_diag_runtime_missing" translatable="false">Runtime not installed or failed verification</string>
-    <string name="opencode_diag_proc_result" translatable="false">Jail /proc visibility (ls /proc)</string>
-    <string name="opencode_diag_runtime_checking" translatable="false">Checking installed runtime…</string>
-    <string name="opencode_diag_engine_note" translatable="false">The free test (Gate B1) rotates through the live free models OpenCode lists, starting with Muse Ember, until one replies. The 60 s idle RAM check needs a running ACP engine. Stop cancels any running check and verifies no orphan proot/OpenCode processes remain.</string>
-    <string name="opencode_diag_title" translatable="false">OpenCode diagnostics</string>
-    <string name="opencode_diag_idle_button" translatable="false">Measure idle 60 s RAM (VmRSS)</string>
-    <string name="opencode_diag_report_button" translatable="false">Copy gate report</string>
-    <string name="opencode_diag_provider_context" translatable="false">Context window (tokens)</string>
-    <string name="opencode_diag_section_runtime" translatable="false">Runtime</string>
-    <string name="opencode_diag_idle_result" translatable="false">Idle 60 s RAM</string>
-    <string name="opencode_diag_provider_key" translatable="false">API key</string>
-    <string name="opencode_diag_handshake_result" translatable="false">ACP initialize</string>
-    <string name="opencode_diag_stop_result" translatable="false">Stop + orphan check</string>
-    <string name="opencode_diag_section_provider" translatable="false">Custom provider (B2)</string>
-    <string name="opencode_diag_provider_save" translatable="false">Save provider (encrypted)</string>
-    <string name="opencode_diag_dismiss" translatable="false">Dismiss</string>
     <string name="chat_answer_length_short" translatable="false">Short</string>
-    <string name="opencode_diag_provider_clear" translatable="false">Clear saved provider</string>
-    <string name="opencode_diag_init_button" translatable="false">Run ACP initialize</string>
-    <string name="opencode_diag_section_storage" translatable="false">Storage</string>
-    <string name="opencode_diag_runtime_verified" translatable="false">Runtime verified: binary size, SHA-256 and musl ELF interpreter match the pinned lock.</string>
-    <string name="opencode_diag_provider_limits_hint" translatable="false">OpenCode sends “Max output tokens” as max_completion_tokens. Many free providers allow only 1000 output tokens per minute and refuse more, so keep it low unless your provider allows more.</string>
     <string name="opencode_models_section" translatable="false">OpenCode</string>
-    <string name="opencode_diag_report_empty" translatable="false">Tap Copy gate report after running the checks.</string>
-    <string name="opencode_diag_provider_saved" translatable="false">Saved encrypted: %1$s · model %2$s · context %3$d · output %4$d</string>
-    <string name="opencode_diag_preview_label" translatable="false">Preview — engine not installed yet</string>
-    <string name="opencode_diag_session_result" translatable="false">Session config options</string>
-    <string name="opencode_diag_report_copied" translatable="false">Gate report copied (secrets redacted).</string>
-    <string name="opencode_diag_provider_none" translatable="false">No custom provider saved.</string>
-    <string name="opencode_diag_rss_start_result" translatable="false">VmRSS after start</string>
-    <string name="opencode_diag_engine_not_started" translatable="false">ACP engine: not started</string>
-    <string name="opencode_diag_install_download" translatable="false">Download %1$s · extracted binary %2$s. Requires sandbox network allowed; nothing downloads automatically.</string>
     <string name="opencode_models_row_subtitle" translatable="false">Free models · no API key needed</string>
-    <string name="opencode_diag_remove_confirm_body" translatable="false">Deletes the runtime, cache, downloads, config, OpenCode data and the saved custom provider from this phone. This cannot be undone.</string>
-    <string name="opencode_diag_section_engine" translatable="false">Engine diagnostics</string>
     <string name="opencode_models_title" translatable="false">OpenCode models</string>
-    <string name="opencode_diag_free_result" translatable="false">Free-model test prompt (B1)</string>
-    <string name="opencode_diag_cancel" translatable="false">Cancel</string>
-    <string name="opencode_diag_engine_running" translatable="false">ACP engine: running · %1$s</string>
-    <string name="opencode_diag_section_report" translatable="false">Gate report</string>
-    <string name="opencode_diag_proc_blocker" translatable="false">Prototype only: full host /proc is visible in this jail. Before release or merge to main it must be tightened to a minimal synthetic /proc allowlist.</string>
-    <string name="opencode_diag_remove_all" translatable="false">Remove runtime + data…</string>
-    <string name="opencode_diag_intro" translatable="false">Prototype diagnostics for the pinned OpenCode engine inside the Alpine/PRoot sandbox. Nothing downloads or starts until you tap a button.</string>
-    <string name="opencode_diag_own_result" translatable="false">Custom-provider test prompt (B2)</string>
-    <string name="opencode_diag_install_button" translatable="false">Install / verify runtime</string>
-    <string name="opencode_diag_report_hint" translatable="false">Builds a plain-text report from the measurements above, copies it to the clipboard and shows it here. Secrets are redacted.</string>
-    <string name="opencode_diag_version_button" translatable="false">Run version check (opencode --version)</string>
-    <string name="opencode_diag_section_results" translatable="false">Measurements</string>
-    <string name="opencode_diag_remove_confirm_title" translatable="false">Remove OpenCode everything?</string>
     <string name="engine_mode_plan" translatable="false">Plan</string>
     <string name="engine_mode_code" translatable="false">Build</string>
     <string name="engine_mode_button_description" translatable="false">Switch between Plan (read-only) and Code mode</string>
@@ -418,13 +364,6 @@
     <string name="engine_model_free_summary" translatable="false">OpenCode free · %1$s</string>
     <string name="engine_model_chat_summary" translatable="false">Chat main · %1$s</string>
     <string name="engine_mode_note" translatable="false">OpenCode is the main engine. Plan is read-only; Code can edit and run tools in the workspace. Phone tasks stay with Nusa native tools.</string>
-    <string name="opencode_diag_remove_keep" translatable="false">Remove runtime + cache (keep data)</string>
-    <string name="opencode_diag_entry_title" translatable="false">OpenCode engine diagnostics (Gate A / B)</string>
-    <string name="opencode_diag_engine_stopped" translatable="false">ACP engine: stopped</string>
-    <string name="opencode_diag_retry" translatable="false">Retry</string>
-    <string name="opencode_diag_provider_url" translatable="false">Base URL</string>
-    <string name="opencode_diag_remove" translatable="false">Remove</string>
-    <string name="opencode_diag_busy" translatable="false">Working…</string>
-    <string name="opencode_models_footer" translatable="false">OpenCode is the main engine. Runtime install and tests live in OpenCode engine diagnostics below.</string>
-    <string name="opencode_diag_session_button" translatable="false">New session + list config options</string>
+    <string name="opencode_models_footer" translatable="false">OpenCode provides the chat model picker. Model availability depends on the installed runtime.</string>
+    <string name="chat_temporary">Temporary chat</string>
 </resources>

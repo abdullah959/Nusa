@@ -1,6 +1,24 @@
 package com.wangzan101.mika.chat.ui
 
 import android.widget.Toast
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.text.style.TextOverflow
+import com.wangzan101.mika.core.agent.EngineStep
+import com.wangzan101.mika.smart.engine.EngineStepGrouping
+import com.wangzan101.mika.smart.engine.EngineWorkPhase
+import com.wangzan101.mika.ui.theme.MikaIcons
+import kotlinx.coroutines.delay
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.StartOffset
@@ -47,6 +65,7 @@ internal fun LazyListScope.deskExchange(
     gapAbove: androidx.compose.ui.unit.Dp, vm: ChatViewModel,
     cards: List<com.wangzan101.mika.core.frontdesk.DeskTaskView> = emptyList(), onTaskDetail: (String) -> Unit = {},
     via: String? = null,
+    onRetry: (String) -> Unit = {},
 ) {
     if (ex.goal.isNotEmpty()) item("u$index") {
         JumpHighlight(highlightKey == "u$index", reduceMotion) {
@@ -55,9 +74,13 @@ internal fun LazyListScope.deskExchange(
         }
     }
     item("r$index") {
-        JumpHighlight(highlightKey == "r$index", reduceMotion) { DeskReply(ex, "r$index", conversationId, reduceMotion, gapAbove) }
+        JumpHighlight(highlightKey == "r$index", reduceMotion) {
+            DeskReply(ex, "r$index", conversationId, reduceMotion, gapAbove) {
+                if (vm.ui.value.conversationId == conversationId) onRetry(ex.goal)
+            }
+        }
     }
-    if (ex.steps.isNotEmpty()) item("s$index") { EngineStepsCard(ex.steps) }
+    if (ex.steps.isNotEmpty()) item("s$index") { EngineStepsCard(ex.steps, ex.status == ExchangeStatus.Working, reduceMotion) }
     deskTaskCards(cards, highlightKey, reduceMotion, vm, onTaskDetail)
     // 汇报那一行带着后台任务导出的文件(存到「下载/Mika」的),和任务卡片下面一样出文件卡片
     // 汇报那一行带着后台任务建的、写进的小应用：和任务卡片下面一样出小应用卡片和「已记进… · 撤销」
@@ -83,7 +106,7 @@ internal fun LazyListScope.deskExchange(
  * 没说出话就收尾的那一轮(只派了单)整行不画;没回成的在下面写一句,再写原因([deskFailureReason])。
  */
 @Composable
-private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduceMotion: Boolean, gapAbove: androidx.compose.ui.unit.Dp) {
+private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduceMotion: Boolean, gapAbove: androidx.compose.ui.unit.Dp, retry: () -> Unit) {
     if (!deskReplyShown(ex) && ex.status !is ExchangeStatus.Failed) return
     val c = MikaTheme.colors
     val text = ex.deskReply.orEmpty()
@@ -111,7 +134,13 @@ private fun DeskReply(ex: Exchange, key: String, conversationId: String?, reduce
         }
         if (ex.status is ExchangeStatus.Failed) {
             Text(stringResource(R.string.desk_reply_failed), Modifier.padding(top = 2.dp), style = MikaType.Caption, color = c.ink3)
-            deskFailureReason(ex)?.let { Text(it, Modifier.padding(top = 2.dp), style = MikaType.Caption, color = c.ink3) }
+            deskFailureReason(ex)?.let { reason ->
+                Column(Modifier.fillMaxWidth().padding(top = 4.dp).background(c.fill, MikaShapes.Card).padding(12.dp)) {
+                    Text(reason, style = MikaType.Caption, color = c.warn)
+                    if (ex.goal.isNotBlank()) Text("Retry", Modifier.clickable(onClick = retry)
+                        .padding(top = 8.dp), style = MikaType.Caption, color = c.accent)
+                }
+            }
         }
     }
 }
@@ -162,35 +191,79 @@ private fun <T> notInReply(items: List<T>, reply: String?, path: (T) -> String):
     return items.filterNot { (com.wangzan101.mika.core.workspace.SandboxPaths.normalize(path(it)) ?: path(it)) in refs }
 }
 
-/** Live OpenCode tool calls for this turn, in the existing card style. */
 @Composable
-private fun EngineStepsCard(steps: List<StepRow>) {
-    val c = MikaTheme.colors
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-            .background(c.fill, MikaShapes.Card).padding(horizontal = 12.dp, vertical = 8.dp)
-            .testTag("engine-steps"),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        for (step in steps) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(
-                    Modifier.size(7.dp).background(
-                        when (step.state) {
-                            StepState.Run -> c.accent
-                            StepState.Dim -> c.warn
-                            else -> c.ink3
-                        },
-                        CircleShape,
-                    ),
-                )
-                Column(Modifier.weight(1f)) {
-                    Text(step.title, style = MikaType.Caption, color = c.ink, maxLines = 2)
-                    if (step.subtitle.isNotBlank()) {
-                        Text(step.subtitle, style = MikaType.Micro, color = c.ink3, maxLines = 2)
+private fun EngineStepsCard(rows: List<StepRow>, live: Boolean, reduceMotion: Boolean) {
+    val color = MikaTheme.colors
+    val steps = remember(rows) { rows.map { row ->
+        EngineStep(row.callId, row.title, row.subtitle, row.state == StepState.Dim,
+            kind = row.kind, toolName = row.toolName, detail = row.detail,
+            startedAtMs = row.startedAtMs, endedAtMs = row.endedAtMs,
+            outputPreview = row.outputPreview, addedFiles = row.addedFiles, removedFiles = row.removedFiles)
+    } }
+    var expanded by remember(live) { mutableStateOf(live) }
+    var all by remember(live) { mutableStateOf(false) }
+    val turn by animateFloatAsState(if (expanded) 90f else 0f, label = "worked-chevron")
+    val shape = RoundedCornerShape(24.dp)
+    val failure = steps.lastOrNull { it.failed }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+        .clip(shape).background(color.fill.copy(alpha = .55f)).border(0.5.dp, color.ink3.copy(alpha = .35f), shape)
+        .then(if (reduceMotion) Modifier else Modifier.animateContentSize()).testTag("engine-steps")) {
+        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded; all = !live && expanded }
+            .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            val headline = EngineStepGrouping.summary(steps, live)
+            Text(if (failure == null) headline else failure.subtitle?.takeIf { it.isNotBlank() } ?: failure.outputPreview?.takeIf { it.isNotBlank() } ?: "${failure.title} failed",
+                Modifier.weight(1f), style = MikaType.Caption, color = if (failure == null) color.ink else color.warn)
+            Icon(MikaIcons.Chevron, if (expanded) "Collapse steps" else "Expand steps",
+                Modifier.size(14.dp).rotate(if (reduceMotion) if (expanded) 90f else 0f else turn), tint = color.ink3)
+        }
+        val limit = if (live) 7 else 6
+        val hidden = (steps.size - limit).coerceAtLeast(0)
+        if (expanded) {
+            val shown = if (all || !live) steps else steps.takeLast(limit)
+            if (live && hidden > 0) Text(if (all) "Show less" else "Show $hidden earlier",
+                Modifier.clickable { all = !all }.padding(horizontal = 14.dp, vertical = 7.dp),
+                style = MikaType.Caption, color = color.accent)
+            for (group in EngineStepGrouping.groups(shown)) {
+                Column(Modifier.padding(start = 13.dp, end = 12.dp, bottom = 6.dp)) {
+                    for (step in group.steps) androidx.compose.runtime.key(step.callId.ifEmpty { step }) {
+                        WorkedStep(step, live, group.phase != EngineWorkPhase.Standalone)
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun WorkedStep(step: EngineStep, live: Boolean, indented: Boolean) {
+    val color = MikaTheme.colors
+    val full = step.detail
+    val output = step.outputPreview
+    var open by remember { mutableStateOf(false) }
+    val name = EngineStepGrouping.displayName(step)
+    val start = step.startedAtMs
+    val ticking = start != null && step.endedAtMs == null && live && name in setOf("Shell", "Agent Task", "Image")
+    var now by remember(start) { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(ticking) {
+        while (ticking) {
+            now = System.currentTimeMillis()
+            delay(1_000)
+        }
+    }
+    val elapsed = if (start != null && (ticking || step.endedAtMs != null) && name in setOf("Shell", "Agent Task", "Image"))
+        " · ${(((step.endedAtMs ?: now) - start) / 1_000).coerceAtLeast(0)}s" else ""
+    val preview = full?.lineSequence()?.firstOrNull().orEmpty().let {
+        (if (name == "Shell" && it.startsWith("cd ") && " && " in it) it.substringAfter(" && ") else it)
+            .replace("/workspace/", "")
+    }
+    Row(Modifier.fillMaxWidth().then(if (full != null || output != null) Modifier.clickable { open = !open } else Modifier),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (indented) Box(Modifier.size(width = 0.5.dp, height = 26.dp).background(color.ink3.copy(alpha = .4f)))
+        Column(Modifier.weight(1f).padding(vertical = 3.dp)) {
+            Text(name + elapsed, style = MikaType.Caption, color = if (step.failed) color.warn else color.ink)
+            if (preview.isNotEmpty() && !open) Text(preview, style = MikaType.Micro, color = color.ink2,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (open) listOfNotNull(full, output).forEach { Text(it, style = MikaType.Caption, color = color.ink2) }
         }
     }
 }

@@ -165,6 +165,18 @@ fun ChatScreen(
     }
     val recommendedTasks by recommendedTasksFlow.collectAsState()
     val ui by vm.ui.collectAsState()
+    var temporary by remember(ui.conversationId, ui.projectId) { mutableStateOf(false) }
+    if (temporary) {
+        TemporaryChat(onClose = { temporary = false })
+        return
+    }
+
+    val usageByChat by EngineState.work.collectAsState()
+    val contextPercent = ui.conversationId?.let { usageByChat[it] }?.let { work ->
+        val used = work.used
+        val size = work.size
+        if (used != null && size != null && size > 0) (100.0 * used / size).coerceIn(0.0, 100.0).toInt() else null
+    }
     // Answer length: per-chat choice with a global default, re-read whenever the chat changes.
     var answerLength by remember(ui.conversationId) {
         mutableStateOf(AnswerLengthStore.get(appContext, ui.conversationId))
@@ -178,7 +190,6 @@ fun ChatScreen(
     val levels = remember(revision) { EngineState.options(appContext, engineId) }
     val effort = remember(revision) { EngineState.effort(appContext, engineId) }
     var showEffort by rememberSaveable { mutableStateOf(false) }
-    var showWork by rememberSaveable { mutableStateOf(false) }
     var showEngineModelSheet by rememberSaveable { mutableStateOf(false) }
     val projects by vm.projects.collectAsState()
     val currentProject = remember(projects, ui.projectId) { ui.projectId?.let { pid -> projects.firstOrNull { it.id == pid } } }
@@ -243,7 +254,6 @@ fun ChatScreen(
     var showExport by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
     // 面板开着时选照片会把首页的草稿提升成对话(id 从 null 变成新值),所以不跟对话 id 绑;换对话时用户本来就会先关掉
     var showPlus by rememberSaveable { mutableStateOf(false) }
-    var showMainModel by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
     var showThinking by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -492,6 +502,7 @@ fun ChatScreen(
                         onTaskDetail = openDeskTask,
                         taskTitle = if (ex.deskReply == null) directTitle(ui.exchanges, i, conversationTitle) else "",
                         via = viaShown(ui.exchanges, i),
+                        onRetry = { goal -> vm.send(goal, check) },
                     )
                     // 「去设置」挂在发现手机没就绪的那一轮后面;配不上具体轮次时(下面)照旧挂在最后
                     if (setupRow == i) item("ps$i") { PhoneSetupLine(openPhoneSetup) }
@@ -529,7 +540,6 @@ fun ChatScreen(
                             if (!adaptive.hasNavigation || screenDocked) {
                                 TopBarIcon(MikaIcons.Menu, stringResource(R.string.chat_menu), "chat-menu", badge = others.isNotEmpty(), onClick = onOpenDrawer)
                             }
-                            TopBarIcon(MikaIcons.New, stringResource(R.string.chat_new), "chat-new") { vm.newConversation() }
                         }
                     }
                     GlassSurface(haze = haze, modifier = Modifier.align(Alignment.Center), shape = TopBarShape) {
@@ -545,10 +555,7 @@ fun ChatScreen(
                     }
                     GlassSurface(haze = haze, modifier = Modifier.align(Alignment.CenterEnd), shape = TopBarShape) {
                         Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            // 语音通话是整段对话的事,入口放顶栏,不挤在输入框里
-                            if (onVoiceCall != null) {
-                                TopBarIcon(MikaIcons.Wave, stringResource(R.string.voicecall_menu), "chat-call", onClick = onVoiceCall)
-                            }
+                            TopBarIcon(MikaIcons.New, stringResource(R.string.chat_new), "chat-new") { vm.newConversation() }
                             ChatMoreMenu(
                                 haze,
                                 onRecords = { showRecords = true },
@@ -558,6 +565,7 @@ fun ChatScreen(
                                 onSkydive = onSkydive,
                                 onExport = { showExport = true }.takeIf { ui.conversationId != null && ui.exchanges.isNotEmpty() },
                                 onEngineMode = { showEngineSheet = true },
+                                onTemporary = { temporary = true },
                                 bare = true,
                             )
                         }
@@ -634,9 +642,6 @@ fun ChatScreen(
             onNoteQuote = vm::updateNote,
             editing = ui.editing,
             onCancelEdit = { confirmEditSave = false; vm.cancelEditMessage() },
-            mainModel = ui.mainModel,
-            onMainModel = { showMainModel = true },
-            onResetMainModel = { vm.chooseMainModel(null) },
             voice = voice,
             // 说的话接在已有的字后面;任务在跑时先作为补充消息排队
             onVoiceText = { vm.input(HoldToTalk.join(vm.ui.value.input, it)) },
@@ -659,7 +664,7 @@ fun ChatScreen(
             onEngineModel = { showEngineModelSheet = true },
             thinkingLabel = engineThinkingLabel(levels, effort),
             onThinking = { showEffort = true },
-            onWork = { showWork = true },
+            contextPercent = contextPercent,
         )
 
         val composerBottomDp = with(density) { composerHeight.toDp() }
@@ -688,14 +693,6 @@ fun ChatScreen(
             reduceMotion = reduceMotion,
         )
 
-        if (showMainModel) {
-            MainModelSheet(
-                ui = ui.mainModel,
-                onPick = vm::chooseMainModel,
-                onMore = openSettings,
-                onDismiss = { showMainModel = false },
-            )
-        }
         if (showEngineSheet) {
             EngineModeSheet(
                 mode = engineMode,
@@ -712,6 +709,7 @@ fun ChatScreen(
         if (showEngineModelSheet) {
             EngineModelSheet(
                 selected = engineId,
+                freeAvailable = EngineState::modelAvailable,
                 custom = EngineState.customId(appContext),
                 onPickFree = { SmartModelStore.setOpenCodeFree(appContext, it) },
                 onPickCustom = { EngineState.selectCustom(appContext, it) },
@@ -723,7 +721,6 @@ fun ChatScreen(
             EngineState.choose(appContext, engineId, it)
             showEffort = false
         }) { showEffort = false }
-        if (showWork) EngineWorkSheet(ui.conversationId, engineLabel, engineMode) { showWork = false }
         if (showThinking) {
             ThinkingLevelDialog(ui = ui.mainModel, onPick = vm::chooseReasoningEffort, onDismiss = { showThinking = false })
         }
@@ -732,7 +729,6 @@ fun ChatScreen(
                 selected = ui.attachments,
                 canAttach = ui.attachEnabled,
                 mainModel = ui.mainModel,
-                onMainModel = { showPlus = false; showMainModel = true },
                 onThinking = { showPlus = false; showThinking = true },
                 onDismiss = { showPlus = false },
                 onPicked = { uris ->

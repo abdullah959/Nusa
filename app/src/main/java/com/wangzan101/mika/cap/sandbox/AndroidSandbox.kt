@@ -308,6 +308,7 @@ class AndroidSandbox internal constructor(
         command: List<String>,
         environment: Map<String, String> = emptyMap(),
         timeoutSec: Int = 0,
+        isolatedWorkspace: File? = null,
     ): OpenCodeProcess {
         val ready = status() as? SandboxStatus.Ready
             ?: throw SandboxError("sandbox_not_ready", "The Alpine sandbox is not ready yet.", recoverable = true)
@@ -330,7 +331,7 @@ class AndroidSandbox internal constructor(
         try {
             val process = tree.shared {
                 val ws = withContext(Dispatchers.IO) {
-                    dir(workspace).also {
+                    (isolatedWorkspace ?: dir(workspace)).also {
                         it.mkdirs()
                         configDir.mkdirs()
                         dataDir.mkdirs()

@@ -158,7 +158,7 @@ internal object ChatReduce {
         // 前台写的一轮(聊天、通话里前台回的话,和它的汇报):画成前台的一行,派出的任务各画一张卡片
         if (DeskTurn.isDesk(t)) {
             val status = DeskTurn.failure(t)?.let { ExchangeStatus.Failed(it) } ?: ExchangeStatus.Done(t.outcome, null)
-            return Exchange(t.userText, t.engineSteps.mapIndexed { i, s -> StepRow(i + 1, s.title, s.subtitle.orEmpty(), if (s.failed) StepState.Dim else StepState.Ok, callId = s.callId) }, status, live = false, runId = t.runId, deskReply = t.outcome, deskTasks = t.deskTasks,
+            return Exchange(t.userText, t.engineSteps.mapIndexed { i, s -> StepRow(i + 1, s.title, s.subtitle.orEmpty(), if (s.failed) StepState.Dim else StepState.Ok, callId = s.callId, kind = s.kind, toolName = s.toolName, detail = s.detail, startedAtMs = s.startedAtMs, endedAtMs = s.endedAtMs, outputPreview = s.outputPreview, addedFiles = s.addedFiles, removedFiles = s.removedFiles) }, status, live = false, runId = t.runId, deskReply = t.outcome, deskTasks = t.deskTasks,
                 callId = t.callId, atMs = t.atMs, miniapps = t.miniapps, photos = t.photos, videos = t.videos, audios = t.audios,
                 edited = t.edited, editHistory = t.editHistory, via = t.via)
         }

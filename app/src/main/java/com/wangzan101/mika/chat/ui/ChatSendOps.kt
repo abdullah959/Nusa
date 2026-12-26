@@ -118,7 +118,7 @@ internal class ChatSendOps(private val vm: ChatViewModel, private val session: C
         // 通话里在等主人回话:这句就是回话,交给通话(它会记进这个对话);带着附件也先交给通话,附件留在输入框
         if (words.isNotEmpty() && ui.conversationId?.let { vm.ownerAnswer(it, goal) } == true) return Routed.Sent
         // 任务在等回答:这句就是回答
-        if (words.isNotEmpty() && ui.composer == ComposerMode.Answer) {
+        if (desk == null && words.isNotEmpty() && ui.composer == ComposerMode.Answer) {
             act { actions.answerIn(it, goal) }
             return Routed.Sent
         }

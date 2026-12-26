@@ -56,6 +56,7 @@ internal fun ChatMoreMenu(
     /** 放在顶栏共用的玻璃块里:只画图标,不自带底。 */
     bare: Boolean = false,
     onAutoRead: (() -> Unit)? = null,
+    onTemporary: (() -> Unit)? = null,
 ) {
     val c = MikaTheme.colors
     var open by remember { mutableStateOf(false) }
@@ -73,6 +74,7 @@ internal fun ChatMoreMenu(
         }
         // 圆角跟着顶栏那几块按钮走(TopBarShape,14dp),不再用卡片那档 16dp
         DropdownMenu(open, { open = false }, shape = TopBarShape) {
+            onTemporary?.let { start -> MenuRow(R.string.chat_temporary, MikaIcons.New, "chat-menu-temporary") { open = false; start() } }
             onSkydive?.let { go -> MenuRow(R.string.skydive_title, MikaIcons.TouchControl, "chat-menu-skydive") { open = false; go() } }
             MenuRow(R.string.voicecall_records, MikaIcons.Clock, "chat-menu-records") { open = false; onRecords() }
             MenuRow(R.string.chat_menu_tasks, MikaIcons.ListChecks, "chat-menu-tasks") { open = false; onTasks() }

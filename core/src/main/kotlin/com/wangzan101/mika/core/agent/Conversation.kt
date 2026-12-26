@@ -76,6 +76,15 @@ data class EngineStep(
     val subtitle: String? = null,
     val failed: Boolean = false,
     val atMs: Long = 0L,
+    /** ACP identity and bounded redacted presentation data. Defaults keep old JSON readable. */
+    val kind: String? = null,
+    val toolName: String? = null,
+    val detail: String? = null,
+    val startedAtMs: Long? = null,
+    val endedAtMs: Long? = null,
+    val outputPreview: String? = null,
+    val addedFiles: Int? = null,
+    val removedFiles: Int? = null,
 )
 
 object Conversation {

@@ -12,4 +12,5 @@ val SANDBOX_PACKAGES: List<String> = listOf(
     "py3-pip", "py3-setuptools", "py3-wheel", "py3-packaging",
     "poppler-utils", "font-wqy-zenhei", "fontconfig",
     "curl", "unzip", "zip", "git", "jq",
+    "ripgrep", "sqlite", "bash", "make", "openssh-client-default",
 )

@@ -63,7 +63,7 @@ ARCH = "aarch64"
 # Base set: Python/Node + npm + Pillow + pypdf + tzdata + the pip toolchain.
 # Doc set: poppler-utils (PDF->text/image), a CJK font + fontconfig (CJK output).
 # Everyday CLI: curl/unzip/zip/git/jq for fetch/unpack/repo work in scripts.
-WANT = ["python3", "nodejs", "npm", "py3-pillow", "py3-pypdf", "tzdata", "py3-pip", "py3-setuptools", "py3-wheel", "py3-packaging", "poppler-utils", "font-wqy-zenhei", "fontconfig", "curl", "unzip", "zip", "git", "jq"]
+WANT = ["python3", "nodejs", "npm", "py3-pillow", "py3-pypdf", "tzdata", "py3-pip", "py3-setuptools", "py3-wheel", "py3-packaging", "poppler-utils", "font-wqy-zenhei", "fontconfig", "curl", "unzip", "zip", "git", "jq", "ripgrep", "sqlite", "bash", "make", "openssh-client-default"]
 # Install scripts and triggers that a real `apk add` would run on the phone, pinned by SHA-256 of the script, and why
 # the runtime is already right without running them. Any other install script or trigger stops the build.
 SCRIPTS_NOT_RUN = {

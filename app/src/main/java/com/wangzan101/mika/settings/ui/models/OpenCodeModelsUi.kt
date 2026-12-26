@@ -1,6 +1,9 @@
 package com.wangzan101.mika.settings.ui.models
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -8,12 +11,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.wangzan101.mika.R
 import com.wangzan101.mika.smart.OpenCodeFreeModels
+import com.wangzan101.mika.smart.engine.EngineState
 import com.wangzan101.mika.ui.components.FooterNote
 import com.wangzan101.mika.ui.components.GroupCard
 import com.wangzan101.mika.ui.components.GroupLabel
 import com.wangzan101.mika.ui.components.ListRow
-import com.wangzan101.mika.ui.components.NoticeBanner
-import com.wangzan101.mika.ui.components.TileTone
 import com.wangzan101.mika.ui.components.PageIntro
 import com.wangzan101.mika.ui.components.RadioRow
 import com.wangzan101.mika.ui.components.RowChevron
@@ -54,16 +56,12 @@ internal fun OpenCodeModelsPickerScreen(
     selectedId: String,
     onPick: (String) -> Unit,
     onBack: () -> Unit,
-    onOpenDiagnostics: (() -> Unit)? = null,
 ) {
     Page(stringResource(R.string.opencode_models_title), onBack) {
         PageIntro(stringResource(R.string.opencode_models_hint))
-        NoticeBanner(
-            stringResource(R.string.opencode_diag_preview_label),
-            Modifier.padding(bottom = 12.dp).testTag("opencode-models-preview"),
-            tone = TileTone.Warn,
-        )
         val context = androidx.compose.ui.platform.LocalContext.current
+        val revision by EngineState.revision.collectAsState()
+        val availableModels = remember(revision) { OpenCodeFreeModels.all.filter { EngineState.modelAvailable(it.id) } }
         val custom = com.wangzan101.mika.smart.engine.EngineState.customId(context)
         if (custom != null) GroupCard {
             RadioRow(title = custom, subtitle = "Custom provider", first = true,
@@ -73,7 +71,7 @@ internal fun OpenCodeModelsPickerScreen(
                 })
         }
         GroupCard(Modifier.testTag("opencode-models-list")) {
-            OpenCodeFreeModels.all.forEachIndexed { i, model ->
+            availableModels.forEachIndexed { i, model ->
                 RadioRow(
                     title = model.label,
                     subtitle = model.id,
@@ -82,19 +80,6 @@ internal fun OpenCodeModelsPickerScreen(
                     first = i == 0,
                     modifier = Modifier.testTag("opencode-model-${model.id}"),
                 )
-            }
-        }
-        if (onOpenDiagnostics != null) {
-            GroupLabel(stringResource(R.string.opencode_diag_section_engine))
-            GroupCard {
-                ListRow(
-                    MikaIcons.Terminal,
-                    stringResource(R.string.opencode_diag_entry_title),
-                    subtitle = stringResource(R.string.opencode_diag_entry_subtitle),
-                    first = true,
-                    onClick = onOpenDiagnostics,
-                    modifier = Modifier.testTag("opencode-diagnostics-entry"),
-                ) { RowChevron() }
             }
         }
         FooterNote(stringResource(R.string.opencode_models_footer))
