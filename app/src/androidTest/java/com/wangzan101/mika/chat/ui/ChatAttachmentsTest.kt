@@ -423,23 +423,23 @@ class ChatAttachmentsTest {
         compose.onAllNodesWithText("流程").assertCountEquals(0)
     }
 
-    @Test fun plusSheetHasChangeModelRow() {
+    @Test fun plusSheetHasNoChangeModelRowButKeepsThinking() {
         RecentPhotos.markAsked(compose.activity)
         var opened = 0
         compose.setContent {
             MikaTheme {
                 ChatPlusSheet(
                     selected = emptyList(),
-                    mainModel = MainModelUi(available = true, label = "DeepSeek V3"),
-                    onMainModel = { opened++ },
+                    mainModel = MainModelUi(available = true, label = "DeepSeek V3", efforts = listOf("low", "high")),
+                    onThinking = { opened++ },
                     onDismiss = {}, onPicked = {}, onToggle = { false }, onFull = {}, onDeviceFiles = null, onPaste = {},
                     onTeach = {}, tasks = emptyList(), onPickTask = {}, onPickSkill = {},
                 )
             }
         }
-        compose.onNodeWithText("换模型").assertExists()
-        compose.onNodeWithText("默认 · DeepSeek V3").assertExists()
-        compose.onNodeWithTag("plus-model").performClick()
+        // The chat-selected model is the only model now: no change-model row in the plus sheet.
+        compose.onAllNodesWithTag("plus-model").assertCountEquals(0)
+        compose.onNodeWithTag("plus-thinking").performClick()
         compose.runOnIdle { org.junit.Assert.assertEquals(1, opened) }
     }
 
