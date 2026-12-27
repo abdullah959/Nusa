@@ -195,7 +195,8 @@ class ConversationModelChoiceTest {
         }
         val vm = ChatViewModel(backgroundScope, MutableStateFlow(TaskState.Idle),
             MutableStateFlow(Takeover.Stage.None), NoActions, conversations, mainModels = catalog)
-        vm.chooseMainModel(choice)
+        conversations.setPendingMainChoice(null, choice)
+        assertEquals(choice, conversations.pendingMainChoice(null))
         assertNull(vm.ui.value.conversationId)
         assertFalse(conversationDir.listFiles().orEmpty().any { it.name.endsWith(".settings.json") })
         val fallback = s.member(p, "fallback")

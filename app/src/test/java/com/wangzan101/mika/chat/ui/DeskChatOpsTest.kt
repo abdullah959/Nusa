@@ -1155,7 +1155,7 @@ class DeskChatOpsTest {
             sidecarExistedDuringBrain = tmp.root.walkTopDown().any { it.name.endsWith(".settings.json") }
             ScriptBrain({ _, ctx -> ctx.say("好。") })
         })
-        h.vm.chooseMainModel(choice)
+        h.vm.seedPendingMainChoice(choice)
 
         assertTrue(h.vm.send("用选中的模型", ok))
         runCurrent()
@@ -1173,7 +1173,7 @@ class DeskChatOpsTest {
             received = override
             ScriptBrain({ _, ctx -> ctx.say("好。") })
         })
-        h.vm.chooseMainModel(choice)
+        h.vm.seedPendingMainChoice(choice)
         val noGlobalMain = Prerequisites.check(ready, hasMainModel = false)
 
         val sent = h.vm.send("用本对话的模型", noGlobalMain)
@@ -1216,7 +1216,7 @@ class DeskChatOpsTest {
                 received = override
                 ScriptBrain({ _, ctx -> ctx.say("好。") })
             })
-        h.vm.chooseMainModel(choice)
+        h.vm.seedPendingMainChoice(choice)
 
         assertTrue(h.vm.openSharedDraft(SharedDraft("", "分享的文字"), inCurrentConversation = true))
         val sent = h.vm.send("分享的文字", ok)
@@ -1237,7 +1237,7 @@ class DeskChatOpsTest {
                 received = override
                 ScriptBrain({ _, ctx -> ctx.say("好。") })
             })
-        h.vm.chooseMainModel(choice)
+        h.vm.seedPendingMainChoice(choice)
         assertTrue(h.vm.openSharedDraft(SharedDraft("", "原有分享"), inCurrentConversation = true))
 
         assertTrue(h.vm.openSharedDraft(SharedDraft("", "确认替换的分享"), inCurrentConversation = true))
@@ -1261,7 +1261,7 @@ class DeskChatOpsTest {
             received += override
             if (received.size == 1) null else ScriptBrain({ _, ctx -> ctx.say("好。") })
         })
-        h.vm.chooseMainModel(choice)
+        h.vm.seedPendingMainChoice(choice)
 
         assertFalse(h.vm.send("第一次会被拒绝", ok))
         assertNull(h.vm.ui.value.conversationId)
@@ -1289,7 +1289,7 @@ class DeskChatOpsTest {
         val brain = ScriptBrain({ _, ctx -> ctx.say("好。") })
         val h = harness(brain, store = store, title = { id, _ -> titled += store.settings(id).main },
             io = Dispatchers.Unconfined, mainModels = catalog)
-        h.vm.chooseMainModel(choice)
+        h.vm.seedPendingMainChoice(choice)
 
         assertTrue(h.vm.send("帮我查明天的天气", ok))
         runCurrent()
@@ -1314,7 +1314,7 @@ class DeskChatOpsTest {
         val brain = ScriptBrain({ _, ctx -> ctx.say("好。") })
         val h = harness(brain, store = store, title = { id, _ -> titled += store.settings(id).main },
             io = Dispatchers.Unconfined, mainModels = catalog)
-        h.vm.chooseMainModel(choice)
+        h.vm.seedPendingMainChoice(choice)
         val id = h.vm.claimConversation()
 
         h.vm.desking!!.line(id).sendFiles("看看附件", "看看附件", emptyList(), "附件")

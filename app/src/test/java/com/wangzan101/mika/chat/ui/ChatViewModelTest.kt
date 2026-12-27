@@ -4072,24 +4072,25 @@ class ChatViewModelTest {
         assertEquals(setOf("parent", "member"), vm.deleted.value)
     }
 
-    @Test fun choosingMainModelWaitsForFirstMessageBeforeWritingSidecar() = runTest {
+    @Test fun pendingMainChoiceWaitsForFirstMessageBeforeWritingSidecar() = runTest {
         val store = ConversationStore(tmp.newFolder())
         val choice = ModelChoice.Model("cfg-2")
         val catalog = FakeMainModelCatalog(global = "m1", options = listOf(MainModelOption(choice, "m2")),
             labels = mapOf(choice to "m2"), allowed = setOf(choice))
         val vm = ChatViewModel(backgroundScope, state, stage, actions, store, mainModels = catalog, shownTask = shown, activeConversations = active).also { runCurrent() }
 
-        vm.chooseMainModel(choice)
+        vm.seedPendingMainChoice(choice)
         assertNull(vm.ui.value.conversationId)
         assertEquals(choice, vm.ui.value.mainModel.override)
         assertEquals("m2", vm.ui.value.mainModel.label)
         assertFalse(vm.ui.value.mainModel.fallback)
-        assertTrue(tmp.root.listFiles().orEmpty().none { it.name.endsWith(".settings.json") })
+        assertTrue(tmp.root.walkTopDown().none { it.name.endsWith(".settings.json") })
 
         assertTrue(vm.send("用新模型", ok))
         val id = vm.ui.value.conversationId!!
         assertEquals(choice, store.settings(id).main)
-        vm.chooseMainModel(null)
+        assertTrue(store.setSettings(id, com.wangzan101.mika.chat.ConversationSettings()))
+        vm.refreshMainModel()
         assertNull(store.settings(id).main)
         assertNull(vm.ui.value.mainModel.override)
         assertEquals("m1", vm.ui.value.mainModel.label)
@@ -4103,7 +4104,7 @@ class ChatViewModelTest {
         val vm = ChatViewModel(backgroundScope, state, stage, actions, store, mainModels = catalog, shownTask = shown, activeConversations = active).also { runCurrent() }
 
         vm.chooseReasoningEffort("high")
-        vm.chooseMainModel(choice)
+        vm.seedPendingMainChoice(choice)
         assertEquals("high", vm.ui.value.mainModel.effort)
         assertTrue(vm.send("想深一点", ok))
         val id = vm.ui.value.conversationId!!
@@ -4126,7 +4127,7 @@ class ChatViewModelTest {
         val id = vm.ui.value.conversationId!!
         assertFalse(store.exists(id))
 
-        vm.chooseMainModel(choice)
+        vm.seedPendingMainChoice(choice)
         assertFalse(java.io.File(dir, "$id.settings.json").exists())
         assertTrue(vm.send("第一句话", ok))
         assertEquals(choice, store.settings(id).main)
@@ -4167,7 +4168,7 @@ class ChatViewModelTest {
         val choice = ModelChoice.Model("cfg-2")
         val catalog = FakeMainModelCatalog(global = "m1", labels = mapOf(choice to "m2"), allowed = setOf(choice))
         val vm = ChatViewModel(backgroundScope, state, stage, actions, store, mainModels = catalog, shownTask = shown, activeConversations = active).also { runCurrent() }
-        vm.chooseMainModel(choice)
+        vm.seedPendingMainChoice(choice)
         vm.newConversation()
         assertNull(vm.ui.value.mainModel.override)
         assertEquals("m1", vm.ui.value.mainModel.label)
@@ -4183,7 +4184,7 @@ class ChatViewModelTest {
         val catalog = FakeMainModelCatalog(global = "m1", labels = mapOf(choice to "m2"), allowed = setOf(choice))
         val vm = ChatViewModel(backgroundScope, state, stage, actions, store, mainModels = catalog, shownTask = shown, activeConversations = active).also { runCurrent() }
 
-        vm.chooseMainModel(choice)
+        vm.seedPendingMainChoice(choice)
         vm.openConversation(existing)
         vm.newConversation()
 
@@ -4203,7 +4204,7 @@ class ChatViewModelTest {
         val vm = ChatViewModel(backgroundScope, state, stage, actions, store,
             mainModels = catalog, shownTask = shown, activeConversations = active).also { runCurrent() }
 
-        vm.chooseMainModel(choice)
+        vm.seedPendingMainChoice(choice)
         val draft = vm.claimConversation()
         vm.openConversation(existing)
         assertTrue(vm.send("不动旧对话", ok))

@@ -42,6 +42,16 @@ class SandboxState internal constructor(
     private val recordFile get() = File(dirs.root, "state.json")
     /** 换上新运行环境后待重装的包(空白分隔),沙箱内的命令碰不到。 */
     internal val pendingPackageRestore get() = File(dirs.root, "apk-restore")
+
+    // Record what was queued separately from the bundle version, including on existing installs.
+    internal fun needsPackages(packages: List<String>): Boolean = packages.isNotEmpty() &&
+        record()["queuedPackages"]?.jsonPrimitive?.contentOrNull != packages.joinToString(" ")
+
+    @Synchronized
+    internal fun markPackagesQueued(packages: List<String>) {
+        writeJson(recordFile, JsonObject(record() + ("queuedPackages" to JsonPrimitive(packages.joinToString(" ")))))
+    }
+
     private var installing: SandboxStatus.Installing? = null
     private val _status = MutableStateFlow(read())
     val status: StateFlow<SandboxStatus> = _status.asStateFlow()
@@ -69,6 +79,7 @@ class SandboxState internal constructor(
         val r = record().toMutableMap()
         r["completedStep"] = JsonPrimitive(s.name)
         r.remove("broken")
+        if (s == InstallStep.Extract) r.remove("queuedPackages")
         if (s == InstallStep.Done) {
             version?.let { r["version"] = JsonPrimitive(it) }
             r["doneAt"] = JsonPrimitive(System.currentTimeMillis())

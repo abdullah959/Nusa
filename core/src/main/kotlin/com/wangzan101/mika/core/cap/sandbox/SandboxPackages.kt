@@ -12,5 +12,9 @@ val SANDBOX_PACKAGES: List<String> = listOf(
     "py3-pip", "py3-setuptools", "py3-wheel", "py3-packaging",
     "poppler-utils", "font-wqy-zenhei", "fontconfig",
     "curl", "unzip", "zip", "git", "jq",
+)
+
+/** Additional CLI tools installed by apk during the first network-enabled preparation. */
+val SANDBOX_ONLINE_PACKAGES: List<String> = listOf(
     "ripgrep", "sqlite", "bash", "make", "openssh-client-default",
 )

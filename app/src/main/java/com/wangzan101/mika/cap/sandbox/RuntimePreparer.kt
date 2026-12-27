@@ -4,6 +4,7 @@ import com.wangzan101.mika.diag.MikaLog
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.wangzan101.mika.core.cap.sandbox.SANDBOX_ONLINE_PACKAGES
 import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
 import com.wangzan101.mika.sandbox.SandboxService
 import kotlinx.coroutines.CancellationException
@@ -35,7 +36,8 @@ object RuntimePreparer {
         val state = SandboxState.get(app)
         if (!needsWork(
                 state.status.value, state.installedVersion, BundledRuntime.VERSION,
-                skipBroken = failed && !retryFailed, pendingPackages = state.pendingPackageRestore.isFile,
+                skipBroken = failed && !retryFailed,
+                pendingPackages = state.pendingPackageRestore.isFile || state.needsPackages(SANDBOX_ONLINE_PACKAGES),
             )
         ) return null
         val j = scope.launch {

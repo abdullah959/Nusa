@@ -300,10 +300,6 @@ class ChatViewModel(
         _ui.update { it.copy(mainModel = model) }
     }
 
-    /** Legacy compatibility for persisted callers. Chat model selection belongs to EngineState. */
-    @Deprecated("Use the OpenCode engine model picker")
-    fun chooseMainModel(choice: ModelChoice?) = Unit
-
     /** 这个对话主模型的思考档位；null 跟随全局设置。同样只影响下一次任务。 */
     fun chooseReasoningEffort(effort: String?) {
         if (mainModels == null) return

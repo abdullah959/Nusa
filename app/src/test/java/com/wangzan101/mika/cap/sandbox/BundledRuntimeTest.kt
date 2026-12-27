@@ -4,6 +4,7 @@ import org.junit.Rule
 import com.wangzan101.mika.i18n.ChineseTexts
 import com.wangzan101.mika.core.workspace.SandboxTree
 import com.wangzan101.mika.core.cap.sandbox.SANDBOX_PACKAGES
+import com.wangzan101.mika.core.cap.sandbox.SANDBOX_ONLINE_PACKAGES
 import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -52,10 +53,15 @@ class BundledRuntimeTest {
             BundledRuntime.VERSION, BundledRuntime.SHA256,
             BundledRuntime.FILE_BYTES + BundledRuntime.FILE_BYTES / 4 + (64L shl 20), BundledRuntime.ENTRIES + 1000,
         ) { asset.inputStream() }
+        val commands = mutableListOf<List<String>>()
         RootfsInstaller(
             dirs, state, bundle, abis = { listOf("arm64-v8a") }, freeBytes = { 8L shl 30 }, selfTest = { 0 to "mikarun ok\n" },
             procReadable = { true }, prepareDev = {}, clientScript = { "#!/bin/sh\n".toByteArray() },
+            onlinePackages = SANDBOX_ONLINE_PACKAGES,
+            runApk = { commands += it; 0 to "" },
         ).install { _, _ -> }
+        assertEquals(listOf(listOf("update", "-q"),
+            listOf("add", "-q", "ripgrep", "sqlite", "bash", "make", "openssh-client-default")), commands)
         assertEquals(SandboxStatus.Ready(network = true), state.status.value)
         for (p in listOf("bin/sh", "usr/bin/python3", "usr/bin/node", "usr/local/bin/mika", "etc/apk/world",
             "usr/share/zoneinfo/Asia/Shanghai", "usr/share/zoneinfo/America/New_York", "usr/share/zoneinfo/Asia/Kathmandu")) {

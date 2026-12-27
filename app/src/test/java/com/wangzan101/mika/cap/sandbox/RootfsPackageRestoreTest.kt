@@ -1,5 +1,6 @@
 package com.wangzan101.mika.cap.sandbox
 
+import com.wangzan101.mika.core.cap.sandbox.SANDBOX_ONLINE_PACKAGES
 import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
 import com.wangzan101.mika.core.workspace.SandboxTree
 import com.wangzan101.mika.i18n.ChineseTexts
@@ -28,6 +29,33 @@ class RootfsPackageRestoreTest {
         File(dirs.rootfs, "bin/sh").apply { parentFile?.mkdirs(); writeText("shell") }
         state.markStep(InstallStep.Done, "v1")
         pending = File(dirs.root, "apk-restore").apply { writeText(packages) }
+    }
+
+    @Test
+    fun existingRuntimeQueuesMissingToolsOnceAndRetriesAfterNetworkFailure() = runBlocking {
+        ready("")
+        assertTrue(pending.delete())
+        File(dirs.rootfs, "etc/apk/world").apply { parentFile?.mkdirs(); writeText("bash\n") }
+        val commands = mutableListOf<List<String>>()
+        val installer = RootfsInstaller(dirs, state, bundle, onlinePackages = SANDBOX_ONLINE_PACKAGES, runApk = {
+            commands += it
+            if (commands.size == 1) 1 to "network error" else 0 to ""
+        })
+        state.networkAllowed = false
+        installer.install { _, _ -> }
+        assertTrue(commands.isEmpty())
+        assertTrue(state.needsPackages(SANDBOX_ONLINE_PACKAGES))
+
+        state.networkAllowed = true
+        installer.install { _, _ -> }
+        val expected = listOf("ripgrep", "sqlite", "make", "openssh-client-default")
+        assertEquals(expected, pending.readLines())
+        assertFalse(state.needsPackages(SANDBOX_ONLINE_PACKAGES))
+        installer.install { _, _ -> }
+        assertFalse(pending.exists())
+        installer.install { _, _ -> }
+        val update = listOf("update", "-q")
+        assertEquals(listOf(update, update, listOf("add", "-q") + expected), commands)
     }
 
     @Test

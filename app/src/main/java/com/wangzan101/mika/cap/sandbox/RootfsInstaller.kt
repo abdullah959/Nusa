@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Build
 import com.wangzan101.mika.settings.NetProxyStore
 import com.wangzan101.mika.core.cap.sandbox.RootfsExtractor
+import com.wangzan101.mika.core.cap.sandbox.SANDBOX_ONLINE_PACKAGES
 import com.wangzan101.mika.core.cap.sandbox.SandboxStatus
 import com.wangzan101.mika.core.workspace.AtomicFiles
 import kotlinx.coroutines.CancellationException
@@ -99,14 +100,15 @@ class RootfsInstaller(
     private val clientScript: () -> ByteArray? = { null },
     private val dnsServers: () -> List<String> = { emptyList() },
     private val syncSkills: suspend () -> Unit = {},
-    /** 换运行环境后重装用户装过的包:在沙箱里跑 `apk <参数>`,返回(退出码, 输出);不给时不重装。 */
+    private val onlinePackages: List<String> = emptyList(),
     private val runApk: (suspend (List<String>) -> Pair<Int, String>)? = null,
 ) {
     private val fresh get() = File(dirs.root, "rootfs.new")
     private val old get() = File(dirs.root, "rootfs.old")
     private val pendingPackages get() = state.pendingPackageRestore
     /** 有待重装的包、而且现在能联网去装。 */
-    private val restoreDue get() = runApk != null && pendingPackages.isFile && state.networkAllowed
+    private val restoreDue get() = runApk != null && state.networkAllowed &&
+        (pendingPackages.isFile || state.needsPackages(onlinePackages))
 
     /** 和重置、技能同步、跑命令等一切写 `files/sandbox/` 的操作经 [SandboxTree] 互斥。 */
     suspend fun install(onProgress: (InstallStep, Int) -> Unit) = dirs.tree.exclusive {
@@ -117,7 +119,7 @@ class RootfsInstaller(
                 if (restoreDue) {
                     state.installing(InstallStep.Configure.label, PERCENT.getValue(InstallStep.Configure))
                     try {
-                        reinstallUserPackages()
+                        installPendingPackages()
                     } finally {
                         state.cleared()
                     }
@@ -231,13 +233,20 @@ class RootfsInstaller(
         writeInRootfs("usr/local/bin/mika", client, executable = true)
         prepareDev(dirs.rootfs)
         writeProcStandIns()
-        reinstallUserPackages()
+        installPendingPackages()
     }
 
     /** 重装待重装清单里的包,只把还需要重试的包留给下次。 */
-    private suspend fun reinstallUserPackages() {
+    private suspend fun installPendingPackages() {
         val apk = runApk?.takeIf { restoreDue } ?: return
         try {
+            if (state.needsPackages(onlinePackages)) {
+                // Persist the queue first so interruption or a failed download is retryable.
+                val pending = readPending()
+                val missing = onlinePackages - readWorld(dirs.rootfs).toSet()
+                if (missing.isNotEmpty()) writePending((pending + missing).distinct())
+                state.markPackagesQueued(onlinePackages)
+            }
             val packages = readPending()
             val remaining = if (packages.isEmpty()) packages else restore(apk, packages)
             if (remaining.isEmpty()) Files.deleteIfExists(pendingPackages.toPath())
@@ -245,7 +254,7 @@ class RootfsInstaller(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            MikaLog.w(TAG, "reinstalling user packages failed", e)
+            MikaLog.w(TAG, "installing pending packages failed", e)
         }
     }
 
@@ -344,6 +353,7 @@ class RootfsInstaller(
                 clientScript = { runCatching { app.assets.open("sandbox/mika").use { it.readBytes() } }.getOrNull() },
                 dnsServers = { AndroidSandbox.dns(app) },
                 syncSkills = { SkillsSync.sync(dirs) },
+                onlinePackages = SANDBOX_ONLINE_PACKAGES,
                 runApk = { args ->
                     val network = SandboxState.get(app).networkAllowed
                     launchApk(dirs, network, if (network) NetProxyStore.get(app).get() else "", args)
